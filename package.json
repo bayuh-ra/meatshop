@@ -60,6 +60,7 @@
     "prisma": "^7.10.1",
     "react-email": "^6.11.18",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }
