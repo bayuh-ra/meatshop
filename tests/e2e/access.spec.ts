@@ -1,0 +1,266 @@
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import {
+  BASE_URL, PASSWORD, STAMP, adminCredentials, createRole, createStaff, findTestBranchIds, newApi, newUiContext,
+  permissionId, randomIp, registerCustomerApi, roleIdByName, signInApi, signInStaffUi, signedInAdminApi, uniqueEmail,
+} from "./helpers";
+
+// Run against `npm run dev:prod` (port 3100, Neon dev database). See docs/PHASE-0-CHECKLIST.md.
+// Needs E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD and the two test branches from `npm run e2e:setup`.
+
+let admin: APIRequestContext;
+let branchA: string;
+let branchB: string;
+let orderDeskRoleId: string;
+let managerRoleId: string; // custom own-branch role: users read + create
+const createdUserIds: string[] = [];
+
+test.beforeAll(async ({ browser }) => {
+  test.setTimeout(180_000);
+  adminCredentials();
+  admin = await signedInAdminApi();
+  ({ a: branchA, b: branchB } = await findTestBranchIds(browser));
+  orderDeskRoleId = await roleIdByName(admin, "Order Desk");
+  const usersRead = await permissionId(admin, "users", "read");
+  const usersCreate = await permissionId(admin, "users", "create");
+  managerRoleId = await createRole(admin, `E2E Branch Users ${STAMP}`, "own_branch", [usersRead, usersCreate]);
+});
+
+test.afterAll(async () => {
+  // Users cannot be deleted, only deactivated. Roles, actions and permissions made by the tests stay (marked E2E).
+  for (const id of createdUserIds) await admin.delete(`/api/admin/users/${id}`);
+  await admin.dispose();
+});
+
+async function staff(label: string, roleId: string, branchId: string) {
+  const s = await createStaff(admin, { roleId, branchId, label });
+  createdUserIds.push(s.id);
+  return s;
+}
+
+test("customer can register, sign out, sign in", async ({ browser }) => {
+  const context = await newUiContext(browser);
+  const page = await context.newPage();
+  const email = uniqueEmail("signup");
+
+  await page.goto("/signup");
+  await page.locator('input[name="firstName"]').fill("E2E");
+  await page.locator('input[name="lastName"]').fill("Signup");
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="mobile"]').fill("09171234567");
+  await page.locator('input[name="password"]').fill(PASSWORD);
+  await page.locator('input[name="confirmPassword"]').fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL((u) => u.pathname === "/");
+
+  const session = async () => (await (await page.request.get("/api/auth/get-session")).json()) as { user?: { email: string } } | null;
+  expect((await session())?.user?.email).toBe(email);
+
+  const out = await page.request.post("/api/auth/sign-out", { headers: { origin: BASE_URL }, data: {} });
+  expect(out.ok()).toBe(true);
+  expect(await session()).toBeNull();
+
+  await page.goto("/signin");
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL((u) => u.pathname === "/");
+  expect((await session())?.user?.email).toBe(email);
+  await context.close();
+});
+
+test("customer is kept out of /dashboard and /admin/users", async ({ browser }) => {
+  const context = await newUiContext(browser);
+  await registerCustomerApi(context.request);
+  const page = await context.newPage();
+
+  for (const path of ["/dashboard", "/admin/users"]) {
+    await page.goto(path);
+    await expect(page.getByText("Staff only")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add user" })).toHaveCount(0);
+  }
+  await context.close();
+
+  // Signed out: sent to the staff sign-in page.
+  const anon = await newUiContext(browser);
+  const anonPage = await anon.newPage();
+  await anonPage.goto("/admin/users");
+  await expect(anonPage).toHaveURL(/\/login\?next=/);
+  await anon.close();
+});
+
+test("customer cannot use the staff sign-in", async ({ browser }) => {
+  const api = await newApi();
+  const { email, password } = await registerCustomerApi(api);
+  await api.dispose();
+
+  const context = await newUiContext(browser);
+  const page = await context.newPage();
+  await page.goto("/login");
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(password);
+  await page.getByRole("button", { name: "Staff sign in" }).click();
+  await expect(page.getByText("This sign-in is for staff.")).toBeVisible();
+  await context.close();
+});
+
+test("customer gets 401/403 from GET and POST /api/admin/users (and the other admin APIs)", async () => {
+  const anon = await newApi();
+  expect((await anon.get("/api/admin/users")).status()).toBe(401);
+  expect((await anon.post("/api/admin/users", { data: {} })).status()).toBe(401);
+  await anon.dispose();
+
+  const api = await newApi();
+  await registerCustomerApi(api);
+  expect((await api.get("/api/admin/users")).status()).toBeGreaterThanOrEqual(401);
+  expect((await api.post("/api/admin/users", { data: {} })).status()).toBeGreaterThanOrEqual(401);
+  for (const path of ["users", "roles", "actions", "permissions"]) {
+    expect((await api.get(`/api/admin/${path}`)).status(), `GET ${path}`).toBe(403);
+    expect((await api.post(`/api/admin/${path}`, { data: {} })).status(), `POST ${path}`).toBe(403);
+  }
+  await api.dispose();
+});
+
+test("Order Desk user gets 403 from POST /api/admin/roles", async ({ browser }) => {
+  const desk = await staff("orderdesk", orderDeskRoleId, branchA);
+  const api = await newApi();
+  await signInApi(api, desk.email, desk.password);
+
+  expect((await api.post("/api/admin/roles", { data: { name: "Nope", scope: "own_branch", permissionIds: [] } })).status()).toBe(403);
+  expect((await api.get("/api/admin/roles")).status()).toBe(403);
+  expect((await api.get("/api/admin/users")).status()).toBe(403);
+  expect((await api.post("/api/admin/users", { data: {} })).status()).toBe(403);
+  await api.dispose();
+
+  const context = await newUiContext(browser);
+  const page = await signInStaffUi(context, desk.email, desk.password);
+  await page.goto("/admin/users");
+  await expect(page.getByText("You do not have permission to view users.")).toBeVisible();
+  await context.close();
+});
+
+test("branch A manager gets 403 creating a user in branch B", async () => {
+  const manager = await staff("managerA", managerRoleId, branchA);
+  const staffB = await staff("staffB", orderDeskRoleId, branchB);
+  const api = await newApi();
+  await signInApi(api, manager.email, manager.password);
+
+  const body = (label: string, branchId: string, userType = "branch_staff") => ({
+    email: uniqueEmail(label), name: `E2E ${label}`, password: PASSWORD, userType, roleId: orderDeskRoleId, branchId,
+  });
+
+  expect((await api.post("/api/admin/users", { data: body("inB", branchB) })).status()).toBe(403);
+  expect((await api.post("/api/admin/users", { data: body("superByManager", branchA, "super_admin") })).status()).toBe(403);
+
+  const own = await api.post("/api/admin/users", { data: body("inA", branchA) });
+  expect(own.status()).toBe(201);
+  createdUserIds.push(((await own.json()) as { id: string }).id);
+
+  // Only branch A staff are listed, and branch B staff cannot be edited.
+  const list = (await (await api.get("/api/admin/users")).json()) as { users: { email: string; branchId: string | null }[] };
+  expect(list.users.length).toBeGreaterThan(0);
+  expect(list.users.every((u) => u.branchId === branchA)).toBe(true);
+  expect(list.users.some((u) => u.email === staffB.email)).toBe(false);
+  expect((await api.patch(`/api/admin/users/${staffB.id}`, { data: { name: "Hacked" } })).status()).toBe(403);
+  await api.dispose();
+});
+
+test("suspended user is signed out on the next request", async () => {
+  const user = await staff("suspendme", managerRoleId, branchA);
+  const api = await newApi();
+  await signInApi(api, user.email, user.password);
+  expect((await api.get("/api/admin/users")).status()).toBe(200);
+
+  expect((await admin.patch(`/api/admin/users/${user.id}`, { data: { status: "suspended" } })).status()).toBe(200);
+  expect((await api.get("/api/admin/users")).status()).toBe(401);
+
+  // Signing in again does not help while suspended.
+  await api.post("/api/auth/sign-in/email", { data: { email: user.email, password: user.password } });
+  expect((await api.get("/api/admin/users")).status()).toBe(401);
+
+  expect((await admin.patch(`/api/admin/users/${user.id}`, { data: { status: "active" } })).status()).toBe(200);
+  await signInApi(api, user.email, user.password);
+  expect((await api.get("/api/admin/users")).status()).toBe(200);
+  await api.dispose();
+});
+
+test("6th wrong password within 15 minutes is rate-limited (429)", async () => {
+  const setup = await newApi();
+  const { email } = await registerCustomerApi(setup);
+  await setup.dispose();
+
+  const api = await newApi(randomIp()); // a fresh IP, so only this test is limited
+  for (let i = 1; i <= 5; i++) {
+    const res = await api.post("/api/auth/sign-in/email", { data: { email, password: "wrong-password-1" } });
+    expect([400, 401], `attempt ${i}`).toContain(res.status());
+  }
+  expect((await api.post("/api/auth/sign-in/email", { data: { email, password: "wrong-password-1" } })).status()).toBe(429);
+  await api.dispose();
+});
+
+test("forgot password answers the same for known and unknown emails", async () => {
+  const api = await newApi();
+  const { email } = await registerCustomerApi(api);
+  const ask = (e: string) => api.post("/api/auth/request-password-reset", { data: { email: e, redirectTo: "/reset-password" } });
+  const known = await ask(email);
+  const unknown = await ask(uniqueEmail("nobody"));
+  expect(known.status()).toBe(200);
+  expect(unknown.status()).toBe(known.status());
+  expect(await unknown.json()).toEqual(await known.json());
+  await api.dispose();
+});
+
+test("admin creates an action, a permission, a role and a user in the screens", async ({ browser }) => {
+  const { email, password } = adminCredentials();
+  const context = await newUiContext(browser);
+  const page = await signInStaffUi(context, email, password);
+  const key = `e2e_${STAMP}`;
+  const actionName = `E2E ${STAMP}`;
+  const roleName = `E2E Role ${STAMP}`;
+  const userEmail = uniqueEmail("screen");
+
+  // 1. Action
+  await page.goto("/admin/actions");
+  await page.locator('input[name="key"]').fill(key);
+  await page.locator('input[name="name"]').fill(actionName);
+  await page.getByRole("button", { name: "Add action" }).click();
+  await expect(page.getByText(key, { exact: true })).toBeVisible();
+
+  // 2. Permission: Orders + the new action
+  await page.goto("/admin/permissions");
+  const cell = page.getByRole("checkbox", { name: `Orders ${actionName}`, exact: true });
+  await cell.check();
+  await expect(cell).toBeChecked();
+
+  // 3. Role with that permission
+  await page.goto("/admin/roles/new");
+  await page.locator('input[name="name"]').fill(roleName);
+  await page.locator('select[name="scope"]').selectOption("own_branch");
+  await page.getByRole("checkbox", { name: `Orders ${actionName}`, exact: true }).check();
+  await page.getByRole("button", { name: "Create role" }).click();
+  await page.waitForURL((u) => u.pathname === "/admin/roles");
+  await expect(page.getByText(roleName)).toBeVisible();
+
+  // 4. User with that role in branch A
+  await page.goto("/admin/users");
+  await page.getByRole("button", { name: "Add user" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator('input[name="name"]').fill("E2E Screen User");
+  await dialog.locator('input[name="email"]').fill(userEmail);
+  await dialog.locator('input[name="password"]').fill(PASSWORD);
+  await dialog.locator('select[name="roleId"]').selectOption({ label: roleName });
+  await dialog.locator('select[name="branchId"]').selectOption({ label: "E2E Branch A" });
+  await dialog.getByRole("button", { name: "Add user" }).click();
+  await expect(page.getByText(userEmail)).toBeVisible();
+  await context.close();
+
+  // The new user can sign in but holds none of the user or role permissions.
+  const api = await newApi();
+  await signInApi(api, userEmail, PASSWORD);
+  expect((await api.get("/api/admin/users")).status()).toBe(403);
+  expect((await api.get("/api/admin/roles")).status()).toBe(403);
+  await api.dispose();
+
+  const list = (await (await admin.get("/api/admin/users")).json()) as { users: { id: string; email: string }[] };
+  const created = list.users.find((u) => u.email === userEmail);
+  if (created) createdUserIds.push(created.id);
+});
