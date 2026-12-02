@@ -1,8 +1,7 @@
 // Idempotent seed: modules, CRUD actions, permissions, default roles, platform admin.
 // Run with `npx prisma db seed` (command configured in prisma.config.ts).
-import { config } from "dotenv";
-
-config({ path: ".env.local", quiet: true });
+// Must stay the first import: loads .env.local before env/db modules read process.env.
+import "./load-env";
 
 import { env } from "../src/env";
 import { normalizeEmail } from "../src/schemas/auth";
