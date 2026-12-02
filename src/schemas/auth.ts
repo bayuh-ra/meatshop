@@ -1,0 +1,58 @@
+import { z } from "zod";
+
+export const normalizeEmail = (s: string): string => s.trim().toLowerCase();
+
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.string().email("Enter a valid email address").max(254));
+
+export const passwordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(128, "Password must be at most 128 characters");
+
+// Accepts 09XXXXXXXXX or +639XXXXXXXXX (spaces and dashes allowed); outputs +639XXXXXXXXX.
+export const phMobileSchema = z
+  .string()
+  .transform((s) => s.replace(/[\s-]/g, ""))
+  .pipe(z.string().regex(/^(09\d{9}|\+639\d{9})$/, "Enter a valid PH mobile number"))
+  .transform((s) => (s.startsWith("09") ? `+63${s.slice(1)}` : s));
+
+const nameSchema = z.string().trim().min(1, "Required").max(100);
+
+export const registerSchema = z
+  .object({
+    email: emailSchema,
+    password: passwordSchema,
+    confirmPassword: z.string(),
+    firstName: nameSchema,
+    lastName: nameSchema,
+    mobile: phMobileSchema,
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, "Enter your password"),
+});
+
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().min(1),
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;

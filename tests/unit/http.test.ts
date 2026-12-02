@@ -1,0 +1,44 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { HttpError, withApi } from "../../src/server/http";
+
+const req = new Request("http://localhost/x");
+
+describe("withApi", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("converts HttpError to its status and code", async () => {
+    const res = await withApi(async () => {
+      throw new HttpError(409, "EMAIL_TAKEN", "Email already registered");
+    })(req, {});
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ error: "EMAIL_TAKEN", message: "Email already registered" });
+  });
+
+  it("converts ZodError to 400 VALIDATION with flattened fields", async () => {
+    const res = await withApi(async () => {
+      z.object({ email: z.string().email() }).parse({ email: "bad" });
+      return Response.json({});
+    })(req, {});
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toBe("VALIDATION");
+    expect(body.fields.email.length).toBeGreaterThan(0);
+  });
+
+  it("converts unknown errors to 500 INTERNAL without leaking the message", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await withApi(async () => {
+      throw new Error("secret db detail");
+    })(req, {});
+    expect(res.status).toBe(500);
+    const text = await res.text();
+    expect(text).toContain("INTERNAL");
+    expect(text).not.toContain("secret");
+  });
+
+  it("passes through a normal response", async () => {
+    const res = await withApi(async () => Response.json({ ok: true }))(req, {});
+    expect(await res.json()).toEqual({ ok: true });
+  });
+});
