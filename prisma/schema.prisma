@@ -1,0 +1,288 @@
+// Phase 0 schema: auth, RBAC, customers, branches, addresses (ERD v2 subset).
+// Better Auth reads the User, Session, Account, Verification and RateLimit models by name.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserType {
+  platform_admin
+  super_admin
+  branch_staff
+  customer
+
+  @@map("user_type")
+}
+
+enum UserStatus {
+  active
+  suspended
+  deactivated
+
+  @@map("user_status")
+}
+
+enum RoleScope {
+  platform
+  all_branches
+  own_branch
+
+  @@map("role_scope")
+}
+
+enum BranchStatus {
+  active
+  paused
+  closed
+
+  @@map("branch_status")
+}
+
+// ---------- Login and access control ----------
+
+model User {
+  id            String     @id @default(uuid(7)) @db.Uuid
+  email         String     @unique
+  emailVerified Boolean    @map("email_verified")
+  name          String
+  image         String?
+  userType      UserType   @map("user_type")
+  roleId        String?    @map("role_id") @db.Uuid
+  branchId      String?    @map("branch_id") @db.Uuid
+  status        UserStatus
+  createdById   String?    @map("created_by") @db.Uuid
+  lastLoginAt   DateTime?  @map("last_login_at") @db.Timestamptz
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  role         Role?   @relation("UserRole", fields: [roleId], references: [id])
+  branch       Branch? @relation("UserBranch", fields: [branchId], references: [id])
+  createdBy    User?   @relation("UserCreatedBy", fields: [createdById], references: [id])
+  createdUsers User[]  @relation("UserCreatedBy")
+
+  sessions Session[]
+  accounts Account[]
+  customer Customer?
+
+  rolesCreated           Role[]           @relation("RoleCreatedBy")
+  actionsCreated         Action[]         @relation("ActionCreatedBy")
+  rolePermissionsGranted RolePermission[] @relation("RolePermissionGrantedBy")
+
+  @@index([roleId])
+  @@index([branchId])
+  @@index([createdById])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  token     String   @unique
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  userId     String  @map("user_id") @db.Uuid
+  providerId String  @map("provider_id")
+  accountId  String  @map("account_id")
+  password   String?
+
+  // Optional columns the Better Auth Prisma schema generator emits (not in the ERD).
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz
+  scope                 String?
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("verifications")
+}
+
+model RateLimit {
+  id          String @id @default(uuid(7)) @db.Uuid
+  key         String @unique
+  count       Int
+  lastRequest BigInt @map("last_request")
+
+  @@map("rate_limits")
+}
+
+model Module {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  key         String   @unique
+  name        String
+  description String?
+  sortOrder   Int      @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  permissions Permission[]
+
+  @@map("modules")
+}
+
+model Action {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  key         String   @unique
+  name        String
+  description String?
+  isSystem    Boolean  @map("is_system")
+  createdById String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  createdBy   User?        @relation("ActionCreatedBy", fields: [createdById], references: [id])
+  permissions Permission[]
+
+  @@index([createdById])
+  @@map("actions")
+}
+
+model Permission {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  moduleId    String   @map("module_id") @db.Uuid
+  actionId    String   @map("action_id") @db.Uuid
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  module          Module           @relation(fields: [moduleId], references: [id])
+  action          Action           @relation(fields: [actionId], references: [id])
+  rolePermissions RolePermission[]
+
+  @@unique([moduleId, actionId])
+  @@index([actionId])
+  @@map("permissions")
+}
+
+model Role {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  name        String    @unique
+  description String?
+  scope       RoleScope
+  isSystem    Boolean   @map("is_system")
+  createdById String?   @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  createdBy       User?            @relation("RoleCreatedBy", fields: [createdById], references: [id])
+  users           User[]           @relation("UserRole")
+  rolePermissions RolePermission[]
+
+  @@index([createdById])
+  @@map("roles")
+}
+
+model RolePermission {
+  roleId       String   @map("role_id") @db.Uuid
+  permissionId String   @map("permission_id") @db.Uuid
+  grantedById  String?  @map("granted_by") @db.Uuid
+  grantedAt    DateTime @default(now()) @map("granted_at") @db.Timestamptz
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  grantedBy  User?      @relation("RolePermissionGrantedBy", fields: [grantedById], references: [id])
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@index([grantedById])
+  @@map("role_permissions")
+}
+
+// ---------- Customers, addresses, branches ----------
+
+model Customer {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  firstName String   @map("first_name")
+  lastName  String   @map("last_name")
+  mobile    String   @db.VarChar(13)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user      User      @relation(fields: [userId], references: [id])
+  addresses Address[]
+
+  @@map("customers")
+}
+
+// PSGC code columns are plain strings for now; foreign keys to psgc_* tables arrive in Phase 6.
+model Address {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  customerId    String?  @map("customer_id") @db.Uuid
+  label         String?
+  regionCode    String   @map("region_code") @db.VarChar(10)
+  regionName    String   @map("region_name")
+  provinceCode  String?  @map("province_code") @db.VarChar(10)
+  provinceName  String?  @map("province_name")
+  cityCode      String   @map("city_code") @db.VarChar(10)
+  cityName      String   @map("city_name")
+  barangayCode  String   @map("barangay_code") @db.VarChar(10)
+  barangayName  String   @map("barangay_name")
+  postalCode    String   @map("postal_code") @db.Char(4)
+  streetAddress String   @map("street_address")
+  landmark      String?
+  latitude      Decimal  @db.Decimal(9, 6)
+  longitude     Decimal  @db.Decimal(9, 6)
+  isDefault     Boolean  @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  customer Customer? @relation(fields: [customerId], references: [id])
+  branch   Branch?
+
+  @@index([customerId])
+  @@map("addresses")
+}
+
+model Branch {
+  id                 String       @id @default(uuid(7)) @db.Uuid
+  code               String       @unique
+  name               String
+  // Nullable for now; made required in Phase 1.
+  addressId          String?      @unique @map("address_id") @db.Uuid
+  phone              String
+  email              String?
+  openingHours       String?      @map("opening_hours")
+  status             BranchStatus
+  deliveryEnabled    Boolean      @map("delivery_enabled")
+  pickupEnabled      Boolean      @map("pickup_enabled")
+  pickupInstructions String?      @map("pickup_instructions")
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  address Address? @relation(fields: [addressId], references: [id])
+  users   User[]   @relation("UserBranch")
+
+  @@map("branches")
+}
