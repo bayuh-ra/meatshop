@@ -64,6 +64,9 @@ export const updateRoleSchema = roleSchema
   .partial()
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: "Nothing to update" });
 
+// A system role's name and scope are fixed, so editing one sends only these fields.
+export const systemRoleEditSchema = roleSchema.pick({ description: true, permissionIds: true });
+
 export type ActionInput = z.infer<typeof actionSchema>;
 export type PermissionInput = z.infer<typeof permissionSchema>;
 export type RoleInput = z.infer<typeof roleSchema>;

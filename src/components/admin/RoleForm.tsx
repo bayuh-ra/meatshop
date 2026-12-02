@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
-import { roleSchema } from '@/src/schemas/access';
+import { roleSchema, systemRoleEditSchema } from '@/src/schemas/access';
 import { FormError, FormField, SubmitButton, inputCls } from '@/src/components/auth/fields';
 
 type Values = z.input<typeof roleSchema>;
@@ -35,7 +35,8 @@ export function RoleForm({ role, modules, actions, permissions, grantableIds, lo
   const byPair = new Map(permissions.map((p) => [`${p.moduleId}:${p.actionId}`, p.id]));
 
   const { register, control, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<Values>({
-    resolver: zodResolver(roleSchema),
+    // Name and scope are disabled for system roles (so RHF reads them as undefined); validate only what is sent.
+    resolver: (role?.isSystem ? zodResolver(systemRoleEditSchema) : zodResolver(roleSchema)) as Resolver<Values>,
     defaultValues: { name: role?.name ?? '', description: role?.description ?? '', scope: role?.scope ?? scopes[scopes.length - 1] ?? 'own_branch', permissionIds: role?.permissionIds ?? [] },
   });
 

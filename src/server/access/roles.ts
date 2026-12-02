@@ -3,7 +3,7 @@ import type { RoleInput, UpdateRoleInput } from "../../schemas/access";
 import type { SessionUser } from "../auth/session";
 import { prisma } from "../db";
 import { HttpError } from "../http";
-import { actorRank, assertCanTouchTheme, forbidden, invalid, isForeignKeyViolation, isUniqueViolation, notFound, SCOPE_RANK, THEME_MODULE } from "./shared";
+import { actorRank, assertCanTouchTheme, forbidden, invalid, isUniqueViolation, notFound, SCOPE_RANK, THEME_MODULE } from "./shared";
 
 const SCOPES = Object.keys(SCOPE_RANK) as RoleScope[];
 const duplicateName = () => new HttpError(409, "DUPLICATE", "A role with this name already exists", { name: ["Already exists"] });
@@ -45,11 +45,11 @@ export async function getRoleEditorData(actor: SessionUser, roleId: string | nul
   ]);
   const themeModuleIds = new Set(modules.filter((m) => m.key === THEME_MODULE).map((m) => m.id));
   const isPlatform = actor.userType === "platform_admin";
-  // grantable: may be newly ticked. locked: may be neither ticked nor unticked.
+  // grantable: may be newly ticked. locked: may be neither ticked nor unticked (theme, or not held by the actor).
   const grantableIds = permissions
     .filter((p) => (isPlatform || !themeModuleIds.has(p.moduleId)) && (held === "all" || held.has(p.id)))
     .map((p) => p.id);
-  const lockedIds = isPlatform ? [] : permissions.filter((p) => themeModuleIds.has(p.moduleId)).map((p) => p.id);
+  const lockedIds = isPlatform ? [] : permissions.filter((p) => themeModuleIds.has(p.moduleId) || (held !== "all" && !held.has(p.id))).map((p) => p.id);
   const scopes = SCOPES.filter((s) => SCOPE_RANK[s] <= actorRank(actor));
 
   return {
@@ -66,9 +66,9 @@ async function assertPermissionChange(actor: SessionUser, added: string[], remov
   const byId = new Map(rows.map((r) => [r.id, r.module.key]));
   if (added.some((x) => !byId.has(x))) throw invalid("permissionIds", "One or more permissions do not exist");
   for (const x of ids) assertCanTouchTheme(actor, byId.get(x) ?? "");
-  if (added.length === 0) return;
+  // Granting and revoking both need the actor to hold the permission, so peers cannot strip grants they do not control.
   const held = await heldPermissionIds(actor);
-  if (held !== "all" && added.some((x) => !held.has(x))) throw forbidden("You can only grant permissions you hold yourself");
+  if (held !== "all" && ids.some((x) => !held.has(x))) throw forbidden("You can only grant or remove permissions you hold yourself");
 }
 
 export async function createRole(actor: SessionUser, input: RoleInput): Promise<{ id: string }> {
@@ -138,12 +138,14 @@ export async function deleteRole(actor: SessionUser, id: string): Promise<{ id: 
   if (SCOPE_RANK[role.scope] > actorRank(actor)) throw forbidden("You cannot delete a role wider than your own");
   if (role._count.users > 0) throw inUse();
   if (role.isSystem) throw new HttpError(409, "SYSTEM_ROLE", "System roles cannot be deleted");
-  try {
-    await prisma.role.delete({ where: { id } });
-  } catch (err) {
-    // A user was assigned between the check and the delete.
-    if (isForeignKeyViolation(err)) throw inUse();
-    throw err;
+  // Atomic: deletes only while no user holds the role (User.role is SetNull, so the database
+  // would not stop a user assigned between the check above and this delete).
+  const { count } = await prisma.role.deleteMany({ where: { id, isSystem: false, users: { none: {} } } });
+  if (count === 0) {
+    const now = await prisma.role.findUnique({ where: { id }, select: { _count: { select: { users: true } } } });
+    if (!now) throw notFound("Role");
+    if (now._count.users > 0) throw inUse();
+    throw new HttpError(409, "CONFLICT", "The role changed while deleting. Reload and try again.");
   }
   return { id };
 }

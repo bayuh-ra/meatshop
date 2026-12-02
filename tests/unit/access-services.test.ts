@@ -5,12 +5,12 @@ const { prisma } = vi.hoisted(() => ({ prisma: {
   action: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), delete: vi.fn() },
   permission: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), delete: vi.fn() },
   rolePermission: { findMany: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn() },
-  role: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  role: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), deleteMany: vi.fn() },
   $transaction: vi.fn(),
 } }));
 vi.mock("../../src/server/db", () => ({ prisma }));
 
-import { actionSchema, permissionSchema, roleSchema, updateRoleSchema } from "../../src/schemas/access";
+import { actionSchema, permissionSchema, roleSchema, systemRoleEditSchema, updateRoleSchema } from "../../src/schemas/access";
 import { createAction, deleteAction } from "../../src/server/access/actions";
 import { createPermission, deletePermission } from "../../src/server/access/permissions";
 import { createRole, deleteRole, updateRole } from "../../src/server/access/roles";
@@ -40,6 +40,7 @@ beforeEach(() => {
   prisma.role.findUnique.mockResolvedValue(roleRow());
   prisma.role.create.mockResolvedValue({ id: "new-role" });
   prisma.role.update.mockResolvedValue({});
+  prisma.role.deleteMany.mockResolvedValue({ count: 1 });
   prisma.permission.findMany.mockResolvedValue([]);
   prisma.rolePermission.findMany.mockResolvedValue([]);
   prisma.rolePermission.deleteMany.mockResolvedValue({ count: 0 });
@@ -52,6 +53,8 @@ describe("schemas", () => {
   it("rejects a one-character action key", () => expect(actionSchema.safeParse({ key: "a", name: "x" }).success).toBe(false));
   it("requires module and action ids on a permission", () => expect(permissionSchema.safeParse({ moduleId: "x", actionId: READ }).success).toBe(false));
   it("requires a scope on a role", () => expect(roleSchema.safeParse({ name: "R", permissionIds: [] }).success).toBe(false));
+  it("accepts a permissions-only system role edit without name or scope", () =>
+    expect(systemRoleEditSchema.safeParse({ description: "", permissionIds: [id(9)] }).success).toBe(true));
   it("rejects an empty role update", () => expect(updateRoleSchema.safeParse({}).success).toBe(false));
 });
 
@@ -116,7 +119,12 @@ describe("roles", () => {
   });
   it("deletes an unused custom role", async () => {
     await deleteRole(admin, MANAGER);
-    expect(prisma.role.delete).toHaveBeenCalledWith({ where: { id: MANAGER } });
+    expect(prisma.role.deleteMany).toHaveBeenCalledWith({ where: { id: MANAGER, isSystem: false, users: { none: {} } } });
+  });
+  it("returns ROLE_IN_USE when a user is assigned between the check and the delete", async () => {
+    prisma.role.findUnique.mockResolvedValueOnce(roleRow()).mockResolvedValueOnce({ _count: { users: 1 } });
+    prisma.role.deleteMany.mockResolvedValue({ count: 0 });
+    await expect(deleteRole(admin, MANAGER)).rejects.toMatchObject({ status: 409, code: "ROLE_IN_USE" });
   });
   it("refuses to rename a system role", async () => {
     prisma.role.findUnique.mockResolvedValue(roleRow({ id: PLATFORM_ROLE, name: "Platform Admin", scope: "platform", isSystem: true }));
@@ -142,6 +150,20 @@ describe("roles", () => {
     prisma.role.findUnique.mockResolvedValue(roleRow({ rolePermissions: [{ permissionId: THEME_UPDATE }] }));
     prisma.permission.findMany.mockResolvedValue([{ id: THEME_UPDATE, module: { key: "theme" } }]);
     await expect(updateRole(superAdmin, MANAGER, { permissionIds: [] })).rejects.toMatchObject({ status: 403 });
+  });
+  it("stops an actor removing a permission they do not hold", async () => {
+    prisma.role.findUnique.mockResolvedValue(roleRow({ rolePermissions: [{ permissionId: ORDERS_READ }] }));
+    prisma.permission.findMany.mockResolvedValue([{ id: ORDERS_READ, module: { key: "orders" } }]);
+    prisma.rolePermission.findMany.mockResolvedValue([]);
+    await expect(updateRole(superAdmin, MANAGER, { permissionIds: [] })).rejects.toMatchObject({ status: 403 });
+    expect(prisma.rolePermission.deleteMany).not.toHaveBeenCalled();
+  });
+  it("lets an actor remove a permission they hold", async () => {
+    prisma.role.findUnique.mockResolvedValue(roleRow({ rolePermissions: [{ permissionId: ORDERS_READ }] }));
+    prisma.permission.findMany.mockResolvedValue([{ id: ORDERS_READ, module: { key: "orders" } }]);
+    prisma.rolePermission.findMany.mockResolvedValue([{ permissionId: ORDERS_READ }]);
+    await updateRole(superAdmin, MANAGER, { permissionIds: [] });
+    expect(prisma.rolePermission.deleteMany).toHaveBeenCalled();
   });
   it("lets a platform admin grant theme permissions", async () => {
     prisma.permission.findMany.mockResolvedValue([{ id: THEME_UPDATE, module: { key: "theme" } }]);
