@@ -1,0 +1,162 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { prisma, createUserWithPassword, sendEmail } = vi.hoisted(() => ({ prisma: {
+  user: { findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
+  role: { findUnique: vi.fn(), findMany: vi.fn() },
+  branch: { findUnique: vi.fn(), findMany: vi.fn() },
+  session: { deleteMany: vi.fn() },
+  $transaction: vi.fn(async (ops: unknown[]) => Promise.all(ops)),
+},
+  createUserWithPassword: vi.fn(),
+  sendEmail: vi.fn(),
+}));
+vi.mock("../../src/server/db", () => ({ prisma }));
+vi.mock("../../src/server/auth/create-user", () => ({ createUserWithPassword }));
+vi.mock("../../src/server/email/send", () => ({ sendEmail }));
+vi.mock("../../src/env", () => ({ env: { BETTER_AUTH_URL: "http://localhost:3000" } }));
+
+import { createInternalUserSchema, updateInternalUserSchema } from "../../src/schemas/access";
+import { createInternalUser, listInternalUsers, updateInternalUser, deactivateInternalUser } from "../../src/server/access/users";
+import type { SessionUser } from "../../src/server/auth/session";
+
+const A = "11111111-1111-4111-8111-111111111111";
+const B = "22222222-2222-4222-8222-222222222222";
+const ROLE = "33333333-3333-4333-8333-333333333333";
+
+const user = (o: Partial<SessionUser>): SessionUser => ({
+  id: "actor", email: "a@x.com", userType: "branch_staff", status: "active", roleId: "r-mgr", branchId: A, roleScope: "own_branch", ...o,
+});
+const managerA = user({});
+const superAdmin = user({ id: "sa", userType: "super_admin", branchId: null, roleScope: "all_branches" });
+const platform = user({ id: "pa", userType: "platform_admin", branchId: null, roleScope: null });
+
+const base = { email: "s@x.com", name: "Sam", password: "Correct-horse-9", userType: "branch_staff" as const, roleId: ROLE, branchId: A };
+const target = (o = {}) => ({ id: "t1", userType: "branch_staff", status: "active", roleId: ROLE, branchId: A, role: { scope: "own_branch" }, ...o });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "own_branch" });
+  prisma.branch.findUnique.mockResolvedValue({ id: A });
+  prisma.user.findMany.mockResolvedValue([]);
+  createUserWithPassword.mockResolvedValue({ userId: "new-id" });
+  sendEmail.mockResolvedValue({ id: null });
+});
+
+describe("schemas", () => {
+  it("requires a branch for branch staff", () =>
+    expect(createInternalUserSchema.safeParse({ ...base, branchId: undefined }).success).toBe(false));
+  it("never lets anyone create a platform admin through the API", () =>
+    expect(createInternalUserSchema.safeParse({ ...base, userType: "platform_admin" }).success).toBe(false));
+  it("accepts valid branch staff and super admin without branch", () => {
+    expect(createInternalUserSchema.safeParse(base).success).toBe(true);
+    expect(createInternalUserSchema.safeParse({ ...base, userType: "super_admin", branchId: undefined }).success).toBe(true);
+  });
+  it("rejects an empty update", () => expect(updateInternalUserSchema.safeParse({}).success).toBe(false));
+});
+
+describe("listInternalUsers", () => {
+  it("lists only own-branch users for branch staff", async () => {
+    await listInternalUsers(managerA);
+    expect(prisma.user.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ branchId: A }) }));
+  });
+  it("lists all internal users for a super admin, never customers", async () => {
+    await listInternalUsers(superAdmin);
+    const where = prisma.user.findMany.mock.calls[0][0].where;
+    expect(where.branchId).toBeUndefined();
+    expect(where.userType.in).not.toContain("customer");
+  });
+});
+
+describe("createInternalUser", () => {
+  it("stops a branch manager creating staff in another branch", async () => {
+    await expect(createInternalUser(managerA, { ...base, branchId: B })).rejects.toMatchObject({ status: 403 });
+    expect(createUserWithPassword).not.toHaveBeenCalled();
+  });
+  it("stops a branch manager creating a super admin", async () => {
+    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches" });
+    await expect(createInternalUser(managerA, { ...base, userType: "super_admin", branchId: undefined })).rejects.toMatchObject({ status: 403 });
+  });
+  it("stops a user giving a role with a wider scope than their own", async () => {
+    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches" });
+    await expect(createInternalUser(managerA, base)).rejects.toMatchObject({ status: 403 });
+  });
+  it("rejects a role whose scope does not match the user type with a roleId field error", async () => {
+    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "own_branch" });
+    await expect(createInternalUser(superAdmin, { ...base, userType: "super_admin", branchId: undefined })).rejects.toMatchObject({
+      status: 400, fields: { roleId: [expect.any(String)] },
+    });
+  });
+  it("rejects an unknown role or branch with 400", async () => {
+    prisma.role.findUnique.mockResolvedValueOnce(null);
+    await expect(createInternalUser(superAdmin, base)).rejects.toMatchObject({ status: 400, fields: { roleId: expect.any(Array) } });
+    prisma.branch.findUnique.mockResolvedValueOnce(null);
+    await expect(createInternalUser(superAdmin, base)).rejects.toMatchObject({ status: 400, fields: { branchId: expect.any(Array) } });
+  });
+  it("creates branch staff in own branch, records creator and sends an invite without the password", async () => {
+    await expect(createInternalUser(managerA, base)).resolves.toEqual({ id: "new-id" });
+    expect(createUserWithPassword).toHaveBeenCalledWith(expect.objectContaining({
+      email: "s@x.com", userType: "branch_staff", roleId: ROLE, branchId: A, createdById: "actor",
+    }));
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(sendEmail.mock.calls[0][0])).not.toContain("Correct-horse-9");
+  });
+  it("lets a super admin create a super admin with no branch", async () => {
+    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches" });
+    await createInternalUser(superAdmin, { ...base, userType: "super_admin", branchId: A });
+    expect(createUserWithPassword).toHaveBeenCalledWith(expect.objectContaining({ userType: "super_admin", branchId: null }));
+  });
+  it("still succeeds when the invite email fails", async () => {
+    sendEmail.mockRejectedValue(new Error("smtp"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(createInternalUser(superAdmin, base)).resolves.toEqual({ id: "new-id" });
+  });
+});
+
+describe("updateInternalUser", () => {
+  beforeEach(() => prisma.user.findUnique.mockResolvedValue(target()));
+
+  it("404s an unknown user", async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    await expect(updateInternalUser(superAdmin, "x", { name: "N" })).rejects.toMatchObject({ status: 404 });
+  });
+  it("never edits a platform admin", async () => {
+    prisma.user.findUnique.mockResolvedValue(target({ userType: "platform_admin", branchId: null, role: null }));
+    await expect(updateInternalUser(platform, "pa2", { name: "N" })).rejects.toMatchObject({ status: 403 });
+  });
+  it("stops a manager editing a user of another branch", async () => {
+    prisma.user.findUnique.mockResolvedValue(target({ branchId: B }));
+    await expect(updateInternalUser(managerA, "t1", { name: "N" })).rejects.toMatchObject({ status: 403 });
+  });
+  it("stops a manager moving a user to another branch", async () => {
+    await expect(updateInternalUser(managerA, "t1", { branchId: B })).rejects.toMatchObject({ status: 403 });
+  });
+  it("stops anyone changing their own role, status or branch, but allows their name", async () => {
+    prisma.user.findUnique.mockResolvedValue(target({ id: "actor" }));
+    await expect(updateInternalUser(managerA, "actor", { status: "suspended" })).rejects.toMatchObject({ status: 403 });
+    await expect(updateInternalUser(managerA, "actor", { roleId: ROLE })).rejects.toMatchObject({ status: 403 });
+    await expect(updateInternalUser(managerA, "actor", { name: "Me" })).resolves.toBeDefined();
+  });
+  it("stops assigning a wider role than the actor's own", async () => {
+    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches" });
+    await expect(updateInternalUser(managerA, "t1", { roleId: ROLE })).rejects.toMatchObject({ status: 403 });
+  });
+  it("rejects a role that does not match the target's type", async () => {
+    prisma.user.findUnique.mockResolvedValue(target({ userType: "super_admin", branchId: null, role: { scope: "all_branches" } }));
+    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "own_branch" });
+    await expect(updateInternalUser(superAdmin, "t1", { roleId: ROLE })).rejects.toMatchObject({ status: 400, fields: { roleId: expect.any(Array) } });
+  });
+  it("updates and ends sessions when suspending", async () => {
+    await updateInternalUser(managerA, "t1", { status: "suspended" });
+    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "t1" }, data: { status: "suspended" } }));
+    expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: "t1" } });
+  });
+  it("does not end sessions for a name change", async () => {
+    await updateInternalUser(managerA, "t1", { name: "New" });
+    expect(prisma.session.deleteMany).not.toHaveBeenCalled();
+  });
+  it("deactivate sets status deactivated and ends sessions, never deleting the row", async () => {
+    await deactivateInternalUser(superAdmin, "t1");
+    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ data: { status: "deactivated" } }));
+    expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: "t1" } });
+  });
+});
