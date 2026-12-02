@@ -4,6 +4,7 @@ import { config } from "dotenv";
 
 config({ path: ".env.local", quiet: true });
 
+import { env } from "../src/env";
 import { normalizeEmail } from "../src/schemas/auth";
 import { createUserWithPassword } from "../src/server/auth/create-user";
 import { prisma } from "../src/server/db";
@@ -48,18 +49,15 @@ async function seedReferenceData() {
   for (const r of DEFAULT_ROLES) {
     const role = await prisma.role.upsert({
       where: { name: r.name },
-      update: { scope: r.scope, isSystem: true },
+      update: {}, // never overwrite admin edits on re-run
       create: { name: r.name, scope: r.scope, isSystem: true },
     });
     roleIds.set(r.name, role.id);
 
-    // Sync so the role has exactly the matrix: add missing, remove extras.
+    // Additive only: grants admins added later are never removed.
     const wanted = expandGrants(r.grants, MODULES, ACTIONS).map(
       ([moduleKey, actionKey]) => permissionIds.get(`${moduleKey}:${actionKey}`)!,
     );
-    await prisma.rolePermission.deleteMany({
-      where: { roleId: role.id, permissionId: { notIn: wanted } },
-    });
     await prisma.rolePermission.createMany({
       data: wanted.map((permissionId) => ({ roleId: role.id, permissionId })),
       skipDuplicates: true,
@@ -70,8 +68,10 @@ async function seedReferenceData() {
 }
 
 async function seedPlatformAdmin(platformAdminRoleId: string): Promise<"created" | "exists" | "skipped"> {
-  const email = process.env.PLATFORM_ADMIN_EMAIL;
-  const password = process.env.PLATFORM_ADMIN_PASSWORD;
+  // `env` validates these (valid email, password of at least 12 characters) and
+  // throws a clear error before anything is written if they are malformed.
+  const email = env.PLATFORM_ADMIN_EMAIL;
+  const password = env.PLATFORM_ADMIN_PASSWORD;
   if (!email || !password) {
     console.log("Skipping platform admin: set PLATFORM_ADMIN_EMAIL and PLATFORM_ADMIN_PASSWORD in .env.local to create it.");
     return "skipped";
