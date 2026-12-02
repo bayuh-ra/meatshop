@@ -123,8 +123,10 @@ async function applyUpdate(actor: SessionUser, id: string, input: UpdateInternal
     if (target.userType !== "branch_staff" || !actor.branchId || target.branchId !== actor.branchId) throw forbidden();
   }
   if (input.status === "deactivated" && !opts.allowDeactivate) throw forbidden("Use the delete action to deactivate a user");
-  if (input.status === "active" && target.status === "deactivated" && !opts.canDelete) {
-    throw forbidden("Reactivating a deactivated user requires delete permission");
+  // Any status change on a deactivated user (not only to active) needs users:delete, so
+  // deactivated -> suspended -> active cannot bypass it.
+  if (input.status !== undefined && target.status === "deactivated" && !opts.canDelete) {
+    throw forbidden("Changing the status of a deactivated user requires delete permission");
   }
   if (target.role && SCOPE_RANK[target.role.scope] > actorRank(actor)) throw forbidden();
 
@@ -151,18 +153,19 @@ async function applyUpdate(actor: SessionUser, id: string, input: UpdateInternal
 
   const endsSessions = data.status === "suspended" || data.status === "deactivated";
   // Guard on the values validated above so a concurrent change cannot slip in between check and write.
-  const guarded = prisma.user.updateMany({ where: { id, userType: target.userType, branchId: target.branchId }, data });
-  let count: number;
-  if (endsSessions) {
-    // Ending sessions in the same transaction makes a suspension apply at once.
-    [{ count }] = await prisma.$transaction([guarded, prisma.session.deleteMany({ where: { userId: id } })]) as [{ count: number }, unknown];
-  } else {
-    ({ count } = await guarded);
-  }
-  if (count === 0) throw new HttpError(409, "CONFLICT", "The user changed while you were editing. Reload and try again.");
+  // The write and the session deletion share one transaction: a 409 leaves nothing written, and
+  // ending sessions makes a suspension apply at once.
+  await prisma.$transaction(async (tx) => {
+    const r = await tx.user.updateMany({
+      where: { id, userType: target.userType, branchId: target.branchId, status: target.status, roleId: target.roleId },
+      data,
+    });
+    if (r.count === 0) throw new HttpError(409, "CONFLICT", "The user changed while you were editing. Reload and try again.");
+    if (endsSessions) await tx.session.deleteMany({ where: { userId: id } });
+  });
   return { id };
 }
 
 export function deactivateInternalUser(actor: SessionUser, id: string) {
-  return applyUpdate(actor, id, { status: "deactivated" }, { allowDeactivate: true });
+  return applyUpdate(actor, id, { status: "deactivated" }, { allowDeactivate: true, canDelete: true });
 }

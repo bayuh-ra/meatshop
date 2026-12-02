@@ -5,7 +5,7 @@ const { prisma, createUserWithPassword, sendEmail } = vi.hoisted(() => ({ prisma
   role: { findUnique: vi.fn(), findMany: vi.fn() },
   branch: { findUnique: vi.fn(), findMany: vi.fn() },
   session: { deleteMany: vi.fn() },
-  $transaction: vi.fn(async (ops: unknown[]) => Promise.all(ops)),
+  $transaction: vi.fn(),
 },
   createUserWithPassword: vi.fn(),
   sendEmail: vi.fn(),
@@ -37,6 +37,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "own_branch" });
   prisma.branch.findUnique.mockResolvedValue({ id: A });
+  prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(prisma));
   prisma.user.findMany.mockResolvedValue([]);
   prisma.user.updateMany.mockResolvedValue({ count: 1 });
   prisma.session.deleteMany.mockResolvedValue({ count: 0 });
@@ -149,7 +150,7 @@ describe("updateInternalUser", () => {
   });
   it("updates and ends sessions when suspending", async () => {
     await updateInternalUser(managerA, "t1", { status: "suspended" });
-    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: { id: "t1", userType: "branch_staff", branchId: A }, data: { status: "suspended" } });
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: { id: "t1", userType: "branch_staff", branchId: A, status: "active", roleId: ROLE }, data: { status: "suspended" } });
     expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: "t1" } });
   });
   it("does not end sessions for a name change", async () => {
@@ -178,6 +179,20 @@ describe("updateInternalUser", () => {
   it("409s when the guarded write matches nothing (concurrent change)", async () => {
     prisma.user.updateMany.mockResolvedValue({ count: 0 });
     await expect(updateInternalUser(managerA, "t1", { name: "N" })).rejects.toMatchObject({ status: 409 });
+  });
+  it("409 on a suspend leaves sessions untouched", async () => {
+    prisma.user.updateMany.mockResolvedValue({ count: 0 });
+    await expect(updateInternalUser(managerA, "t1", { status: "suspended" })).rejects.toMatchObject({ status: 409 });
+    expect(prisma.session.deleteMany).not.toHaveBeenCalled();
+  });
+  it("update-only actor cannot move a deactivated user to suspended (no bypass)", async () => {
+    prisma.user.findUnique.mockResolvedValue(target({ status: "deactivated" }));
+    await expect(updateInternalUser(managerA, "t1", { status: "suspended" })).rejects.toMatchObject({ status: 403 });
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
+  });
+  it("actor with delete permission can move a deactivated user to suspended", async () => {
+    prisma.user.findUnique.mockResolvedValue(target({ status: "deactivated" }));
+    await expect(updateInternalUser(managerA, "t1", { status: "suspended" }, { canDelete: true })).resolves.toEqual({ id: "t1" });
   });
   it("deactivate sets status deactivated and ends sessions, never deleting the row", async () => {
     await deactivateInternalUser(superAdmin, "t1");
