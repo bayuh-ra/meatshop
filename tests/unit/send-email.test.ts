@@ -36,6 +36,15 @@ describe("sendEmail", () => {
     expect(logged).toContain("Hello there");
   });
 
+  it("without RESEND_API_KEY in production throws and logs nothing", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    await expect(sendEmail({ to: "ana@shop.com", subject: "Reset", react })).rejects.toThrow(/RESEND_API_KEY/);
+    expect(info).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
   it("with RESEND_API_KEY calls Resend once with from: env.EMAIL_FROM", async () => {
     envMock.RESEND_API_KEY = "re_test";
     send.mockResolvedValue({ data: { id: "msg_1" }, error: null });

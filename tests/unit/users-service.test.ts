@@ -5,6 +5,7 @@ const { prisma, createUserWithPassword, sendEmail } = vi.hoisted(() => ({ prisma
   role: { findUnique: vi.fn(), findMany: vi.fn() },
   branch: { findUnique: vi.fn(), findMany: vi.fn() },
   session: { deleteMany: vi.fn() },
+  rolePermission: { findMany: vi.fn() },
   $transaction: vi.fn(),
 },
   createUserWithPassword: vi.fn(),
@@ -35,7 +36,8 @@ const target = (o = {}) => ({ id: "t1", userType: "branch_staff", status: "activ
 
 beforeEach(() => {
   vi.clearAllMocks();
-  prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "own_branch" });
+  prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "own_branch", rolePermissions: [] });
+  prisma.rolePermission.findMany.mockResolvedValue([]);
   prisma.branch.findUnique.mockResolvedValue({ id: A });
   prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(prisma));
   prisma.user.findMany.mockResolvedValue([]);
@@ -76,11 +78,11 @@ describe("createInternalUser", () => {
     expect(createUserWithPassword).not.toHaveBeenCalled();
   });
   it("stops a branch manager creating a super admin", async () => {
-    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches" });
+    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches", rolePermissions: [] });
     await expect(createInternalUser(managerA, { ...base, userType: "super_admin", branchId: undefined })).rejects.toMatchObject({ status: 403 });
   });
   it("stops a user giving a role with a wider scope than their own", async () => {
-    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches" });
+    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches", rolePermissions: [] });
     await expect(createInternalUser(managerA, base)).rejects.toMatchObject({ status: 403 });
   });
   it("rejects a role whose scope does not match the user type with a roleId field error", async () => {
@@ -104,7 +106,7 @@ describe("createInternalUser", () => {
     expect(JSON.stringify(sendEmail.mock.calls[0][0])).not.toContain("Correct-horse-9");
   });
   it("lets a super admin create a super admin with no branch", async () => {
-    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches" });
+    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches", rolePermissions: [] });
     await createInternalUser(superAdmin, { ...base, userType: "super_admin", branchId: A });
     expect(createUserWithPassword).toHaveBeenCalledWith(expect.objectContaining({ userType: "super_admin", branchId: null }));
   });
@@ -140,7 +142,7 @@ describe("updateInternalUser", () => {
     await expect(updateInternalUser(managerA, "actor", { name: "Me" })).resolves.toBeDefined();
   });
   it("stops assigning a wider role than the actor's own", async () => {
-    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches" });
+    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches", rolePermissions: [] });
     await expect(updateInternalUser(managerA, "t1", { roleId: ROLE })).rejects.toMatchObject({ status: 403 });
   });
   it("rejects a role that does not match the target's type", async () => {
@@ -198,5 +200,34 @@ describe("updateInternalUser", () => {
     await deactivateInternalUser(superAdmin, "t1");
     expect(prisma.user.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { status: "deactivated" } }));
     expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: "t1" } });
+  });
+});
+
+describe("assigning a role with permissions the actor lacks", () => {
+  const P1 = "p-held";
+  const P2 = "p-not-held";
+  const roleWith = (...ids: string[]) => ({ id: ROLE, scope: "own_branch", rolePermissions: ids.map((permissionId) => ({ permissionId })) });
+
+  it("rejects creating a user whose role holds a permission the actor does not hold (403)", async () => {
+    prisma.rolePermission.findMany.mockResolvedValue([{ permissionId: P1 }]);
+    prisma.role.findUnique.mockResolvedValue(roleWith(P1, P2));
+    await expect(createInternalUser(managerA, base)).rejects.toMatchObject({ status: 403 });
+    expect(createUserWithPassword).not.toHaveBeenCalled();
+  });
+  it("allows a role whose permissions are a subset of the actor's", async () => {
+    prisma.rolePermission.findMany.mockResolvedValue([{ permissionId: P1 }, { permissionId: P2 }]);
+    prisma.role.findUnique.mockResolvedValue(roleWith(P1));
+    await expect(createInternalUser(managerA, base)).resolves.toEqual({ id: "new-id" });
+  });
+  it("lets a platform admin assign any role", async () => {
+    prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches", rolePermissions: [{ permissionId: P2 }] });
+    await expect(createInternalUser(platform, { ...base, userType: "super_admin", branchId: undefined })).resolves.toEqual({ id: "new-id" });
+  });
+  it("rejects a role change to a role with permissions the actor does not hold (403)", async () => {
+    prisma.user.findUnique.mockResolvedValue(target());
+    prisma.rolePermission.findMany.mockResolvedValue([{ permissionId: P1 }]);
+    prisma.role.findUnique.mockResolvedValue(roleWith(P2));
+    await expect(updateInternalUser(managerA, "t1", { roleId: ROLE })).rejects.toMatchObject({ status: 403 });
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
   });
 });

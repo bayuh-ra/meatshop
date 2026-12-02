@@ -126,6 +126,7 @@ Seed counts to confirm after the seed has been run: 19 modules, 4 actions, 76 pe
 ## Known limitations
 
 - **Demo data is still in the browser** for orders, cart, addresses and the rest of the shop and staff screens. Only accounts, roles and permissions are real in Phase 0.
+- **Every real customer currently sees the demo customer's addresses, orders and points.** ShopShell falls back to demo customer #0 until those features move to the database.
 - **Staff `/login` ignores `?next=`.** After signing in, staff always land on `/dashboard`, even if they were sent to `/login` from another page.
 - **The screens were only type-checked by the agent.** Nobody has clicked through them yet. This checklist is the first real run.
 - **No branch admin screen.** The test branches are made by `npm run e2e:setup`.

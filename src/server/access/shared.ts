@@ -1,5 +1,6 @@
 import type { RoleScope } from "../../generated/prisma/enums";
 import type { SessionUser } from "../auth/session";
+import { prisma } from "../db";
 import { HttpError } from "../http";
 
 // platform > all_branches > own_branch
@@ -25,4 +26,18 @@ export function assertCanTouchTheme(actor: SessionUser, moduleKey: string): void
   if (moduleKey === THEME_MODULE && actor.userType !== "platform_admin") {
     throw forbidden("Only a platform admin can change theme permissions");
   }
+}
+
+// Roles, actions and permissions are global lists shared by every branch, so only users whose
+// scope covers all branches (super_admin, platform_admin) may change them.
+export function assertCanWriteGlobalAccess(actor: SessionUser): void {
+  if (actorRank(actor) < SCOPE_RANK.all_branches) throw forbidden("Only an all-branches admin can change roles, actions and permissions");
+}
+
+// Ids of the permissions the actor holds themselves (a platform admin holds all).
+export async function heldPermissionIds(actor: SessionUser): Promise<Set<string> | "all"> {
+  if (actor.userType === "platform_admin") return "all";
+  if (!actor.roleId) return new Set();
+  const rows = await prisma.rolePermission.findMany({ where: { roleId: actor.roleId }, select: { permissionId: true } });
+  return new Set(rows.map((r) => r.permissionId));
 }

@@ -9,6 +9,7 @@ import { branchWhere } from "../authz/branch";
 import { prisma } from "../db";
 import { sendEmail } from "../email/send";
 import { HttpError } from "../http";
+import { heldPermissionIds } from "./shared";
 
 const INTERNAL_TYPES: UserType[] = ["platform_admin", "super_admin", "branch_staff"];
 
@@ -25,12 +26,17 @@ function actorRank(actor: SessionUser): number {
 const forbidden = (message = "Not allowed") => new HttpError(403, "FORBIDDEN", message);
 const invalid = (field: string, message: string) => new HttpError(400, "VALIDATION", message, { [field]: [message] });
 
-// Checks the role exists, is not wider than the actor's own, and fits the target user type.
+// Checks the role exists, is not wider than the actor's own, fits the target user type and grants nothing the actor lacks.
 async function assertAssignableRole(actor: SessionUser, roleId: string, userType: UserType): Promise<void> {
-  const role = await prisma.role.findUnique({ where: { id: roleId }, select: { id: true, scope: true } });
+  const role = await prisma.role.findUnique({ where: { id: roleId }, select: { id: true, scope: true, rolePermissions: { select: { permissionId: true } } } });
   if (!role) throw invalid("roleId", "Role not found");
   if (SCOPE_RANK[role.scope] > actorRank(actor)) throw forbidden("You cannot assign a role wider than your own");
   if (role.scope !== SCOPE_FOR_TYPE[userType]) throw invalid("roleId", "This role does not fit the selected user type");
+  // Scope alone is not enough: the role must not carry permissions the actor lacks (privilege escalation).
+  const held = await heldPermissionIds(actor);
+  if (held !== "all" && role.rolePermissions.some((rp) => !held.has(rp.permissionId))) {
+    throw forbidden("You cannot assign a role with permissions you do not hold yourself");
+  }
 }
 
 async function assertBranchExists(branchId: string): Promise<void> {

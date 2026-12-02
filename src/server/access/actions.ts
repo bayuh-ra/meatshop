@@ -2,7 +2,7 @@ import type { ActionInput } from "../../schemas/access";
 import type { SessionUser } from "../auth/session";
 import { prisma } from "../db";
 import { HttpError } from "../http";
-import { isForeignKeyViolation, isUniqueViolation, notFound } from "./shared";
+import { assertCanWriteGlobalAccess, isForeignKeyViolation, isUniqueViolation, notFound } from "./shared";
 
 export async function listActions() {
   return prisma.action.findMany({
@@ -12,6 +12,7 @@ export async function listActions() {
 }
 
 export async function createAction(actor: SessionUser, input: ActionInput): Promise<{ id: string }> {
+  assertCanWriteGlobalAccess(actor);
   try {
     const row = await prisma.action.create({
       data: { key: input.key, name: input.name, description: input.description || null, isSystem: false, createdById: actor.id },
@@ -24,7 +25,8 @@ export async function createAction(actor: SessionUser, input: ActionInput): Prom
   }
 }
 
-export async function deleteAction(_actor: SessionUser, id: string): Promise<{ id: string }> {
+export async function deleteAction(actor: SessionUser, id: string): Promise<{ id: string }> {
+  assertCanWriteGlobalAccess(actor);
   const action = await prisma.action.findUnique({ where: { id }, select: { id: true, isSystem: true, _count: { select: { permissions: true } } } });
   if (!action) throw notFound("Action");
   if (action.isSystem) throw new HttpError(409, "SYSTEM_ACTION", "System actions cannot be deleted");

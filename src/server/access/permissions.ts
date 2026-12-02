@@ -2,7 +2,7 @@ import type { PermissionInput } from "../../schemas/access";
 import type { SessionUser } from "../auth/session";
 import { prisma } from "../db";
 import { HttpError } from "../http";
-import { actorRank, assertCanTouchTheme, invalid, isUniqueViolation, notFound, SCOPE_RANK } from "./shared";
+import { actorRank, assertCanTouchTheme, assertCanWriteGlobalAccess, invalid, isUniqueViolation, notFound, SCOPE_RANK } from "./shared";
 
 // Everything the permissions grid needs: the modules (rows), actions (columns) and existing permissions.
 export async function getPermissionGrid() {
@@ -14,7 +14,8 @@ export async function getPermissionGrid() {
   return { modules, actions, permissions };
 }
 
-export async function createPermission(_actor: SessionUser, input: PermissionInput): Promise<{ id: string }> {
+export async function createPermission(actor: SessionUser, input: PermissionInput): Promise<{ id: string }> {
+  assertCanWriteGlobalAccess(actor);
   const [module, action] = await Promise.all([
     prisma.module.findUnique({ where: { id: input.moduleId }, select: { id: true } }),
     prisma.action.findUnique({ where: { id: input.actionId }, select: { id: true } }),
@@ -35,6 +36,7 @@ export async function createPermission(_actor: SessionUser, input: PermissionInp
 
 // Removes the permission and every role grant of it in one transaction.
 export async function deletePermission(actor: SessionUser, id: string): Promise<{ id: string }> {
+  assertCanWriteGlobalAccess(actor);
   const permission = await prisma.permission.findUnique({
     where: { id },
     select: { id: true, module: { select: { key: true } }, rolePermissions: { select: { role: { select: { scope: true } } } } },

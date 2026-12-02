@@ -22,7 +22,14 @@ export function SignInForm({ variant = 'customer', next = '/' }: { variant?: 'cu
     setFormError('');
     const res = await authClient.signIn.email({ email: values.email, password: values.password });
     if (res.error) {
-      setFormError(res.error.status === 429 ? 'Too many attempts. Please wait a few minutes and try again.' : 'Wrong email or password.');
+      const code = (res.error as { code?: string }).code;
+      setFormError(
+        res.error.status === 429
+          ? 'Too many attempts. Please wait a few minutes and try again.'
+          : code === 'ACCOUNT_NOT_ACTIVE'
+            ? res.error.message ?? 'This account is suspended. Contact your admin.'
+            : 'Wrong email or password.',
+      );
       return;
     }
     const session = await authClient.getSession();

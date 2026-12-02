@@ -6,6 +6,7 @@ import { env } from "../../env";
 import PasswordReset from "../../../emails/PasswordReset";
 import { prisma } from "../db";
 import { sendEmail } from "../email/send";
+import { assertUserActive, TRUSTED_PROXIES } from "./session-guard";
 import { hashPassword, verifyPassword } from "./password";
 
 // Google sign-in is intentionally not configured (no socialProviders).
@@ -20,6 +21,7 @@ export const auth = betterAuth({
       verify: ({ hash, password }) => verifyPassword(hash, password),
     },
     resetPasswordTokenExpiresIn: 3600,
+    revokeSessionsOnPasswordReset: true,
     // Never throw: a failure here would make existing emails answer differently from unknown ones.
     sendResetPassword: async ({ user, url }) => {
       try {
@@ -53,6 +55,25 @@ export const auth = betterAuth({
       status: { type: "string", required: true, input: false, defaultValue: "active" },
     },
   },
-  advanced: { database: { generateId: () => crypto.randomUUID() } },
+  databaseHooks: {
+    session: {
+      create: {
+        // Suspended and deactivated users never get a session.
+        before: async (session) => {
+          const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { status: true } });
+          assertUserActive(user);
+        },
+        after: async (session) => {
+          await prisma.user.update({ where: { id: session.userId }, data: { lastLoginAt: new Date() } });
+        },
+      },
+    },
+  },
+  advanced: {
+    database: { generateId: () => crypto.randomUUID() },
+    useSecureCookies: process.env.NODE_ENV === "production",
+    // Same client-IP rule as src/server/client-ip.ts: the right-most X-Forwarded-For entry.
+    ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"], trustedProxies: TRUSTED_PROXIES },
+  },
   plugins: [nextCookies()],
 });

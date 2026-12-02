@@ -48,3 +48,24 @@ describe("Google sign-in flags", () => {
     expect(parseEnv({ ...valid, GOOGLE_SIGNIN_ENABLED: "" }).GOOGLE_SIGNIN_ENABLED).toBe(false);
   });
 });
+
+describe("production requirements", () => {
+  const prod = { ...valid, NODE_ENV: "production", BETTER_AUTH_URL: "https://shop.example.com", EMAIL_FROM: "Meat Shop <no-reply@shop.example.com>" };
+
+  it("accepts a complete production environment", () => {
+    expect(parseEnv(prod).BETTER_AUTH_URL).toBe("https://shop.example.com");
+  });
+  it("requires RESEND_API_KEY", () => {
+    expect(() => parseEnv({ ...prod, RESEND_API_KEY: undefined })).toThrow(/RESEND_API_KEY/);
+  });
+  it("rejects the default or a localhost EMAIL_FROM", () => {
+    expect(() => parseEnv({ ...prod, EMAIL_FROM: undefined })).toThrow(/EMAIL_FROM/);
+    expect(() => parseEnv({ ...prod, EMAIL_FROM: "Shop <no-reply@localhost>" })).toThrow(/EMAIL_FROM/);
+  });
+  it("requires an https BETTER_AUTH_URL", () => {
+    expect(() => parseEnv({ ...prod, BETTER_AUTH_URL: "http://shop.example.com" })).toThrow(/BETTER_AUTH_URL/);
+  });
+  it("does not apply outside production", () => {
+    expect(() => parseEnv({ ...valid, NODE_ENV: "development", RESEND_API_KEY: undefined })).not.toThrow();
+  });
+});

@@ -204,3 +204,27 @@ describe("roles", () => {
     expect(prisma.rolePermission.createMany).toHaveBeenCalled();
   });
 });
+
+describe("global lists need an all-branches actor", () => {
+  const branchStaffWithAll = managerA; // holds roles:* in the real world; scope is still own_branch
+  const cases: [string, () => Promise<unknown>][] = [
+    ["createRole", () => createRole(branchStaffWithAll, { name: "X", scope: "own_branch", permissionIds: [] } as never)],
+    ["updateRole", () => updateRole(branchStaffWithAll, MANAGER, { name: "Y" } as never)],
+    ["deleteRole", () => deleteRole(branchStaffWithAll, MANAGER)],
+    ["createAction", () => createAction(branchStaffWithAll, { key: "approve", name: "Approve" } as never)],
+    ["deleteAction", () => deleteAction(branchStaffWithAll, READ)],
+    ["createPermission", () => createPermission(branchStaffWithAll, { moduleId: ORDERS, actionId: READ } as never)],
+    ["deletePermission", () => deletePermission(branchStaffWithAll, PERM_X)],
+  ];
+  it.each(cases)("%s answers 403 for branch staff before touching the database", async (_n, run) => {
+    await expect(run()).rejects.toMatchObject({ status: 403 });
+    expect(prisma.role.create).not.toHaveBeenCalled();
+    expect(prisma.role.update).not.toHaveBeenCalled();
+    expect(prisma.role.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.action.create).not.toHaveBeenCalled();
+    expect(prisma.action.delete).not.toHaveBeenCalled();
+    expect(prisma.permission.create).not.toHaveBeenCalled();
+    expect(prisma.permission.delete).not.toHaveBeenCalled();
+    expect(prisma.role.findUnique).not.toHaveBeenCalled();
+  });
+});
