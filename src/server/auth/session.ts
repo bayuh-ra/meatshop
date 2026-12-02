@@ -33,7 +33,8 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
       role: { select: { scope: true } },
     },
   });
-  if (!row) return null;
+  // Suspended/deactivated users are treated as signed out everywhere.
+  if (!row || row.status !== "active") return null;
 
   return {
     id: row.id,
@@ -48,7 +49,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
 
 export async function requireUser(): Promise<SessionUser> {
   const user = await getCurrentUser();
-  if (!user || user.status !== "active") throw new HttpError(401, "UNAUTHENTICATED", "Sign in required");
+  if (!user) throw new HttpError(401, "UNAUTHENTICATED", "Sign in required");
   return user;
 }
 

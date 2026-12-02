@@ -70,6 +70,14 @@ describe("session guards", () => {
     await expect(requireUser()).rejects.toMatchObject({ status: 401 });
   });
 
+  it("getCurrentUser returns null for suspended and deactivated users", async () => {
+    mockSession({ status: "suspended" });
+    expect(await getCurrentUser()).toBeNull();
+    mockSession({ status: "deactivated" });
+    expect(await getCurrentUser()).toBeNull();
+    await expect(requireUser()).rejects.toMatchObject({ status: 401 });
+  });
+
   it("rejects a customer from requireInternal", async () => {
     mockSession(customerRow);
     await expect(requireInternal()).rejects.toMatchObject({ status: 403 });
@@ -113,6 +121,28 @@ describe("can / requirePermission", () => {
     } as const;
     expect(await can(user, "orders", "read")).toBe(false);
     expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it("denies a branch_staff user whose role is not own_branch scoped", async () => {
+    for (const scope of ["all_branches", "platform"]) {
+      mockSession({ role: { scope } });
+      const user = (await getCurrentUser())!;
+      expect(await can(user, "orders", "read")).toBe(false);
+    }
+  });
+
+  it("denies a super_admin whose role is not all_branches scoped", async () => {
+    for (const scope of ["own_branch", "platform"]) {
+      mockSession({ userType: "super_admin", branchId: null, role: { scope } });
+      expect(await can((await getCurrentUser())!, "orders", "read")).toBe(false);
+    }
+    mockSession({ userType: "super_admin", branchId: null, role: { scope: "all_branches" } });
+    expect(await can((await getCurrentUser())!, "orders", "read")).toBe(true);
+  });
+
+  it("still allows a platform admin regardless of role scope or role", async () => {
+    mockSession({ userType: "platform_admin", roleId: null, branchId: null, role: null });
+    expect(await can((await getCurrentUser())!, "orders", "approve")).toBe(true);
   });
 
   it("requirePermission throws 403 when not granted, 401 with no session", async () => {

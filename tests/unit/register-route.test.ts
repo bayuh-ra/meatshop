@@ -60,14 +60,14 @@ describe("POST /api/register", () => {
     expect(createUserWithPassword).toHaveBeenCalledWith(expect.objectContaining({ userType: "customer" }));
   });
 
-  it("rate limits by client IP at 5 per hour", async () => {
+  it("rate limits by the proxy-appended (right-most) client IP, 5 per hour", async () => {
     const r = new Request("http://localhost/api/register", {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": "1.2.3.4, 5.6.7.8" },
       body: JSON.stringify(validReg),
     });
     await POST(r, {});
-    expect(rateLimit).toHaveBeenCalledWith("register:1.2.3.4", 3600, 5);
+    expect(rateLimit).toHaveBeenCalledWith("register:5.6.7.8", 3600, 5);
   });
 
   it("returns 429 and creates nothing when rate limited", async () => {

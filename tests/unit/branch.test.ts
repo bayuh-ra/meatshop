@@ -35,4 +35,15 @@ describe("branch scope", () => {
   });
   it("filters branch staff queries by their branch", () => expect(branchWhere(staffA)).toEqual({ branchId: "branch-a" }));
   it("does not filter for super admin", () => expect(branchWhere(superAdmin)).toEqual({}));
+  it("does not filter for platform admin", () => expect(branchWhere(platformAdmin)).toEqual({}));
+  it("throws for customers", () =>
+    expect(() => branchWhere(mk({ userType: "customer", branchId: null, roleScope: null }))).toThrow(HttpError));
+  it("denies non-active users branch access", () => {
+    for (const status of ["suspended", "deactivated"] as const) {
+      expect(canAccessBranch({ ...staffA, status }, "branch-a")).toBe(false);
+      expect(canAccessBranch({ ...superAdmin, status }, "branch-a")).toBe(false);
+      expect(() => branchWhere({ ...staffA, status })).toThrow(HttpError);
+      expect(() => branchWhere({ ...superAdmin, status })).toThrow(HttpError);
+    }
+  });
 });

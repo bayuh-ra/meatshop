@@ -59,6 +59,6 @@ describe("withApi control-flow errors", () => {
       withApi(async (): Promise<Response> => {
         return notFound();
       })(req, {}),
-    ).rejects.toBeDefined();
+    ).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
   });
 });
