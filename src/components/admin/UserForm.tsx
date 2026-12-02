@@ -121,7 +121,7 @@ function EditForm({ user, roles, branches, branchLocked, self, onDone }: Props &
     // Own account: the API only allows a name change.
     const body = self
       ? { name: values.name }
-      : { name: values.name, roleId: values.roleId, ...(user.userType === 'branch_staff' ? { branchId: values.branchId } : {}) };
+      : { name: values.name, ...(values.roleId !== user.roleId ? { roleId: values.roleId } : {}), ...(user.userType === 'branch_staff' ? { branchId: values.branchId } : {}) };
     const out = await send(`/api/admin/users/${user.id}`, 'PATCH', body);
     if (!out) return setFormError('Could not reach the server. Check your connection and try again.');
     if (out.res.ok) { router.refresh(); onDone(); return; }

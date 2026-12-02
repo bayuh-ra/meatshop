@@ -25,7 +25,8 @@ export const updateInternalUserSchema = z
     name: nameSchema.optional(),
     roleId: z.string().uuid("Choose a role").optional(),
     branchId: z.string().uuid("Choose a branch").optional(),
-    status: z.enum(["active", "suspended", "deactivated"]).optional(),
+    // "deactivated" is set only by DELETE (users:delete).
+    status: z.enum(["active", "suspended"]).optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: "Nothing to update" });
 

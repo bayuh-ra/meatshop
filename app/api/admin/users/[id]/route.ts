@@ -1,6 +1,6 @@
 import { updateInternalUserSchema } from "../../../../../src/schemas/access";
 import { deactivateInternalUser, updateInternalUser } from "../../../../../src/server/access/users";
-import { requirePermission } from "../../../../../src/server/authz/can";
+import { can, requirePermission } from "../../../../../src/server/authz/can";
 import { withApi } from "../../../../../src/server/http";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -9,7 +9,8 @@ export const PATCH = withApi(async (req, { params }: Ctx) => {
   const actor = await requirePermission("users", "update");
   const { id } = await params;
   const input = updateInternalUserSchema.parse(await req.json().catch(() => ({})));
-  return Response.json(await updateInternalUser(actor, id, input));
+  const canDelete = await can(actor, "users", "delete");
+  return Response.json(await updateInternalUser(actor, id, input, { canDelete }));
 });
 
 // Never deletes the row: the user is deactivated and their sessions end.

@@ -88,7 +88,7 @@ export function UsersManager({ actor, users, roles, branches, perms }: Props) {
                     <div className="flex justify-end gap-2">
                       {editable && <button type="button" className={btn} onClick={() => setDrawer({ mode: 'edit', user: u })} aria-label={`Edit ${u.name}`}><Pencil className="w-4 h-4" /></button>}
                       {canChangeStatus && u.status === 'active' && <button type="button" className={btn} disabled={busy === u.id} onClick={() => changeStatus(u, 'suspended')}>Suspend</button>}
-                      {canChangeStatus && u.status !== 'active' && <button type="button" className={btn} disabled={busy === u.id} onClick={() => changeStatus(u, 'active')}>Reactivate</button>}
+                      {canChangeStatus && u.status !== 'active' && (u.status === 'suspended' || perms.delete) && <button type="button" className={btn} disabled={busy === u.id} onClick={() => changeStatus(u, 'active')}>Reactivate</button>}
                       {perms.delete && !locked && !self && u.status !== 'deactivated' && <button type="button" className={`${btn} text-[#a3111a]`} disabled={busy === u.id} onClick={() => changeStatus(u, 'deactivated')}>Deactivate</button>}
                     </div>
                   </td>

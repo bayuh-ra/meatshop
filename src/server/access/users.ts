@@ -103,7 +103,15 @@ export async function createInternalUser(actor: SessionUser, input: CreateIntern
   return { id: userId };
 }
 
-export async function updateInternalUser(actor: SessionUser, id: string, input: UpdateInternalUserInput): Promise<{ id: string }> {
+type UpdateOpts = { canDelete?: boolean; allowDeactivate?: boolean };
+
+// PATCH path: cannot deactivate (that is DELETE, users:delete) and can reactivate a
+// deactivated user only with users:delete.
+export function updateInternalUser(actor: SessionUser, id: string, input: UpdateInternalUserInput, opts: { canDelete?: boolean } = {}) {
+  return applyUpdate(actor, id, input, { canDelete: opts.canDelete });
+}
+
+async function applyUpdate(actor: SessionUser, id: string, input: UpdateInternalUserInput | { status: UserStatus }, opts: UpdateOpts): Promise<{ id: string }> {
   const target = await prisma.user.findUnique({
     where: { id },
     select: { id: true, userType: true, status: true, roleId: true, branchId: true, role: { select: { scope: true } } },
@@ -114,21 +122,25 @@ export async function updateInternalUser(actor: SessionUser, id: string, input: 
   if (actor.userType === "branch_staff") {
     if (target.userType !== "branch_staff" || !actor.branchId || target.branchId !== actor.branchId) throw forbidden();
   }
+  if (input.status === "deactivated" && !opts.allowDeactivate) throw forbidden("Use the delete action to deactivate a user");
+  if (input.status === "active" && target.status === "deactivated" && !opts.canDelete) {
+    throw forbidden("Reactivating a deactivated user requires delete permission");
+  }
   if (target.role && SCOPE_RANK[target.role.scope] > actorRank(actor)) throw forbidden();
 
-  if (target.id === actor.id && (input.roleId !== undefined || input.status !== undefined || input.branchId !== undefined)) {
+  if (target.id === actor.id && ("roleId" in input || "branchId" in input || input.status !== undefined)) {
     throw forbidden("You cannot change your own role, status or branch");
   }
 
   const data: { name?: string; roleId?: string; branchId?: string; status?: UserStatus } = {};
-  if (input.name !== undefined) data.name = input.name;
+  if ("name" in input && input.name !== undefined) data.name = input.name;
 
-  if (input.roleId !== undefined) {
+  if ("roleId" in input && input.roleId !== undefined) {
     await assertAssignableRole(actor, input.roleId, target.userType);
     data.roleId = input.roleId;
   }
 
-  if (input.branchId !== undefined) {
+  if ("branchId" in input && input.branchId !== undefined) {
     if (target.userType !== "branch_staff") throw invalid("branchId", "Only branch staff belong to a branch");
     if (actor.userType === "branch_staff" && input.branchId !== actor.branchId) throw forbidden("You cannot move staff to another branch");
     await assertBranchExists(input.branchId);
@@ -138,15 +150,19 @@ export async function updateInternalUser(actor: SessionUser, id: string, input: 
   if (input.status !== undefined) data.status = input.status;
 
   const endsSessions = data.status === "suspended" || data.status === "deactivated";
-  // Ending sessions in the same transaction makes a suspension apply at once.
+  // Guard on the values validated above so a concurrent change cannot slip in between check and write.
+  const guarded = prisma.user.updateMany({ where: { id, userType: target.userType, branchId: target.branchId }, data });
+  let count: number;
   if (endsSessions) {
-    await prisma.$transaction([prisma.user.update({ where: { id }, data }), prisma.session.deleteMany({ where: { userId: id } })]);
+    // Ending sessions in the same transaction makes a suspension apply at once.
+    [{ count }] = await prisma.$transaction([guarded, prisma.session.deleteMany({ where: { userId: id } })]) as [{ count: number }, unknown];
   } else {
-    await prisma.user.update({ where: { id }, data });
+    ({ count } = await guarded);
   }
+  if (count === 0) throw new HttpError(409, "CONFLICT", "The user changed while you were editing. Reload and try again.");
   return { id };
 }
 
 export function deactivateInternalUser(actor: SessionUser, id: string) {
-  return updateInternalUser(actor, id, { status: "deactivated" });
+  return applyUpdate(actor, id, { status: "deactivated" }, { allowDeactivate: true });
 }
