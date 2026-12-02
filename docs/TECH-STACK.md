@@ -45,7 +45,7 @@ There are no iOS or Android apps. The storefront, staff screens and rider portal
 | Database | Cloudflare D1 (SQLite) | PostgreSQL on Neon |
 | ORM | Drizzle | Prisma |
 | Files | Cloudflare R2 | Object storage, still proposed as R2 (Hostinger has no object storage) |
-| Login | Username + password and Google | **Email + password only.** Google sign-in removed or disabled |
+| Login | Username + password and Google | **Email + password only.** Google sign-in **disabled** (code kept, `GOOGLE_SIGNIN_ENABLED=false`) |
 | Authorization | Role with a list of permission strings | Module + Action + Permission + Role + RolePermission tables |
 | Branches | One branch, one price per product | Item master (`products`) + per-branch `branch_products` with price, stock and availability |
 | Branch location | `city` column on branch | Removed. Location comes from a linked `addresses` row |
@@ -83,7 +83,7 @@ There are no iOS or Android apps. The storefront, staff screens and rider portal
 
 | Rule | How |
 |---|---|
-| Email + password only | Better Auth `emailAndPassword` enabled; **no** social providers. Existing Google sign-in code removed or disabled |
+| Email + password only | Better Auth `emailAndPassword` enabled; **no** social providers. Existing Google sign-in code **kept but disabled** with `GOOGLE_SIGNIN_ENABLED=false` |
 | Customer self-registration | Email, password, first name, last name, mobile number. **No address at registration** |
 | PH mobile format | Zod: `09XXXXXXXXX` or `+639XXXXXXXXX`. Stored normalized as `+639XXXXXXXXX` |
 | Internal users | No public sign-up. A higher-level admin creates the account and assigns the role (and branch for branch staff) |
@@ -523,6 +523,7 @@ Weighed products are priced first on the estimated weight, then repriced on the 
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web Push |
 | `CRON_SECRET` | Protects scheduled-job endpoints |
 | `SALES_INVOICE_ENABLED` | `false` |
+| `GOOGLE_SIGNIN_ENABLED` | `false` (Google sign-in code kept but switched off) |
 
 All values are validated by Zod at startup and never committed to the repository.
 
@@ -592,7 +593,7 @@ For the supervisor and boss to decide whether the client should be told or bille
 
 | Item | Client proposal | Supervisor's spec |
 |---|---|---|
-| Google sign-in | Listed ("Google Authentication") | **Removed** for now |
+| Google sign-in | Listed ("Google Authentication") | **Disabled** for now (code kept; can be switched back on) |
 | Branches | Phase 1 = single branch | Multi-branch item master and per-branch pricing |
 | Store discounts | Not listed | Added |
 | Senior Citizen / PWD discount | Not listed | Added |
