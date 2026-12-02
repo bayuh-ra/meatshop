@@ -4,6 +4,9 @@ import { z } from "zod";
 const blankToUndefined = (v: unknown) => (v === "" ? undefined : v);
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess(blankToUndefined, schema.optional());
 
+// "true"/"false" strings from the environment; unset or blank means false.
+const boolFlag = z.preprocess((v) => (v === "" || v === undefined ? "false" : v), z.enum(["true", "false"]).transform((v) => v === "true"));
+
 const schema = z.object({
   DATABASE_URL: z.string().url(),
   DIRECT_URL: z.string().url(),
@@ -14,6 +17,9 @@ const schema = z.object({
   PLATFORM_ADMIN_PASSWORD: optional(z.string().min(12)),
   EMAIL_FROM: z.preprocess(blankToUndefined, z.string().default("Meat Shop <no-reply@localhost>")),
   RESEND_API_KEY: optional(z.string().min(1)),
+  // Google sign-in is disabled (code kept). Both flags must be "true" to enable; no socialProviders are configured.
+  GOOGLE_SIGNIN_ENABLED: boolFlag,
+  NEXT_PUBLIC_GOOGLE_SIGNIN_ENABLED: boolFlag,
 });
 
 export type Env = z.infer<typeof schema>;

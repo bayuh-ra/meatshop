@@ -12,6 +12,7 @@ import type { AppNotification, Fulfillment } from '@/src/lib/types';
 import { mutate, useStore } from '@/src/lib/store';
 import { distanceKm, findZone, getSetting, nearestBranch, OPEN_STATUSES, pesoShort } from '@/src/lib/logic';
 import { cn } from '@/src/lib/utils';
+import { authClient } from '@/src/lib/auth-client';
 import { BrandIcon, BrandLogo } from '@/src/components/brand/Brand';
 import {
   Container, DEMO_ADDRESSES, GUEST_ADDRESS, ShopContext, cartEstimate, orderedTopCategories, routeHref, type Route, type ShopCtx, type ToastAction,
@@ -110,6 +111,7 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
   useEffect(() => { signingOut.current = false; }, [pathname]);
   const signOut = () => {
     signingOut.current = true;
+    void authClient.signOut().then(() => router.refresh());
     mutate((d) => { d.session.shopperSignedIn = false; d.cart = []; });
     router.replace('/');
     flash('You are signed out', 'info');

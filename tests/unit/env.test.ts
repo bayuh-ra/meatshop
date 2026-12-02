@@ -36,3 +36,15 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...valid, PLATFORM_ADMIN_PASSWORD: "short" })).toThrow();
   });
 });
+
+describe("Google sign-in flags", () => {
+  it("default to false", () => {
+    const e = parseEnv(valid);
+    expect(e.GOOGLE_SIGNIN_ENABLED).toBe(false);
+    expect(e.NEXT_PUBLIC_GOOGLE_SIGNIN_ENABLED).toBe(false);
+  });
+  it("parse true/false strings", () => {
+    expect(parseEnv({ ...valid, GOOGLE_SIGNIN_ENABLED: "true" }).GOOGLE_SIGNIN_ENABLED).toBe(true);
+    expect(parseEnv({ ...valid, GOOGLE_SIGNIN_ENABLED: "" }).GOOGLE_SIGNIN_ENABLED).toBe(false);
+  });
+});

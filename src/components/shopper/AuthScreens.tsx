@@ -1,12 +1,12 @@
 'use client';
 
-// Customer website sign-in / sign-up (spec v6, Phase 1): Google or username + password (no SMS code),
-// then a required Complete Profile step. Demo only: accounts (and passwords) are saved in this browser's localStorage.
+// Customer website sign-in / sign-up: real email + password via Better Auth (SignInForm / SignUpForm).
+// Google sign-in is DISABLED behind googleSignInEnabled (code kept). The Complete Profile step below is still the demo localStorage flow.
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Check, Eye, EyeOff, TriangleAlert, X } from 'lucide-react';
+import { Check, Eye, EyeOff, X } from 'lucide-react';
 import type { AppState, Customer } from '@/src/lib/types';
 import { mutate, uid } from '@/src/lib/store';
 import { cn } from '@/src/lib/utils';
@@ -15,6 +15,9 @@ import { Cleavers } from '@/src/components/shop/Cleavers';
 import { safeNext } from '@/src/components/shop/RequireAuth';
 import { Container, DIGOS_CENTER, PrimaryButton, useShop } from './shared';
 import { PinPicker, type Pin } from './PinPicker';
+import { SignInForm } from '@/src/components/auth/SignInForm';
+import { SignUpForm } from '@/src/components/auth/SignUpForm';
+import { googleSignInEnabled } from '@/src/lib/flags';
 
 export function signInShopper(id: string) {
   mutate((d) => {
@@ -113,41 +116,16 @@ function useLeaveIfSignedIn(next: string) {
 
 // ====================== SIGN IN ======================
 export function SignInScreen() {
-  const { s, replace } = useShop();
   const next = useNext('/');
   const leaving = useLeaveIfSignedIn(next);
   const { openGoogle, chooser } = useGoogleSignIn(next);
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [show, setShow] = useState(false);
-  const [err, setErr] = useState('');
-  const submit = () => {
-    const u = username.trim().toLowerCase();
-    const c = s.customers.find((x) => x.username?.toLowerCase() === u);
-    if (!u || !password) { setErr('Enter your username and password.'); return; }
-    if (!c || c.password !== password) { setErr('Wrong username or password.'); return; }
-    if (c.blocked) { setErr('This account is blocked. Please call the branch.'); return; }
-    signInShopper(c.id);
-    replace(c.profileComplete ? next : withNext('/signup/profile', next));
-  };
   if (leaving) return null;
   return (
     <AuthLayout title="Sign in" sub="Welcome back to Jovanne’s Meat Shop">
-      <GoogleButton onClick={openGoogle} />
-      <OrDivider />
-      <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="space-y-3" noValidate>
-        <Field label="Username">
-          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" className={inputCls} placeholder="e.g. mariasantos" />
-        </Field>
-        <Field label="Password">
-          <PasswordInput value={password} onChange={setPassword} show={show} setShow={setShow} autoComplete="current-password" />
-        </Field>
-        {err && <p className="text-sm text-[#a3111a] flex items-center gap-1" role="alert"><TriangleAlert className="w-4 h-4" /> {err}</p>}
-        <PrimaryButton type="submit" className="mt-2">Sign in</PrimaryButton>
-        <p className="text-xs text-gray-500 text-center">Demo account: mariasantos / demo1234</p>
-      </form>
+      {googleSignInEnabled && (<><GoogleButton onClick={openGoogle} /><OrDivider /></>)}
+      <SignInForm variant="customer" next={next} />
       <p className="text-sm text-gray-700 text-center mt-6">New to Jovanne’s? <Link href={withNext('/signup', next)} className="font-semibold text-[#c8151d] hover:underline">Create an account</Link></p>
-      {chooser}
+      {googleSignInEnabled && chooser}
     </AuthLayout>
   );
 }
@@ -165,12 +143,10 @@ export function SignUpScreen() {
         <div className="rounded-2xl bg-white border border-[#eadfd6] py-3"><p className="text-xl" aria-hidden>🧊</p><p className="mt-1 font-medium">Packed cold</p></div>
         <div className="rounded-2xl bg-white border border-[#eadfd6] py-3"><p className="text-xl" aria-hidden>⚖️</p><p className="mt-1 font-medium">Pay by weight</p></div>
       </div>
-      <GoogleButton onClick={openGoogle} />
-      <OrDivider />
-      <Link href={withNext('/signup/profile', next)} className="w-full h-12 rounded-full border-2 border-[#c8151d] text-[#c8151d] hover:bg-[#fdf5f5] text-sm font-semibold flex items-center justify-center">Sign up with a username</Link>
+      {googleSignInEnabled && (<><GoogleButton onClick={openGoogle} /><OrDivider /></>)}
+      <SignUpForm next={next} />
       <p className="text-sm text-gray-700 text-center mt-6">Already have an account? <Link href={withNext('/signin', next)} className="font-semibold text-[#c8151d] hover:underline">Sign in</Link></p>
-      <p className="text-xs text-gray-500 text-center mt-3">Demo website · accounts are saved in this browser only.</p>
-      {chooser}
+      {googleSignInEnabled && chooser}
     </AuthLayout>
   );
 }
