@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { Bell, ChevronDown, LogOut, MapPin, ReceiptText, User } from 'lucide-react';
 import type { Customer } from '@/src/lib/types';
 import { cn } from '@/src/lib/utils';
-import { customerInitials, fmtPhonePH } from '@/src/components/shopper/accountHelpers';
+import { customerInitials } from '@/src/components/shopper/accountHelpers';
 
 const ITEMS = [
   { href: '/account', label: 'My account', icon: User },
@@ -59,7 +59,7 @@ export function AccountMenu({ shopper, pathname, onSignOut }: { shopper: Custome
         <div role="menu" aria-label="Account" className="absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] rounded-xl bg-[#fffdfb] text-[#2a2322] border border-[#eadfd6] shadow-[0_12px_32px_rgba(42,35,34,0.18)] overflow-hidden fm-fade">
           <div className="px-4 py-3.5 border-b border-[#eadfd6]">
             <p className="text-[15px] font-bold truncate">{shopper.name}</p>
-            <p className="text-[13px] text-gray-500 truncate">{fmtPhonePH(shopper.mobile)}</p>
+            <p className="text-[13px] text-gray-500 truncate">{shopper.email}</p>
           </div>
           <div className="py-1 border-b border-[#eadfd6]">
             {ITEMS.map(({ href, label, icon: Icon }) => (

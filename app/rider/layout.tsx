@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { StaffGuard } from '@/src/components/auth/StaffGuard';
 import { RiderShell } from '@/src/components/rider/RiderShell';
 
 // Rider website for Jovanne’s Meat Shop’s own riders (works on phone, tablet and desktop).
@@ -15,5 +16,5 @@ export const viewport: Viewport = {
 };
 
 export default function RiderLayout({ children }: { children: React.ReactNode }) {
-  return <RiderShell>{children}</RiderShell>;
+  return <StaffGuard><RiderShell>{children}</RiderShell></StaffGuard>;
 }

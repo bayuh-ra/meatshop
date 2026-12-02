@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bell, RotateCcw, Store, ChevronDown, ChevronRight, LogOut, Search, X, ClipboardList, User, Beef } from 'lucide-react';
 import { toast } from 'sonner';
+import { authClient } from '@/src/lib/auth-client';
 import { MobileNav, Sidebar } from './Sidebar';
 import { ClientGate } from '@/src/components/platform/Gates';
 import { mutate, resetDemo, useStore } from '@/src/lib/store';
@@ -67,6 +68,7 @@ function NewOrderWatcher() {
 }
 
 function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean }) {
+  const router = useRouter();
   const s = useStore();
   const user = currentUser(s);
   const role = currentRole(s);
@@ -209,8 +211,8 @@ function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean 
               <DropdownMenuItem onClick={() => { resetDemo(); toast.success('Demo data reset'); }}>
                 <RotateCcw className="w-4 h-4" /> Reset demo data
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/staff"><LogOut className="w-4 h-4" /> Sign out</Link>
+              <DropdownMenuItem onClick={() => { void authClient.signOut().then(() => { router.replace('/login'); router.refresh(); }); }}>
+                <LogOut className="w-4 h-4" /> Sign out
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

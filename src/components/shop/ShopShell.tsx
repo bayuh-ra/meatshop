@@ -58,7 +58,14 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
   const s = useStore();
   const router = useRouter();
   const pathname = usePathname() ?? '/';
-  const shopper = s.session.shopperSignedIn ? s.customers.find((c) => c.id === s.session.shopperId) : undefined;
+  // Signed in = a real Better Auth customer session. Demo data (addresses, orders, cart) still comes
+  // from the demo customer record until those features move to the server.
+  const { data: authSession } = authClient.useSession();
+  const authUser = authSession?.user as { name?: string; email?: string; userType?: string } | undefined;
+  const demoShopper = s.customers.find((c) => c.id === s.session.shopperId) ?? s.customers[0];
+  const shopper = authUser?.userType === 'customer' && demoShopper
+    ? { ...demoShopper, name: authUser.name || authUser.email || demoShopper.name, firstName: (authUser.name || '').split(' ')[0] || undefined, email: authUser.email ?? demoShopper.email, profileComplete: true }
+    : undefined;
 
   // ---- address / branch / mode ----
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
@@ -112,16 +119,10 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
   const signOut = () => {
     signingOut.current = true;
     void authClient.signOut().then(() => router.refresh());
-    mutate((d) => { d.session.shopperSignedIn = false; d.cart = []; });
+    mutate((d) => { d.cart = []; });
     router.replace('/');
     flash('You are signed out', 'info');
   };
-  useEffect(() => {
-    // (the sign-in / sign-up pages send these customers to Complete Profile themselves, keeping ?next=)
-    if (shopper && !shopper.profileComplete && !pathname.startsWith('/signup') && !pathname.startsWith('/signin')) {
-      router.replace(`/signup/profile?next=${encodeURIComponent(pathname)}`);
-    }
-  }, [shopper, pathname, router]);
 
   // ---- notifications for the signed-in customer (banner) ----
   const seen = useRef<{ owner: string; ids: Set<string> } | null>(null);

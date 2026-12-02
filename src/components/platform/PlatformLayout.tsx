@@ -2,9 +2,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Gauge, ToggleRight, SlidersHorizontal, UserCog, ScrollText, LogOut, ShieldCheck, KeySquare } from 'lucide-react';
 import { mutate, useStore } from '@/src/lib/store';
+import { authClient } from '@/src/lib/auth-client';
 import { cn } from '@/src/lib/utils';
 
 const NAV = [
@@ -24,10 +25,14 @@ const NAV = [
 export function PlatformLayout({ title, children }: { title: string; children: React.ReactNode }) {
   const s = useStore();
   const path = usePathname() ?? '';
+  const router = useRouter();
 
   if (!s.platform.signedIn) return <PlatformSignIn />;
 
-  const signOut = () => mutate((d) => { d.platform.signedIn = false; });
+  const signOut = () => {
+    mutate((d) => { d.platform.signedIn = false; });
+    void authClient.signOut().then(() => { router.replace('/login'); router.refresh(); });
+  };
 
   return (
     <div className="min-h-screen bg-[#f4f5f8]">
@@ -53,9 +58,9 @@ export function PlatformLayout({ title, children }: { title: string; children: R
         </nav>
         <div className="p-3 border-t border-white/10">
           <p className="px-3 text-xs text-slate-400 mb-2">Signed in as <span className="text-slate-200">{s.platform.ownerName}</span></p>
-          <Link href="/staff" onClick={signOut} className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm hover:bg-white/5 hover:text-white">
+          <button type="button" onClick={signOut} className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-left hover:bg-white/5 hover:text-white">
             <LogOut className="w-4 h-4" /> Sign out
-          </Link>
+          </button>
         </div>
       </aside>
 
@@ -66,7 +71,7 @@ export function PlatformLayout({ title, children }: { title: string; children: R
             <Image src="/lap-logo.png" alt="LAP" width={100} height={71} className="h-7 w-7 object-contain" />
             <p className="text-white font-bold text-sm">Platform Owner</p>
           </div>
-          <Link href="/staff" onClick={signOut} className="flex items-center gap-1.5 text-xs hover:text-white"><LogOut className="w-4 h-4" /> Sign out</Link>
+          <button type="button" onClick={signOut} className="flex items-center gap-1.5 text-xs hover:text-white"><LogOut className="w-4 h-4" /> Sign out</button>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2">
           {NAV.map((n) => (
