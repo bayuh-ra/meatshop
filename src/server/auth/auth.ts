@@ -1,8 +1,11 @@
+import { createElement } from "react";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { env } from "../../env";
+import PasswordReset from "../../../emails/PasswordReset";
 import { prisma } from "../db";
+import { sendEmail } from "../email/send";
 import { hashPassword, verifyPassword } from "./password";
 
 // Google sign-in is intentionally not configured (no socialProviders).
@@ -17,9 +20,17 @@ export const auth = betterAuth({
       verify: ({ hash, password }) => verifyPassword(hash, password),
     },
     resetPasswordTokenExpiresIn: 3600,
-    // Task 5 wires the real email sender.
-    sendResetPassword: async () => {
-      throw new Error("Password reset email is not configured yet");
+    // Never throw: a failure here would make existing emails answer differently from unknown ones.
+    sendResetPassword: async ({ user, url }) => {
+      try {
+        await sendEmail({
+          to: user.email,
+          subject: "Reset your password",
+          react: createElement(PasswordReset, { url }),
+        });
+      } catch (err) {
+        console.error("[auth] failed to send password reset email", err);
+      }
     },
   },
   // Accounts are created server-side by createUserWithPassword, never via the public endpoint.

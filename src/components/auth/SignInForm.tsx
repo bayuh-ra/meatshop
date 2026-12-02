@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -43,6 +44,9 @@ export function SignInForm({ variant = 'customer', next = '/' }: { variant?: 'cu
       <FormField label="Password" error={errors.password?.message}>
         <PasswordField {...register('password')} autoComplete="current-password" />
       </FormField>
+      <div className="text-right">
+        <Link href="/forgot-password" className="text-sm font-semibold text-[#c8151d] hover:underline">Forgot password?</Link>
+      </div>
       <FormError message={formError} />
       <SubmitButton pending={isSubmitting}>{variant === 'staff' ? 'Staff sign in' : 'Sign in'}</SubmitButton>
     </form>

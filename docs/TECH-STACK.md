@@ -90,7 +90,7 @@ There are no iOS or Android apps. The storefront, staff screens and rider portal
 | Password hashing | Argon2id through Better Auth's custom `password.hash` / `password.verify` hooks |
 | Sessions | Stored in the `sessions` table; sent as a secure, `httpOnly`, `SameSite=Lax` cookie |
 | Session expiry | Proposed: 7 days, refreshed after 1 day of use. Logout deletes the session row |
-| Forgot password | Email with a single-use token stored hashed in `verifications`, expires in 1 hour (proposed) |
+| Forgot password | Email with a single-use token stored in `verifications`, deleted after use, expires in 1 hour (proposed) |
 | Rate limiting | Login and password-reset requests limited per IP and per email; counters in the `rate_limits` table (works across server restarts) |
 | Forms | Every auth form uses React Hook Form + Zod |
 | Email verification | **Not added.** Ask the supervisor before adding it |
