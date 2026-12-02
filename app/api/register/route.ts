@@ -2,10 +2,15 @@ import { auth } from "../../../src/server/auth/auth";
 import { createUserWithPassword } from "../../../src/server/auth/create-user";
 import { registerSchema } from "../../../src/schemas/auth";
 import { withApi } from "../../../src/server/http";
+import { rateLimit } from "../../../src/server/rate-limit";
 
 // Public customer registration. The account type is always "customer": any
 // userType in the request body is ignored (registerSchema strips unknown keys).
 export const POST = withApi(async (req) => {
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip")?.trim() || "unknown";
+  await rateLimit(`register:${ip}`, 3600, 5);
+
   const input = registerSchema.parse(await req.json().catch(() => ({})));
 
   await createUserWithPassword({

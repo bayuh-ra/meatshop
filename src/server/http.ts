@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { ZodError } from "zod";
 
 export class HttpError extends Error {
@@ -29,6 +30,8 @@ export function withApi(handler: Handler): Handler {
         const fields = err.flatten().fieldErrors as Record<string, string[]>;
         return Response.json({ error: "VALIDATION", fields }, { status: 400 });
       }
+      // Let Next.js control-flow errors (redirect, notFound, ...) through; no-op for ordinary errors.
+      unstable_rethrow(err);
       console.error("Unhandled API error", err);
       return Response.json({ error: "INTERNAL" }, { status: 500 });
     }
