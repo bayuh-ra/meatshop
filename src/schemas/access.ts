@@ -32,3 +32,39 @@ export const updateInternalUserSchema = z
 
 export type CreateInternalUserInput = z.infer<typeof createInternalUserSchema>;
 export type UpdateInternalUserInput = z.infer<typeof updateInternalUserSchema>;
+
+// ---- Roles, actions and permissions ----
+
+export const idSchema = z.string().uuid("Invalid id");
+
+const descriptionSchema = z.string().trim().max(300).optional();
+
+export const actionSchema = z.object({
+  key: z.string().regex(/^[a-z0-9_]{2,40}$/, "Use 2-40 lowercase letters, digits or underscores"),
+  name: nameSchema,
+  description: descriptionSchema,
+});
+
+export const permissionSchema = z.object({
+  moduleId: z.string().uuid("Choose a module"),
+  actionId: z.string().uuid("Choose an action"),
+  description: descriptionSchema,
+});
+
+export const roleScopeSchema = z.enum(["platform", "all_branches", "own_branch"]);
+
+export const roleSchema = z.object({
+  name: nameSchema,
+  description: descriptionSchema,
+  scope: roleScopeSchema,
+  permissionIds: z.array(z.string().uuid()).max(500),
+});
+
+export const updateRoleSchema = roleSchema
+  .partial()
+  .refine((v) => Object.values(v).some((x) => x !== undefined), { message: "Nothing to update" });
+
+export type ActionInput = z.infer<typeof actionSchema>;
+export type PermissionInput = z.infer<typeof permissionSchema>;
+export type RoleInput = z.infer<typeof roleSchema>;
+export type UpdateRoleInput = z.infer<typeof updateRoleSchema>;
