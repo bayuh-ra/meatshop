@@ -1,4 +1,5 @@
 import { DashboardLayout } from '@/src/components/layout/DashboardLayout';
+import { AccessTabs } from '@/src/components/admin/AccessTabs';
 import { RolesManager } from '@/src/components/admin/RolesManager';
 import { listRoles } from '@/src/server/access/roles';
 import { can } from '@/src/server/authz/can';
@@ -10,6 +11,7 @@ export default async function RolesPage() {
   if (!(await can(actor, 'roles', 'read'))) {
     return (
       <DashboardLayout title="Roles" eyebrow="Administration" hideBranch>
+        <AccessTabs actor={actor} active="roles" />
         <p className="rounded-lg border border-[#e8ddd4] bg-white p-6 text-sm text-[#5b4f4b]">You do not have permission to view roles.</p>
       </DashboardLayout>
     );
@@ -24,6 +26,7 @@ export default async function RolesPage() {
 
   return (
     <DashboardLayout title="Roles" eyebrow="Administration" hideBranch>
+      <AccessTabs actor={actor} active="roles" />
       <RolesManager roles={roles} perms={{ create: canCreate, update: canUpdate, delete: canDelete }} />
     </DashboardLayout>
   );
