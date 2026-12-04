@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { authClient } from '@/lib/auth-client';
+import { VERIFIED_CALLBACK } from '@/constants/auth';
 import { loginSchema, type LoginInput } from '@/schema/auth';
 import { FormError, FormField, PasswordField, SubmitButton, inputCls } from '../forms/fields';
 
@@ -20,12 +21,15 @@ export function SignInForm({ variant = 'customer', next = '/' }: { variant?: 'cu
 
   const onSubmit = async (values: LoginInput) => {
     setFormError('');
-    const res = await authClient.signIn.email({ email: values.email, password: values.password });
+    // callbackURL is where the fresh verification link lands if the email is not verified yet.
+    const res = await authClient.signIn.email({ email: values.email, password: values.password, callbackURL: VERIFIED_CALLBACK });
     if (res.error) {
       const code = (res.error as { code?: string }).code;
       setFormError(
         res.error.status === 429
           ? 'Too many attempts. Please wait a few minutes and try again.'
+          : code === 'EMAIL_NOT_VERIFIED'
+            ? `Please confirm your email first. We just sent a new link to ${values.email}. Check your inbox and spam folder.`
           : code === 'ACCOUNT_NOT_ACTIVE'
             ? res.error.message ?? 'This account is suspended. Contact your admin.'
             : 'Wrong email or password.',

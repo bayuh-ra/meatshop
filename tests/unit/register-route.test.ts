@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createUserWithPassword = vi.fn();
+const sendVerificationEmail = vi.fn();
 const signInEmail = vi.fn();
 vi.mock("../../lib/auth/create-user", () => ({ createUserWithPassword: (i: unknown) => createUserWithPassword(i) }));
-vi.mock("../../lib/auth/auth", () => ({ auth: { api: { signInEmail: (i: unknown) => signInEmail(i) } } }));
+vi.mock("../../lib/auth/auth", () => ({ auth: { api: { signInEmail: (i: unknown) => signInEmail(i), sendVerificationEmail: (i: unknown) => sendVerificationEmail(i) } } }));
 const rateLimit = vi.fn();
 vi.mock("../../lib/rate-limit", () => ({ rateLimit: (...a: unknown[]) => rateLimit(...a) }));
 
@@ -30,15 +31,13 @@ describe("POST /api/register", () => {
     vi.clearAllMocks();
     rateLimit.mockResolvedValue(undefined);
     createUserWithPassword.mockResolvedValue({ userId: "u1" });
-    signInEmail.mockResolvedValue(
-      new Response(JSON.stringify({}), { status: 200, headers: { "set-cookie": "session_token=abc; Path=/; HttpOnly" } }),
-    );
+    sendVerificationEmail.mockResolvedValue({ status: true });
   });
 
   it("creates a customer with user_type customer", async () => {
     const res = await POST(req(validReg), {});
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ ok: true });
+    expect(await res.json()).toEqual({ ok: true, verificationSent: true });
     expect(createUserWithPassword).toHaveBeenCalledWith(
       expect.objectContaining({
         userType: "customer",
@@ -49,10 +48,18 @@ describe("POST /api/register", () => {
     );
   });
 
-  it("signs the new customer in and passes the session cookie through", async () => {
+  it("sends a verification email and does not sign the customer in", async () => {
     const res = await POST(req(validReg), {});
-    expect(signInEmail).toHaveBeenCalledWith(expect.objectContaining({ body: { email: "ana@shop.com", password: "Correct-horse-9" }, asResponse: true }));
-    expect(res.headers.get("set-cookie")).toContain("session_token=abc");
+    expect(sendVerificationEmail).toHaveBeenCalledWith({ body: { email: "ana@shop.com", callbackURL: "/email-verified" } });
+    expect(signInEmail).not.toHaveBeenCalled();
+    expect(res.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("still returns 201 when the verification email fails", async () => {
+    sendVerificationEmail.mockRejectedValue(new Error("smtp"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await POST(req(validReg), {});
+    expect(res.status).toBe(201);
   });
 
   it("ignores a userType sent by the client", async () => {

@@ -8,6 +8,7 @@ import { prisma } from "../db";
 import { sendEmail } from "../email/send";
 import { assertUserActive, TRUSTED_PROXIES } from "./session-guard";
 import { hashPassword, verifyPassword } from "./password";
+import { sendVerificationEmailFor } from "./verification-email";
 
 // Google sign-in is intentionally not configured (no socialProviders).
 export const auth = betterAuth({
@@ -16,6 +17,8 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   emailAndPassword: {
     enabled: true,
+    // Sign-in is refused (403 EMAIL_NOT_VERIFIED) until the user clicks the link in their email.
+    requireEmailVerification: true,
     password: {
       hash: hashPassword,
       verify: ({ hash, password }) => verifyPassword(hash, password),
@@ -35,6 +38,13 @@ export const auth = betterAuth({
       }
     },
   },
+  emailVerification: {
+    sendVerificationEmail: sendVerificationEmailFor,
+    // An unverified sign-in attempt sends a fresh link (capped by the sign-in rate limit).
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    expiresIn: 86400,
+  },
   // Accounts are created server-side by createUserWithPassword, never via the public endpoint.
   disabledPaths: ["/sign-up/email"],
   session: { expiresIn: 604800, updateAge: 86400 },
@@ -44,6 +54,7 @@ export const auth = betterAuth({
     customRules: {
       "/sign-in/email": { window: 900, max: 5 },
       "/request-password-reset": { window: 3600, max: 3 },
+      "/send-verification-email": { window: 3600, max: 3 },
     },
   },
   user: {

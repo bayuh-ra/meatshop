@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
@@ -13,8 +13,8 @@ type RegisterOutput = z.output<typeof registerSchema>;
 const FIELDS = ['email', 'password', 'confirmPassword', 'firstName', 'lastName', 'mobile'] as const;
 
 export function SignUpForm({ next = '/' }: { next?: string }) {
-  const router = useRouter();
   const [formError, setFormError] = useState('');
+  const [sentTo, setSentTo] = useState('');
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<RegisterForm, unknown, RegisterOutput>({
     resolver: zodResolver(registerSchema),
     defaultValues: { email: '', password: '', confirmPassword: '', firstName: '', lastName: '', mobile: '' },
@@ -30,8 +30,7 @@ export function SignUpForm({ next = '/' }: { next?: string }) {
       return;
     }
     if (res.status === 201) {
-      router.replace(next);
-      router.refresh();
+      setSentTo(values.email);
       return;
     }
     const body = (await res.json().catch(() => ({}))) as { error?: string; fields?: Record<string, string[]> };
@@ -48,6 +47,16 @@ export function SignUpForm({ next = '/' }: { next?: string }) {
       setFormError('Something went wrong. Please try again.');
     }
   };
+
+  if (sentTo) {
+    return (
+      <div className="space-y-3 text-sm text-[#2a2322]" role="status">
+        <p className="text-base font-semibold">Check your email</p>
+        <p>We sent a link to <strong>{sentTo}</strong>. Open it to confirm your email, then you can start shopping.</p>
+        <p className="text-[#6b5f5b]">No email? Check your spam folder, or <Link href={`/signin?next=${encodeURIComponent(next)}`} className="font-semibold text-[#c8151d] hover:underline">sign in</Link> and we will send a new link.</p>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>

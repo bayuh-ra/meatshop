@@ -13,6 +13,8 @@ export type CreateUserInput = {
   roleId?: string | null;
   branchId?: string | null;
   createdById?: string | null;
+  /** Only the seed sets this (the platform admin has no inbox to verify). Everyone else verifies by email. */
+  emailVerified?: boolean;
   customer?: { firstName: string; lastName: string; mobile: string };
 };
 
@@ -26,7 +28,7 @@ export async function createUserWithPassword(input: CreateUserInput): Promise<{ 
         data: {
           id: userId,
           email: normalizeEmail(input.email),
-          emailVerified: false,
+          emailVerified: input.emailVerified ?? false,
           name: input.name,
           userType: input.userType,
           roleId: input.roleId ?? null,

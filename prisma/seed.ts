@@ -66,7 +66,7 @@ async function seedReferenceData() {
   return roleIds;
 }
 
-async function seedPlatformAdmin(platformAdminRoleId: string): Promise<"created" | "exists" | "skipped"> {
+async function seedPlatformAdmin(platformAdminRoleId: string): Promise<"created" | "exists" | "verified" | "skipped"> {
   // `env` validates these (valid email, password of at least 12 characters) and
   // throws a clear error before anything is written if they are malformed.
   const email = env.PLATFORM_ADMIN_EMAIL;
@@ -77,7 +77,14 @@ async function seedPlatformAdmin(platformAdminRoleId: string): Promise<"created"
   }
 
   const existing = await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
-  if (existing) return "exists";
+  if (existing) {
+    // Sign-in now requires a verified email; the seeded platform admin is trusted.
+    if (existing.userType === "platform_admin" && !existing.emailVerified) {
+      await prisma.user.update({ where: { id: existing.id }, data: { emailVerified: true } });
+      return "verified";
+    }
+    return "exists";
+  }
 
   await createUserWithPassword({
     email,
@@ -85,6 +92,7 @@ async function seedPlatformAdmin(platformAdminRoleId: string): Promise<"created"
     name: "Platform Admin",
     userType: "platform_admin",
     roleId: platformAdminRoleId,
+    emailVerified: true,
   });
   return "created";
 }

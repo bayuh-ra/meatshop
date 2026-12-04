@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { prisma, createUserWithPassword, sendEmail } = vi.hoisted(() => ({ prisma: {
+const { prisma, createUserWithPassword, sendVerificationEmail } = vi.hoisted(() => ({ prisma: {
   user: { findMany: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
   role: { findUnique: vi.fn(), findMany: vi.fn() },
   branch: { findUnique: vi.fn(), findMany: vi.fn() },
@@ -9,12 +9,11 @@ const { prisma, createUserWithPassword, sendEmail } = vi.hoisted(() => ({ prisma
   $transaction: vi.fn(),
 },
   createUserWithPassword: vi.fn(),
-  sendEmail: vi.fn(),
+  sendVerificationEmail: vi.fn(),
 }));
 vi.mock("../../lib/db", () => ({ prisma }));
 vi.mock("../../lib/auth/create-user", () => ({ createUserWithPassword }));
-vi.mock("../../lib/email/send", () => ({ sendEmail }));
-vi.mock("../../lib/env", () => ({ env: { BETTER_AUTH_URL: "http://localhost:3000" } }));
+vi.mock("../../lib/auth/auth", () => ({ auth: { api: { sendVerificationEmail } } }));
 
 import { createInternalUserSchema, updateInternalUserSchema } from "../../schema/access";
 import { createInternalUser, listInternalUsers, updateInternalUser, deactivateInternalUser } from "../../services/access/users";
@@ -44,7 +43,7 @@ beforeEach(() => {
   prisma.user.updateMany.mockResolvedValue({ count: 1 });
   prisma.session.deleteMany.mockResolvedValue({ count: 0 });
   createUserWithPassword.mockResolvedValue({ userId: "new-id" });
-  sendEmail.mockResolvedValue({ id: null });
+  sendVerificationEmail.mockResolvedValue({ status: true });
 });
 
 describe("schemas", () => {
@@ -102,8 +101,8 @@ describe("createInternalUser", () => {
     expect(createUserWithPassword).toHaveBeenCalledWith(expect.objectContaining({
       email: "s@x.com", userType: "branch_staff", roleId: ROLE, branchId: A, createdById: "actor",
     }));
-    expect(sendEmail).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(sendEmail.mock.calls[0][0])).not.toContain("Correct-horse-9");
+    // The invite is the verification email; only the address is passed, never the password.
+    expect(sendVerificationEmail).toHaveBeenCalledWith({ body: { email: "s@x.com", callbackURL: "/email-verified" } });
   });
   it("lets a super admin create a super admin with no branch", async () => {
     prisma.role.findUnique.mockResolvedValue({ id: ROLE, scope: "all_branches", rolePermissions: [] });
@@ -111,7 +110,7 @@ describe("createInternalUser", () => {
     expect(createUserWithPassword).toHaveBeenCalledWith(expect.objectContaining({ userType: "super_admin", branchId: null }));
   });
   it("still succeeds when the invite email fails", async () => {
-    sendEmail.mockRejectedValue(new Error("smtp"));
+    sendVerificationEmail.mockRejectedValue(new Error("smtp"));
     vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(createInternalUser(superAdmin, base)).resolves.toEqual({ id: "new-id" });
   });

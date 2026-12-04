@@ -1,4 +1,5 @@
 import { auth } from "../../../lib/auth/auth";
+import { VERIFIED_CALLBACK } from "../../../constants/auth";
 import { createUserWithPassword } from "../../../lib/auth/create-user";
 import { registerSchema } from "../../../schema/auth";
 import { withApi } from "../../../lib/http";
@@ -20,19 +21,12 @@ export const POST = withApi(async (req) => {
     customer: { firstName: input.firstName, lastName: input.lastName, mobile: input.mobile },
   });
 
-  const res = Response.json({ ok: true }, { status: 201 });
-
-  // Sign the new customer in and pass the session cookie(s) through.
+  // No session yet: the customer must confirm their email before signing in.
   try {
-    const signedIn = await auth.api.signInEmail({
-      body: { email: input.email, password: input.password },
-      headers: req.headers,
-      asResponse: true,
-    });
-    signedIn.headers.getSetCookie().forEach((c) => res.headers.append("set-cookie", c));
+    await auth.api.sendVerificationEmail({ body: { email: input.email, callbackURL: VERIFIED_CALLBACK } });
   } catch (err) {
-    // The account exists; the customer can still sign in manually.
-    console.error("Auto sign-in after registration failed", err);
+    // The account exists; signing in later sends a fresh link.
+    console.error("Verification email after registration failed", err);
   }
-  return res;
+  return Response.json({ ok: true, verificationSent: true }, { status: 201 });
 });

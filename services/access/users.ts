@@ -1,13 +1,11 @@
-import { createElement } from "react";
-import StaffInvite from "../../components/email/staff-invite";
-import { env } from "../../lib/env";
+import { auth } from "../../lib/auth/auth";
+import { VERIFIED_CALLBACK } from "../../constants/auth";
 import type { RoleScope, UserStatus, UserType } from "../../prisma/generated/enums";
 import type { CreateInternalUserInput, UpdateInternalUserInput } from "../../schema/access";
 import { createUserWithPassword } from "../../lib/auth/create-user";
 import type { SessionUser } from "../../lib/auth/session";
 import { branchWhere } from "../../lib/rbac/branch";
 import { prisma } from "../../lib/db";
-import { sendEmail } from "../../lib/email/send";
 import { HttpError } from "../../lib/http";
 import { heldPermissionIds } from "./shared";
 
@@ -96,13 +94,10 @@ export async function createInternalUser(actor: SessionUser, input: CreateIntern
     createdById: actor.id,
   });
 
-  // The password is never emailed; the invite only tells them to sign in and ask their admin.
+  // The invite is the verification email (see lib/auth/verification-email.ts). It never
+  // contains the password; the user asks their admin for it.
   try {
-    await sendEmail({
-      to: input.email,
-      subject: "You have been added to the Meat Shop team",
-      react: createElement(StaffInvite, { name: input.name, signInUrl: `${env.BETTER_AUTH_URL}/login` }),
-    });
+    await auth.api.sendVerificationEmail({ body: { email: input.email, callbackURL: VERIFIED_CALLBACK } });
   } catch (err) {
     console.error("[users] failed to send staff invite email", err);
   }
