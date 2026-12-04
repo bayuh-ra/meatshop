@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, Oswald, Lobster } from 'next/font/google';
 import { Toaster } from 'sonner';
 import './globals.css';
-import { StoreProvider } from '@/src/lib/store';
+import { StoreProvider } from '@/context/store';
 
 // Jovanne's Meat Shop brand fonts:
 // Inter for body/UI/forms, Oswald (condensed block letters, like "JOVANNE'S" in the logo)

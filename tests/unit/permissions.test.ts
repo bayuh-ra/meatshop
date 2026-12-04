@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasPermission, permissionKey } from "../../src/server/authz/permissions";
+import { hasPermission, permissionKey } from "../../lib/rbac/permissions";
 
 const base = { status: "active" } as const;
 const staff = { ...base, userType: "branch_staff" } as const;

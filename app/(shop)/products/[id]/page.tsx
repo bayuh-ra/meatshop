@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { ProductPage } from '@/src/components/shop/pages';
+import { ProductPage } from '@/app/(shop)/_components/pages';
 
 // The product name is set as the tab title on the client (data lives in the browser).
 export const metadata: Metadata = { title: 'Product' };

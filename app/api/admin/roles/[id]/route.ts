@@ -1,7 +1,7 @@
-import { idSchema, updateRoleSchema } from "../../../../../src/schemas/access";
-import { deleteRole, updateRole } from "../../../../../src/server/access/roles";
-import { requirePermission } from "../../../../../src/server/authz/can";
-import { withApi } from "../../../../../src/server/http";
+import { idSchema, updateRoleSchema } from "../../../../../schema/access";
+import { deleteRole, updateRole } from "../../../../../services/access/roles";
+import { requirePermission } from "../../../../../lib/rbac/can";
+import { withApi } from "../../../../../lib/http";
 
 type Ctx = { params: Promise<{ id: string }> };
 

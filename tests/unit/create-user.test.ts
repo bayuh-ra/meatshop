@@ -7,10 +7,10 @@ const tx = {
 };
 const transaction = vi.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx));
 
-vi.mock("../../src/server/db", () => ({ prisma: { $transaction: (fn: never) => transaction(fn) } }));
+vi.mock("../../lib/db", () => ({ prisma: { $transaction: (fn: never) => transaction(fn) } }));
 
-import { createUserWithPassword } from "../../src/server/auth/create-user";
-import { HttpError } from "../../src/server/http";
+import { createUserWithPassword } from "../../lib/auth/create-user";
+import { HttpError } from "../../lib/http";
 
 describe("createUserWithPassword", () => {
   beforeEach(() => vi.clearAllMocks());

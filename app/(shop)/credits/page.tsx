@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import credits from '@/src/lib/photoCredits.json';
+import credits from '@/lib/photo-credits.json';
 
 export const metadata: Metadata = { title: 'Photo credits' };
 

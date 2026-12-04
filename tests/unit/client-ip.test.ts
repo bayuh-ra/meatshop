@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientIp } from "../../src/server/client-ip";
+import { clientIp } from "../../lib/client-ip";
 
 const h = (o: Record<string, string>) => new Headers(o);
 

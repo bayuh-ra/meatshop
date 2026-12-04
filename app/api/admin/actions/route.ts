@@ -1,7 +1,7 @@
-import { actionSchema } from "../../../../src/schemas/access";
-import { createAction, listActions } from "../../../../src/server/access/actions";
-import { requirePermission } from "../../../../src/server/authz/can";
-import { withApi } from "../../../../src/server/http";
+import { actionSchema } from "../../../../schema/access";
+import { createAction, listActions } from "../../../../services/access/actions";
+import { requirePermission } from "../../../../lib/rbac/can";
+import { withApi } from "../../../../lib/http";
 
 export const GET = withApi(async () => {
   await requirePermission("roles", "read");

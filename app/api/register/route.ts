@@ -1,9 +1,9 @@
-import { auth } from "../../../src/server/auth/auth";
-import { createUserWithPassword } from "../../../src/server/auth/create-user";
-import { registerSchema } from "../../../src/schemas/auth";
-import { withApi } from "../../../src/server/http";
-import { clientIp } from "../../../src/server/client-ip";
-import { rateLimit } from "../../../src/server/rate-limit";
+import { auth } from "../../../lib/auth/auth";
+import { createUserWithPassword } from "../../../lib/auth/create-user";
+import { registerSchema } from "../../../schema/auth";
+import { withApi } from "../../../lib/http";
+import { clientIp } from "../../../lib/client-ip";
+import { rateLimit } from "../../../lib/rate-limit";
 
 // Public customer registration. The account type is always "customer": any
 // userType in the request body is ignored (registerSchema strips unknown keys).

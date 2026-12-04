@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { RequireAuth } from '@/src/components/shop/RequireAuth';
-import { SecurityScreen } from '@/src/components/shopper/AccountPages';
+import { RequireAuth } from '@/components/shopper/require-auth';
+import { SecurityScreen } from '@/components/shopper/account-pages';
 
 export const metadata: Metadata = { title: 'Sign-in & security' };
 

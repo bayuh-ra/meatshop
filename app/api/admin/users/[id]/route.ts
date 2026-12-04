@@ -1,7 +1,7 @@
-import { idSchema, updateInternalUserSchema } from "../../../../../src/schemas/access";
-import { deactivateInternalUser, updateInternalUser } from "../../../../../src/server/access/users";
-import { can, requirePermission } from "../../../../../src/server/authz/can";
-import { withApi } from "../../../../../src/server/http";
+import { idSchema, updateInternalUserSchema } from "../../../../../schema/access";
+import { deactivateInternalUser, updateInternalUser } from "../../../../../services/access/users";
+import { can, requirePermission } from "../../../../../lib/rbac/can";
+import { withApi } from "../../../../../lib/http";
 
 type Ctx = { params: Promise<{ id: string }> };
 

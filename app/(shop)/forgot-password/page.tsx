@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ForgotPasswordForm } from '@/src/components/auth/ForgotPasswordForm';
+import { ForgotPasswordForm } from '@/app/(shop)/forgot-password/_components/forgot-password-form';
 
 export const metadata: Metadata = { title: 'Forgot password' };
 

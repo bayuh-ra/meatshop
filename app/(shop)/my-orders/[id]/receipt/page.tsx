@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { RequireAuth } from '@/src/components/shop/RequireAuth';
-import { ReceiptScreen } from '@/src/components/shopper/OrderScreens';
+import { RequireAuth } from '@/components/shopper/require-auth';
+import { ReceiptScreen } from '@/components/shopper/order-screens';
 
 export const metadata: Metadata = { title: 'Receipt' };
 

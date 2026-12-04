@@ -8,13 +8,13 @@ const { prisma } = vi.hoisted(() => ({ prisma: {
   role: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), deleteMany: vi.fn() },
   $transaction: vi.fn(),
 } }));
-vi.mock("../../src/server/db", () => ({ prisma }));
+vi.mock("../../lib/db", () => ({ prisma }));
 
-import { actionSchema, permissionSchema, roleSchema, systemRoleEditSchema, updateRoleSchema } from "../../src/schemas/access";
-import { createAction, deleteAction } from "../../src/server/access/actions";
-import { createPermission, deletePermission } from "../../src/server/access/permissions";
-import { createRole, deleteRole, updateRole } from "../../src/server/access/roles";
-import type { SessionUser } from "../../src/server/auth/session";
+import { actionSchema, permissionSchema, roleSchema, systemRoleEditSchema, updateRoleSchema } from "../../schema/access";
+import { createAction, deleteAction } from "../../services/access/actions";
+import { createPermission, deletePermission } from "../../services/access/permissions";
+import { createRole, deleteRole, updateRole } from "../../services/access/roles";
+import type { SessionUser } from "../../lib/auth/session";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const [ORDERS, READ, CREATE_ACT, APPROVE, ORDER_DESK, PLATFORM_ROLE, MANAGER, THEME_UPDATE, ORDERS_READ, PERM_X] =

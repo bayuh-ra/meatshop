@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { HttpError, withApi } from "../../src/server/http";
+import { HttpError, withApi } from "../../lib/http";
 
 const req = new Request("http://localhost/x");
 

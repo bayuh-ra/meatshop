@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CategoriesScreen } from '@/src/components/shopper/BrowseScreens';
+import { CategoriesScreen } from '@/components/shopper/browse-screens';
 
 export const metadata: Metadata = { title: 'Categories' };
 

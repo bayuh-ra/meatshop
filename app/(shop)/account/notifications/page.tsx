@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { RequireAuth } from '@/src/components/shop/RequireAuth';
-import { NotificationSettingsScreen } from '@/src/components/shopper/AccountPages';
+import { RequireAuth } from '@/components/shopper/require-auth';
+import { NotificationSettingsScreen } from '@/components/shopper/account-pages';
 
 export const metadata: Metadata = { title: 'Notifications' };
 

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CategoryScreen } from '@/src/components/shopper/BrowseScreens';
+import { CategoryScreen } from '@/components/shopper/browse-screens';
 
 // The category name is set as the tab title on the client (data lives in the browser).
 export const metadata: Metadata = { title: 'Shop' };

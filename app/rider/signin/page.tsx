@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { RiderSignIn } from '@/src/components/rider/RiderSignIn';
+import { RiderSignIn } from '@/app/rider/_components/rider-sign-in';
 
 export const metadata: Metadata = { title: 'Sign in' };
 

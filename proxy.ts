@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
-import { classifyPath } from "./src/lib/route-access";
+import { classifyPath } from "./lib/route-access";
 
 // Optimistic gate only: checks that a session cookie exists. The real checks are requireInternal()
 // in the staff layouts and requirePermission() in every admin API.

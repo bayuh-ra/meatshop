@@ -8,7 +8,7 @@ import {
   phMobileSchema,
   registerSchema,
   resetPasswordSchema,
-} from "../../src/schemas/auth";
+} from "../../schema/auth";
 
 const validReg = {
   email: "ana@shop.com",

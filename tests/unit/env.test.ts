@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseEnv } from "../../src/env";
+import { parseEnv } from "../../lib/env";
 
 const valid = {
   DATABASE_URL: "postgresql://user:pass@localhost:5432/db",

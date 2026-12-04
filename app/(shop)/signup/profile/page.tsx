@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { CompleteProfileScreen } from '@/src/components/shopper/AuthScreens';
+import { CompleteProfileScreen } from '@/components/shopper/auth-screens';
 
 export const metadata: Metadata = { title: 'Complete your profile' };
 

@@ -11,14 +11,14 @@ const { prisma, createUserWithPassword, sendEmail } = vi.hoisted(() => ({ prisma
   createUserWithPassword: vi.fn(),
   sendEmail: vi.fn(),
 }));
-vi.mock("../../src/server/db", () => ({ prisma }));
-vi.mock("../../src/server/auth/create-user", () => ({ createUserWithPassword }));
-vi.mock("../../src/server/email/send", () => ({ sendEmail }));
-vi.mock("../../src/env", () => ({ env: { BETTER_AUTH_URL: "http://localhost:3000" } }));
+vi.mock("../../lib/db", () => ({ prisma }));
+vi.mock("../../lib/auth/create-user", () => ({ createUserWithPassword }));
+vi.mock("../../lib/email/send", () => ({ sendEmail }));
+vi.mock("../../lib/env", () => ({ env: { BETTER_AUTH_URL: "http://localhost:3000" } }));
 
-import { createInternalUserSchema, updateInternalUserSchema } from "../../src/schemas/access";
-import { createInternalUser, listInternalUsers, updateInternalUser, deactivateInternalUser } from "../../src/server/access/users";
-import type { SessionUser } from "../../src/server/auth/session";
+import { createInternalUserSchema, updateInternalUserSchema } from "../../schema/access";
+import { createInternalUser, listInternalUsers, updateInternalUser, deactivateInternalUser } from "../../services/access/users";
+import type { SessionUser } from "../../lib/auth/session";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";

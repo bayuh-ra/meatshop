@@ -1,7 +1,7 @@
-import { roleSchema } from "../../../../src/schemas/access";
-import { createRole, listRoles } from "../../../../src/server/access/roles";
-import { requirePermission } from "../../../../src/server/authz/can";
-import { withApi } from "../../../../src/server/http";
+import { roleSchema } from "../../../../schema/access";
+import { createRole, listRoles } from "../../../../services/access/roles";
+import { requirePermission } from "../../../../lib/rbac/can";
+import { withApi } from "../../../../lib/http";
 
 export const GET = withApi(async () => {
   const actor = await requirePermission("roles", "read");

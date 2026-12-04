@@ -5,7 +5,7 @@ import { defineConfig } from "prisma/config";
 config({ path: ".env.local", quiet: true });
 
 // Migrations use the direct (non-pooled) connection; the app itself connects
-// through the pg driver adapter with DATABASE_URL (see src/server/db.ts).
+// through the pg driver adapter with DATABASE_URL (see lib/db.ts).
 // `prisma validate` and `prisma generate` need no database, so they get a
 // placeholder URL. Anything that touches a real database must have DIRECT_URL.
 const needsDatabase = process.argv.some((arg) =>

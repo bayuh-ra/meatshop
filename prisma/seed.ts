@@ -3,10 +3,10 @@
 // Must stay the first import: loads .env.local before env/db modules read process.env.
 import "./load-env";
 
-import { env } from "../src/env";
-import { normalizeEmail } from "../src/schemas/auth";
-import { createUserWithPassword } from "../src/server/auth/create-user";
-import { prisma } from "../src/server/db";
+import { env } from "../lib/env";
+import { normalizeEmail } from "../schema/auth";
+import { createUserWithPassword } from "../lib/auth/create-user";
+import { prisma } from "../lib/db";
 import { ACTIONS, DEFAULT_ROLES, MODULES, expandGrants } from "./seed-data";
 
 async function seedReferenceData() {

@@ -4,8 +4,8 @@ const getSession = vi.fn();
 const findUnique = vi.fn();
 const findMany = vi.fn();
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("../../src/server/auth/auth", () => ({ auth: { api: { getSession: (i: unknown) => getSession(i) } } }));
-vi.mock("../../src/server/db", () => ({
+vi.mock("../../lib/auth/auth", () => ({ auth: { api: { getSession: (i: unknown) => getSession(i) } } }));
+vi.mock("../../lib/db", () => ({
   prisma: {
     user: { findUnique: (i: unknown) => findUnique(i) },
     rolePermission: { findMany: (i: unknown) => findMany(i) },
@@ -14,8 +14,8 @@ vi.mock("../../src/server/db", () => ({
 // React.cache is per-request in Next; in unit tests make it a passthrough so each call reloads.
 vi.mock("react", async (orig) => ({ ...(await orig<typeof import("react")>()), cache: <T>(fn: T) => fn }));
 
-import { getCurrentUser, requireCustomer, requireInternal, requireUser } from "../../src/server/auth/session";
-import { can, requirePermission } from "../../src/server/authz/can";
+import { getCurrentUser, requireCustomer, requireInternal, requireUser } from "../../lib/auth/session";
+import { can, requirePermission } from "../../lib/rbac/can";
 
 const row = (o: Record<string, unknown> = {}) => ({
   id: "u1",
