@@ -5,7 +5,8 @@ import type { CreateInternalUserInput, UpdateInternalUserInput } from "../../sch
 import { createUserWithPassword } from "../../lib/auth/create-user";
 import type { SessionUser } from "../../lib/auth/session";
 import { branchWhere } from "../../lib/rbac/branch";
-import { prisma } from "../../lib/db";
+import { findRoleForAssign, findRoleOptions } from "../../prisma/helper/role";
+import { findBranchById, findBranchOptions, findInternalUsers, findUserForUpdate, updateUserIfUnchanged } from "../../prisma/helper/user";
 import { HttpError } from "../../lib/http";
 import { heldPermissionIds } from "./shared";
 
@@ -26,7 +27,7 @@ const invalid = (field: string, message: string) => new HttpError(400, "VALIDATI
 
 // Checks the role exists, is not wider than the actor's own, fits the target user type and grants nothing the actor lacks.
 async function assertAssignableRole(actor: SessionUser, roleId: string, userType: UserType): Promise<void> {
-  const role = await prisma.role.findUnique({ where: { id: roleId }, select: { id: true, scope: true, rolePermissions: { select: { permissionId: true } } } });
+  const role = await findRoleForAssign(roleId);
   if (!role) throw invalid("roleId", "Role not found");
   if (SCOPE_RANK[role.scope] > actorRank(actor)) throw forbidden("You cannot assign a role wider than your own");
   if (role.scope !== SCOPE_FOR_TYPE[userType]) throw invalid("roleId", "This role does not fit the selected user type");
@@ -38,29 +39,12 @@ async function assertAssignableRole(actor: SessionUser, roleId: string, userType
 }
 
 async function assertBranchExists(branchId: string): Promise<void> {
-  const branch = await prisma.branch.findUnique({ where: { id: branchId }, select: { id: true } });
+  const branch = await findBranchById(branchId);
   if (!branch) throw invalid("branchId", "Branch not found");
 }
 
-const USER_SELECT = {
-  id: true,
-  email: true,
-  name: true,
-  userType: true,
-  status: true,
-  roleId: true,
-  branchId: true,
-  createdAt: true,
-  role: { select: { name: true, scope: true } },
-  branch: { select: { name: true } },
-} as const;
-
 export async function listInternalUsers(actor: SessionUser) {
-  return prisma.user.findMany({
-    where: { userType: { in: INTERNAL_TYPES }, ...branchWhere(actor) },
-    select: USER_SELECT,
-    orderBy: { name: "asc" },
-  });
+  return findInternalUsers(INTERNAL_TYPES, branchWhere(actor));
 }
 
 // Roles and branches the actor may pick from in the user form.
@@ -68,8 +52,8 @@ export async function getUserFormOptions(actor: SessionUser) {
   const rank = actorRank(actor);
   const scopes = (Object.keys(SCOPE_RANK) as RoleScope[]).filter((s) => s !== "platform" && SCOPE_RANK[s] <= rank);
   const [roles, branches] = await Promise.all([
-    prisma.role.findMany({ where: { scope: { in: scopes } }, select: { id: true, name: true, scope: true }, orderBy: { name: "asc" } }),
-    prisma.branch.findMany({ where: { ...(actor.userType === "branch_staff" && actor.branchId ? { id: actor.branchId } : {}) }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    findRoleOptions(scopes),
+    findBranchOptions(actor.userType === "branch_staff" ? actor.branchId : null),
   ]);
   return { roles, branches };
 }
@@ -113,10 +97,7 @@ export function updateInternalUser(actor: SessionUser, id: string, input: Update
 }
 
 async function applyUpdate(actor: SessionUser, id: string, input: UpdateInternalUserInput | { status: UserStatus }, opts: UpdateOpts): Promise<{ id: string }> {
-  const target = await prisma.user.findUnique({
-    where: { id },
-    select: { id: true, userType: true, status: true, roleId: true, branchId: true, role: { select: { scope: true } } },
-  });
+  const target = await findUserForUpdate(id);
   if (!target || target.userType === "customer") throw new HttpError(404, "NOT_FOUND", "User not found");
   if (target.userType === "platform_admin") throw forbidden("Platform admins cannot be changed here");
 
@@ -156,14 +137,13 @@ async function applyUpdate(actor: SessionUser, id: string, input: UpdateInternal
   // Guard on the values validated above so a concurrent change cannot slip in between check and write.
   // The write and the session deletion share one transaction: a 409 leaves nothing written, and
   // ending sessions makes a suspension apply at once.
-  await prisma.$transaction(async (tx) => {
-    const r = await tx.user.updateMany({
-      where: { id, userType: target.userType, branchId: target.branchId, status: target.status, roleId: target.roleId },
-      data,
-    });
-    if (r.count === 0) throw new HttpError(409, "CONFLICT", "The user changed while you were editing. Reload and try again.");
-    if (endsSessions) await tx.session.deleteMany({ where: { userId: id } });
-  });
+  await updateUserIfUnchanged(
+    id,
+    { userType: target.userType, branchId: target.branchId, status: target.status, roleId: target.roleId },
+    data,
+    endsSessions,
+    () => new HttpError(409, "CONFLICT", "The user changed while you were editing. Reload and try again."),
+  );
   return { id };
 }
 

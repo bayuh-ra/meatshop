@@ -1,6 +1,6 @@
 import type { RoleScope } from "../../prisma/generated/enums";
 import type { SessionUser } from "../../lib/auth/session";
-import { prisma } from "../../lib/db";
+import { findRolePermissionIds } from "../../prisma/helper/role";
 import { HttpError } from "../../lib/http";
 
 // platform > all_branches > own_branch
@@ -38,6 +38,6 @@ export function assertCanWriteGlobalAccess(actor: SessionUser): void {
 export async function heldPermissionIds(actor: SessionUser): Promise<Set<string> | "all"> {
   if (actor.userType === "platform_admin") return "all";
   if (!actor.roleId) return new Set();
-  const rows = await prisma.rolePermission.findMany({ where: { roleId: actor.roleId }, select: { permissionId: true } });
+  const rows = await findRolePermissionIds(actor.roleId);
   return new Set(rows.map((r) => r.permissionId));
 }

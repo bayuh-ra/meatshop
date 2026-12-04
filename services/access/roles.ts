@@ -1,7 +1,9 @@
 import type { RoleScope } from "../../prisma/generated/enums";
 import type { RoleInput, UpdateRoleInput } from "../../schema/access";
 import type { SessionUser } from "../../lib/auth/session";
-import { prisma } from "../../lib/db";
+import { findActionOptions } from "../../prisma/helper/action";
+import { findModuleOptions, findPermissionCells, findPermissionModules } from "../../prisma/helper/permission";
+import { countRoleUsers, findRoleForDelete, findRoleForEditor, findRoleForUpdate, findRoles, insertRoleWithGrants, removeUnusedCustomRole, updateRoleWithGrants } from "../../prisma/helper/role";
 import { HttpError } from "../../lib/http";
 import { actorRank, assertCanTouchTheme, assertCanWriteGlobalAccess, forbidden, heldPermissionIds, invalid, isUniqueViolation, notFound, SCOPE_RANK, THEME_MODULE } from "./shared";
 
@@ -11,28 +13,22 @@ const inUse = () => new HttpError(409, "ROLE_IN_USE", "This role is assigned to 
 
 export async function listRoles(actor: SessionUser) {
   const rank = actorRank(actor);
-  const roles = await prisma.role.findMany({
-    select: { id: true, name: true, description: true, scope: true, isSystem: true, _count: { select: { users: true, rolePermissions: true } } },
-    orderBy: [{ isSystem: "desc" }, { name: "asc" }],
-  });
+  const roles = await findRoles();
   return roles.map((r) => ({ ...r, manageable: SCOPE_RANK[r.scope] <= rank }));
 }
 
 // Everything the role page needs: the role (or null for a new one), the module x action matrix and what this actor may tick.
 export async function getRoleEditorData(actor: SessionUser, roleId: string | null) {
   const role = roleId
-    ? await prisma.role.findUnique({
-        where: { id: roleId },
-        select: { id: true, name: true, description: true, scope: true, isSystem: true, rolePermissions: { select: { permissionId: true } } },
-      })
+    ? await findRoleForEditor(roleId)
     : null;
   if (roleId && !role) throw notFound("Role");
   if (role && SCOPE_RANK[role.scope] > actorRank(actor)) throw forbidden("You cannot manage a role wider than your own");
 
   const [modules, actions, permissions, held] = await Promise.all([
-    prisma.module.findMany({ select: { id: true, key: true, name: true }, orderBy: { sortOrder: "asc" } }),
-    prisma.action.findMany({ select: { id: true, key: true, name: true }, orderBy: [{ isSystem: "desc" }, { key: "asc" }] }),
-    prisma.permission.findMany({ select: { id: true, moduleId: true, actionId: true } }),
+    findModuleOptions(),
+    findActionOptions(),
+    findPermissionCells(),
     heldPermissionIds(actor),
   ]);
   const themeModuleIds = new Set(modules.filter((m) => m.key === THEME_MODULE).map((m) => m.id));
@@ -54,7 +50,7 @@ export async function getRoleEditorData(actor: SessionUser, roleId: string | nul
 async function assertPermissionChange(actor: SessionUser, added: string[], removed: string[]): Promise<void> {
   const ids = [...added, ...removed];
   if (ids.length === 0) return;
-  const rows = await prisma.permission.findMany({ where: { id: { in: ids } }, select: { id: true, module: { select: { key: true } } } });
+  const rows = await findPermissionModules(ids);
   const byId = new Map(rows.map((r) => [r.id, r.module.key]));
   if (added.some((x) => !byId.has(x))) throw invalid("permissionIds", "One or more permissions do not exist");
   for (const x of ids) assertCanTouchTheme(actor, byId.get(x) ?? "");
@@ -69,16 +65,7 @@ export async function createRole(actor: SessionUser, input: RoleInput): Promise<
   const permissionIds = [...new Set(input.permissionIds)];
   await assertPermissionChange(actor, permissionIds, []);
   try {
-    return await prisma.$transaction(async (tx) => {
-      const role = await tx.role.create({
-        data: { name: input.name, description: input.description || null, scope: input.scope, isSystem: false, createdById: actor.id },
-        select: { id: true },
-      });
-      if (permissionIds.length > 0) {
-        await tx.rolePermission.createMany({ data: permissionIds.map((permissionId) => ({ roleId: role.id, permissionId, grantedById: actor.id })) });
-      }
-      return { id: role.id };
-    });
+    return await insertRoleWithGrants({ name: input.name, description: input.description || null, scope: input.scope, createdById: actor.id }, permissionIds);
   } catch (err) {
     if (isUniqueViolation(err)) throw duplicateName();
     throw err;
@@ -87,10 +74,7 @@ export async function createRole(actor: SessionUser, input: RoleInput): Promise<
 
 export async function updateRole(actor: SessionUser, id: string, input: UpdateRoleInput): Promise<{ id: string }> {
   assertCanWriteGlobalAccess(actor);
-  const role = await prisma.role.findUnique({
-    where: { id },
-    select: { id: true, name: true, scope: true, isSystem: true, rolePermissions: { select: { permissionId: true } }, _count: { select: { users: true } } },
-  });
+  const role = await findRoleForUpdate(id);
   if (!role) throw notFound("Role");
   const rank = actorRank(actor);
   if (SCOPE_RANK[role.scope] > rank) throw forbidden("You cannot edit a role wider than your own");
@@ -114,11 +98,7 @@ export async function updateRole(actor: SessionUser, id: string, input: UpdateRo
   if (input.scope !== undefined) data.scope = input.scope;
 
   try {
-    await prisma.$transaction(async (tx) => {
-      if (Object.keys(data).length > 0) await tx.role.update({ where: { id }, data });
-      if (removed.length > 0) await tx.rolePermission.deleteMany({ where: { roleId: id, permissionId: { in: removed } } });
-      if (added.length > 0) await tx.rolePermission.createMany({ data: added.map((permissionId) => ({ roleId: id, permissionId, grantedById: actor.id })), skipDuplicates: true });
-    });
+    await updateRoleWithGrants(id, data, { added, removed, grantedById: actor.id });
   } catch (err) {
     if (isUniqueViolation(err)) throw duplicateName();
     throw err;
@@ -128,16 +108,15 @@ export async function updateRole(actor: SessionUser, id: string, input: UpdateRo
 
 export async function deleteRole(actor: SessionUser, id: string): Promise<{ id: string }> {
   assertCanWriteGlobalAccess(actor);
-  const role = await prisma.role.findUnique({ where: { id }, select: { id: true, scope: true, isSystem: true, _count: { select: { users: true } } } });
+  const role = await findRoleForDelete(id);
   if (!role) throw notFound("Role");
   if (SCOPE_RANK[role.scope] > actorRank(actor)) throw forbidden("You cannot delete a role wider than your own");
   if (role._count.users > 0) throw inUse();
   if (role.isSystem) throw new HttpError(409, "SYSTEM_ROLE", "System roles cannot be deleted");
-  // Atomic: deletes only while no user holds the role (User.role is SetNull, so the database
-  // would not stop a user assigned between the check above and this delete).
-  const { count } = await prisma.role.deleteMany({ where: { id, isSystem: false, users: { none: {} } } });
+  // Atomic: deletes only while no user holds the role (see removeUnusedCustomRole).
+  const { count } = await removeUnusedCustomRole(id);
   if (count === 0) {
-    const now = await prisma.role.findUnique({ where: { id }, select: { _count: { select: { users: true } } } });
+    const now = await countRoleUsers(id);
     if (!now) throw notFound("Role");
     if (now._count.users > 0) throw inUse();
     throw new HttpError(409, "CONFLICT", "The role changed while deleting. Reload and try again.");

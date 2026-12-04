@@ -1,0 +1,56 @@
+// Database queries for internal users and branches. Rules live in services/access/users.ts.
+import type { Prisma } from "../generated/client";
+import type { UserStatus, UserType } from "../generated/enums";
+import { prisma } from "../../lib/db";
+
+const USER_SELECT = {
+  id: true,
+  email: true,
+  name: true,
+  userType: true,
+  status: true,
+  roleId: true,
+  branchId: true,
+  createdAt: true,
+  role: { select: { name: true, scope: true } },
+  branch: { select: { name: true } },
+} as const;
+
+export function findInternalUsers(types: UserType[], branchFilter: Prisma.UserWhereInput) {
+  return prisma.user.findMany({ where: { userType: { in: types }, ...branchFilter }, select: USER_SELECT, orderBy: { name: "asc" } });
+}
+
+export function findUserForUpdate(id: string) {
+  return prisma.user.findUnique({
+    where: { id },
+    select: { id: true, userType: true, status: true, roleId: true, branchId: true, role: { select: { scope: true } } },
+  });
+}
+
+/**
+ * Writes the change only if the user still has the values that were checked (so a concurrent
+ * edit cannot slip in), and ends their sessions in the same transaction when asked.
+ * Returns false when the user changed in between (nothing written).
+ */
+export function updateUserIfUnchanged(
+  id: string,
+  expected: { userType: UserType; branchId: string | null; status: UserStatus; roleId: string | null },
+  data: { name?: string; roleId?: string; branchId?: string; status?: UserStatus },
+  endSessions: boolean,
+  onConflict: () => Error,
+) {
+  return prisma.$transaction(async (tx) => {
+    const r = await tx.user.updateMany({ where: { id, ...expected }, data });
+    if (r.count === 0) throw onConflict();
+    if (endSessions) await tx.session.deleteMany({ where: { userId: id } });
+  });
+}
+
+export function findBranchById(id: string) {
+  return prisma.branch.findUnique({ where: { id }, select: { id: true } });
+}
+
+/** Branches for the user form; branch staff see only their own. */
+export function findBranchOptions(onlyId?: string | null) {
+  return prisma.branch.findMany({ where: { ...(onlyId ? { id: onlyId } : {}) }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+}

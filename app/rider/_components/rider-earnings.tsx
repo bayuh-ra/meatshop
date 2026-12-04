@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useStore } from '@/context/store';
 import { fmtTime, isToday, peso, pesoShort } from '@/lib/logic';
 import { orderDistance, tipFor, tripEarnings } from '@/components/delivery/helpers';
-import { heldCod } from '@/app/(staff)/delivery/riders/_own';
+import { heldCod } from '@/app/(protected)/delivery/riders/_own';
 import { areaOf, payFor, tripsOn } from './flow';
 import { useRider } from './rider-shell';
 import { HEADING, PageTitle, card } from './ui';
