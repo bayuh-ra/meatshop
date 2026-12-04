@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getIP } from "better-auth/api";
-import { assertUserActive, NOT_ACTIVE_MESSAGE, TRUSTED_PROXIES } from "../../src/server/auth/session-guard";
-import { clientIp } from "../../src/server/client-ip";
+import { assertUserActive, NOT_ACTIVE_MESSAGE, TRUSTED_PROXIES } from "../../lib/auth/session-guard";
+import { clientIp } from "../../lib/client-ip";
 
 describe("assertUserActive", () => {
   it("allows an active user", () => expect(() => assertUserActive({ status: "active" })).not.toThrow());

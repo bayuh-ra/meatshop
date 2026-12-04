@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AllProductsScreen } from '@/src/components/shopper/BrowseScreens';
+import { AllProductsScreen } from '@/components/shopper/browse-screens';
 
 export const metadata: Metadata = { title: 'All products' };
 

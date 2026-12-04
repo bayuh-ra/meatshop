@@ -32,9 +32,9 @@ const rateLimitModel = {
     return { count: 1 };
   },
 };
-vi.mock("../../src/server/db", () => ({ prisma: { get rateLimit() { return rateLimitModel; } } }));
+vi.mock("../../lib/db", () => ({ prisma: { get rateLimit() { return rateLimitModel; } } }));
 
-import { rateLimit } from "../../src/server/rate-limit";
+import { rateLimit } from "../../lib/rate-limit";
 
 describe("rateLimit", () => {
   beforeEach(() => {

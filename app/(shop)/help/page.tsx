@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { HelpScreen } from '@/src/components/shopper/AccountScreens';
+import { HelpScreen } from '@/components/shopper/account-screens';
 
 export const metadata: Metadata = { title: 'Help & contact' };
 

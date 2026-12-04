@@ -11,11 +11,11 @@ The repo is a **front-end demo**. It has every screen, but no server, database o
 
 | Area | Today | Gap to the spec |
 |---|---|---|
-| Data storage | Browser `localStorage` through `src/lib/store.tsx`; demo data in `src/lib/seed.ts` | No database. Prisma + Neon to be added |
-| Schema | TypeScript types in `src/lib/types.ts` | To be rewritten as `prisma/schema.prisma` from the ERD |
+| Data storage | Browser `localStorage` through `context/store.tsx`; demo data in `lib/seed.ts` | No database. Prisma + Neon to be added |
+| Schema | TypeScript types in `types/index.ts` | To be rewritten as `prisma/schema.prisma` from the ERD |
 | API | None (all logic runs in the browser) | Route handlers and server actions needed for everything |
 | Authentication | Demo only: pick a user from a list. Shopper passwords are stored as plain text in the browser | Real email + password login (Phase 0) |
-| Google sign-in | Demo button and screens in `src/components/shopper/AuthScreens.tsx` and `AccountPages.tsx` | **Disable** (keep the code, hide it behind `GOOGLE_SIGNIN_ENABLED=false`) |
+| Google sign-in | Demo button and screens in `components/shopper/auth-screens.tsx` and `AccountPages.tsx` | **Disable** (keep the code, hide it behind `GOOGLE_SIGNIN_ENABLED=false`) |
 | Route protection | None (no `proxy.ts` / `middleware.ts`) | Add `proxy.ts` + server-side `can()` checks |
 | Permissions | `Role.permissions` is an array of strings like `"orders.view"` (the "allowedActions array") | Replace with Module + Action + Permission + RolePermission tables |
 | Branches | `Branch.cityId` + free-text address + lat/lng | Drop `city`; link to an `addresses` row |
@@ -79,7 +79,7 @@ The repo is a **front-end demo**. It has every screen, but no server, database o
 | Step | Work |
 |---|---|
 | 0.1 | Create `feature/production` worktree. Install Prisma, Better Auth, `@node-rs/argon2`, React Hook Form, `@hookform/resolvers`, React Email, Vitest, Playwright |
-| 0.2 | `src/env.ts` (Zod-validated env vars); `prisma/schema.prisma` with the Phase 0 tables: `users`, `sessions`, `accounts`, `verifications`, `rate_limits`, `modules`, `actions`, `permissions`, `roles`, `role_permissions`, `customers`, plus `branches` and `addresses` (needed for staff branch scoping) |
+| 0.2 | `lib/env.ts` (Zod-validated env vars); `prisma/schema.prisma` with the Phase 0 tables: `users`, `sessions`, `accounts`, `verifications`, `rate_limits`, `modules`, `actions`, `permissions`, `roles`, `role_permissions`, `customers`, plus `branches` and `addresses` (needed for staff branch scoping) |
 | 0.3 | Better Auth: email + password only, Argon2id hashing, database sessions, httpOnly cookies, session expiry, logout, rate limits |
 | 0.4 | Customer registration (email, password, first name, last name, PH mobile); login; logout; forgot/reset password (single-use, expiring token; email sent with React Email, printed to the console in local development) |
 | 0.5 | Seed: 14 modules (+ proposed 5), 4 CRUD actions, default roles, one platform admin from env vars |

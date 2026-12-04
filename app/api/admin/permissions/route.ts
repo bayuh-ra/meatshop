@@ -1,7 +1,7 @@
-import { permissionSchema } from "../../../../src/schemas/access";
-import { createPermission, getPermissionGrid } from "../../../../src/server/access/permissions";
-import { requirePermission } from "../../../../src/server/authz/can";
-import { withApi } from "../../../../src/server/http";
+import { permissionSchema } from "../../../../schema/access";
+import { createPermission, getPermissionGrid } from "../../../../services/access/permissions";
+import { requirePermission } from "../../../../lib/rbac/can";
+import { withApi } from "../../../../lib/http";
 
 export const GET = withApi(async () => {
   await requirePermission("roles", "read");

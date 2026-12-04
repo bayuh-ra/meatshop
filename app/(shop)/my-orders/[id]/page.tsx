@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { RequireAuth } from '@/src/components/shop/RequireAuth';
-import { OrderPage } from '@/src/components/shop/pages';
+import { RequireAuth } from '@/components/shopper/require-auth';
+import { OrderPage } from '@/app/(shop)/_components/pages';
 
 export const metadata: Metadata = { title: 'Track order' };
 

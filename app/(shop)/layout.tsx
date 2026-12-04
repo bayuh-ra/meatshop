@@ -1,5 +1,5 @@
 import type { Viewport } from 'next';
-import { ShopShell } from '@/src/components/shop/ShopShell';
+import { ShopShell } from '@/app/(shop)/_components/shop-shell';
 
 // Jovanne's Meat Shop customer website (phone, tablet and desktop).
 export const viewport: Viewport = {

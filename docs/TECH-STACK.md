@@ -230,9 +230,9 @@ Neon point-in-time restore (the restore window depends on the Neon plan; check b
 
 | Rule | How |
 |---|---|
-| One schema, two places | Every Zod schema lives in `src/schemas/` and is imported by both the client form and the server route or action |
+| One schema, two places | Every Zod schema lives in `schema/` and is imported by both the client form and the server route or action |
 | API inputs | Every route handler and server action parses its input with Zod before using it |
-| Env vars | `src/env.ts` parses `process.env` with Zod at startup; the app refuses to start on a missing or bad value |
+| Env vars | `lib/env.ts` parses `process.env` with Zod at startup; the app refuses to start on a missing or bad value |
 | Forms | React Hook Form + `zodResolver` on every form; field-level errors; submit button disabled while a request runs |
 | Never trust the client | Prices, discounts, totals and wallet amounts are always recalculated on the server |
 

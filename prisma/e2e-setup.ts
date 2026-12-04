@@ -5,7 +5,7 @@
 // Must stay the first import: loads .env.local before env/db modules read process.env.
 import "./load-env";
 
-import { prisma } from "../src/server/db";
+import { prisma } from "../lib/db";
 
 const BRANCHES = [
   { code: "E2E-A", name: "E2E Branch A" },

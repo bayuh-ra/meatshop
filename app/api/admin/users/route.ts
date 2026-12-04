@@ -1,7 +1,7 @@
-import { createInternalUserSchema } from "../../../../src/schemas/access";
-import { createInternalUser, listInternalUsers } from "../../../../src/server/access/users";
-import { requirePermission } from "../../../../src/server/authz/can";
-import { withApi } from "../../../../src/server/http";
+import { createInternalUserSchema } from "../../../../schema/access";
+import { createInternalUser, listInternalUsers } from "../../../../services/access/users";
+import { requirePermission } from "../../../../lib/rbac/can";
+import { withApi } from "../../../../lib/http";
 
 export const GET = withApi(async () => {
   const actor = await requirePermission("users", "read");

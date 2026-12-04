@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { RiderJobPage } from '@/src/components/rider/RiderJobPage';
+import { RiderJobPage } from '@/app/rider/_components/rider-job-page';
 
 export const metadata: Metadata = { title: 'Current job' };
 

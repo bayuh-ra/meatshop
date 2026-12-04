@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { canAccessBranch, branchWhere } from "../../src/server/authz/branch";
-import { HttpError } from "../../src/server/http";
-import type { SessionUser } from "../../src/server/auth/session";
+import { canAccessBranch, branchWhere } from "../../lib/rbac/branch";
+import { HttpError } from "../../lib/http";
+import type { SessionUser } from "../../lib/auth/session";
 
 const mk = (o: Partial<SessionUser>): SessionUser => ({
   id: "u1",

@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createUserWithPassword = vi.fn();
 const signInEmail = vi.fn();
-vi.mock("../../src/server/auth/create-user", () => ({ createUserWithPassword: (i: unknown) => createUserWithPassword(i) }));
-vi.mock("../../src/server/auth/auth", () => ({ auth: { api: { signInEmail: (i: unknown) => signInEmail(i) } } }));
+vi.mock("../../lib/auth/create-user", () => ({ createUserWithPassword: (i: unknown) => createUserWithPassword(i) }));
+vi.mock("../../lib/auth/auth", () => ({ auth: { api: { signInEmail: (i: unknown) => signInEmail(i) } } }));
 const rateLimit = vi.fn();
-vi.mock("../../src/server/rate-limit", () => ({ rateLimit: (...a: unknown[]) => rateLimit(...a) }));
+vi.mock("../../lib/rate-limit", () => ({ rateLimit: (...a: unknown[]) => rateLimit(...a) }));
 
 import { POST } from "../../app/api/register/route";
-import { HttpError } from "../../src/server/http";
+import { HttpError } from "../../lib/http";
 
 const validReg = {
   email: "ana@shop.com",

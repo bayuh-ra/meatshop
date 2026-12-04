@@ -5,7 +5,7 @@ const envMock = vi.hoisted(() => ({ RESEND_API_KEY: undefined as string | undefi
 const send = vi.hoisted(() => vi.fn());
 const ResendCtor = vi.hoisted(() => vi.fn());
 
-vi.mock("../../src/env", () => ({ env: envMock }));
+vi.mock("../../lib/env", () => ({ env: envMock }));
 vi.mock("resend", () => ({
   Resend: class {
     emails = { send };
@@ -15,7 +15,7 @@ vi.mock("resend", () => ({
   },
 }));
 
-import { sendEmail } from "../../src/server/email/send";
+import { sendEmail } from "../../lib/email/send";
 
 const react = createElement("p", null, "Hello there");
 

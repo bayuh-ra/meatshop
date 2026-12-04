@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyPath } from "../../src/lib/route-access";
+import { classifyPath } from "../../lib/route-access";
 
 describe("classifyPath", () => {
   it.each([

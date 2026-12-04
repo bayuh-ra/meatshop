@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import { StaffGuard } from '@/src/components/auth/StaffGuard';
-import { RiderShell } from '@/src/components/rider/RiderShell';
+import { StaffGuard } from '@/components/auth/staff-guard';
+import { RiderShell } from '@/app/rider/_components/rider-shell';
 
 // Rider website for Jovanne’s Meat Shop’s own riders (works on phone, tablet and desktop).
 export const metadata: Metadata = {

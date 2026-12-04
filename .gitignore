@@ -9,4 +9,4 @@ out
 !.env.example
 
 # generated Prisma client
-/src/generated/prisma
+/prisma/generated

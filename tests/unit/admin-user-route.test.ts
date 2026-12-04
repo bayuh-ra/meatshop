@@ -4,8 +4,8 @@ const requirePermission = vi.fn();
 const can = vi.fn();
 const updateInternalUser = vi.fn();
 const deactivateInternalUser = vi.fn();
-vi.mock("../../src/server/authz/can", () => ({ requirePermission: (...a: unknown[]) => requirePermission(...a), can: (...a: unknown[]) => can(...a) }));
-vi.mock("../../src/server/access/users", () => ({
+vi.mock("../../lib/rbac/can", () => ({ requirePermission: (...a: unknown[]) => requirePermission(...a), can: (...a: unknown[]) => can(...a) }));
+vi.mock("../../services/access/users", () => ({
   updateInternalUser: (...a: unknown[]) => updateInternalUser(...a),
   deactivateInternalUser: (...a: unknown[]) => deactivateInternalUser(...a),
 }));
