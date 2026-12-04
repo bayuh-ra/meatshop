@@ -1,0 +1,7 @@
+// TanStack Query keys, one place so a change can invalidate exactly what it affects.
+export const queryKeys = {
+  actions: ['access', 'actions'] as const,
+  permissions: ['access', 'permissions'] as const,
+  roles: ['access', 'roles'] as const,
+  users: ['access', 'users'] as const,
+};

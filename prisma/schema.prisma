@@ -620,44 +620,44 @@ model PsgcRegion {
 }
 
 model PsgcProvince {
-  code         String @id @db.VarChar(10)
-  regionCodeId String @map("region_code") @db.VarChar(10)
-  name         String
+  code       String @id @db.VarChar(10)
+  regionCode String @map("region_code") @db.VarChar(10)
+  name       String
 
-  regionCode PsgcRegion @relation("PsgcProvince_regionCode", fields: [regionCodeId], references: [code])
+  region     PsgcRegion @relation("PsgcProvince_regionCode", fields: [regionCode], references: [code])
   addresses  Address[]  @relation("Address_province")
   psgcCities PsgcCity[] @relation("PsgcCity_provinceCode")
 
-  @@index([regionCodeId])
+  @@index([regionCode])
   @@map("psgc_provinces")
 }
 
 model PsgcCity {
-  code           String       @id @db.VarChar(10)
-  regionCodeId   String       @map("region_code") @db.VarChar(10)
-  provinceCodeId String?      @map("province_code") @db.VarChar(10)
-  name           String
-  kind           PsgcCityKind
+  code         String       @id @db.VarChar(10)
+  regionCode   String       @map("region_code") @db.VarChar(10)
+  provinceCode String?      @map("province_code") @db.VarChar(10)
+  name         String
+  kind         PsgcCityKind
 
-  regionCode    PsgcRegion     @relation("PsgcCity_regionCode", fields: [regionCodeId], references: [code])
-  provinceCode  PsgcProvince?  @relation("PsgcCity_provinceCode", fields: [provinceCodeId], references: [code])
+  region        PsgcRegion     @relation("PsgcCity_regionCode", fields: [regionCode], references: [code])
+  province      PsgcProvince?  @relation("PsgcCity_provinceCode", fields: [provinceCode], references: [code])
   addresses     Address[]      @relation("Address_city")
   psgcBarangays PsgcBarangay[] @relation("PsgcBarangay_cityCode")
 
-  @@index([regionCodeId])
-  @@index([provinceCodeId])
+  @@index([regionCode])
+  @@index([provinceCode])
   @@map("psgc_cities")
 }
 
 model PsgcBarangay {
-  code       String @id @db.VarChar(10)
-  cityCodeId String @map("city_code") @db.VarChar(10)
-  name       String
+  code     String @id @db.VarChar(10)
+  cityCode String @map("city_code") @db.VarChar(10)
+  name     String
 
-  cityCode  PsgcCity  @relation("PsgcBarangay_cityCode", fields: [cityCodeId], references: [code])
+  city      PsgcCity  @relation("PsgcBarangay_cityCode", fields: [cityCode], references: [code])
   addresses Address[] @relation("Address_barangay")
 
-  @@index([cityCodeId])
+  @@index([cityCode])
   @@map("psgc_barangays")
 }
 

@@ -1,42 +1,85 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+// Reference screen for the foundation pieces: TanStack Query hooks (hooks/access/use-actions),
+// the shared DataTable (components/data-table) and form fields (components/forms).
+
+import { useMemo, useState } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
+import type { ColumnDef } from '@tanstack/react-table';
 import { Trash2 } from 'lucide-react';
 import { actionSchema } from '@/schema/access';
-import { FormError, FormField, SubmitButton, inputCls } from '@/components/forms/fields';
+import type { ActionRow } from '@/types/access';
+import { useActions, useCreateAction, useDeleteAction } from '@/hooks/access/use-actions';
+import { useDataTableClient } from '@/hooks/use-data-table-client';
+import { DataTable } from '@/components/data-table/data-table';
+import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
+import { DataTableSearch } from '@/components/data-table/data-table-search';
+import { InputField } from '@/components/forms/input-field';
+import { LoadingButton } from '@/components/forms/loading-button';
+import { Button } from '@/components/ui/button';
+import { errorMessage } from '@/lib/api-client';
+import { applyApiError } from '@/lib/form-errors';
 
-type Row = { id: string; key: string; name: string; description: string | null; isSystem: boolean; _count: { permissions: number } };
 type Values = z.input<typeof actionSchema>;
 
 const OSWALD = { fontFamily: 'var(--font-oswald), Oswald, sans-serif' };
-const btn = 'h-9 px-3 rounded-lg border border-[#e8ddd4] bg-white text-sm font-medium text-[#2a2322] hover:bg-[#f5f1ec] disabled:opacity-50';
 const FIELDS = ['key', 'name', 'description'] as const;
 
-export function ActionsManager({ actions, perms }: { actions: Row[]; perms: { create: boolean; delete: boolean } }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState<string | null>(null);
+export function ActionsManager({ actions: initial, perms }: { actions: ActionRow[]; perms: { create: boolean; delete: boolean } }) {
+  const { data: actions = [] } = useActions(initial);
+  const del = useDeleteAction();
   const [error, setError] = useState('');
 
-  const remove = async (a: Row) => {
-    setBusy(a.id);
-    setError('');
-    try {
-      const res = await fetch(`/api/admin/actions/${a.id}`, { method: 'DELETE' });
-      if (res.ok) router.refresh();
-      else {
-        const data = (await res.json().catch(() => ({}))) as { message?: string };
-        setError(data.message ?? 'Could not delete the action.');
-      }
-    } catch {
-      setError('Could not reach the server. Check your connection and try again.');
-    } finally {
-      setBusy(null);
-    }
-  };
+  const columns = useMemo<ColumnDef<ActionRow>[]>(() => [
+    {
+      accessorKey: 'key',
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Key" />,
+      cell: ({ row }) => (
+        <span className="font-mono text-[#2a2322]">
+          {row.original.key}
+          {row.original.isSystem && <span className="ml-2 rounded-full bg-[#f5f1ec] px-2 py-0.5 font-sans text-xs text-[#5b4f4b]">system</span>}
+        </span>
+      ),
+    },
+    { accessorKey: 'name', header: ({ column }) => <DataTableColumnHeader column={column} title="Name" /> },
+    {
+      id: 'permissions',
+      accessorFn: (a) => a._count.permissions,
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Permissions" />,
+    },
+    {
+      id: 'delete',
+      enableSorting: false,
+      header: '',
+      cell: ({ row }) => {
+        const a = row.original;
+        if (!perms.delete || a.isSystem) return null;
+        const inUse = a._count.permissions > 0;
+        return (
+          <div className="text-right">
+            <Button
+              variant="outline"
+              size="icon"
+              className="text-[#a3111a]"
+              disabled={inUse || (del.isPending && del.variables === a.id)}
+              title={inUse ? 'Used by permissions' : undefined}
+              aria-label={`Delete ${a.name}`}
+              onClick={() => {
+                setError('');
+                del.mutate(a.id, { onError: (err) => setError(errorMessage(err)) });
+              }}
+            >
+              <Trash2 />
+            </Button>
+          </div>
+        );
+      },
+    },
+  ], [perms.delete, del]);
+
+  const { table, globalFilter, setGlobalFilter } = useDataTableClient({ data: actions, columns });
 
   return (
     <div className="min-w-0">
@@ -47,30 +90,7 @@ export function ActionsManager({ actions, perms }: { actions: Row[]; perms: { cr
       {error && <p role="alert" className="mb-3 text-sm text-[#a3111a]">{error}</p>}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_320px] items-start">
-        <div className="overflow-x-auto rounded-lg border border-[#e8ddd4] bg-white">
-          <table className="w-full min-w-[520px] text-sm">
-            <thead className="bg-[#f5f1ec] text-left text-xs uppercase tracking-wide text-[#5b4f4b]">
-              <tr>{['Key', 'Name', 'Permissions', ''].map((h, i) => <th key={i} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {actions.map((a) => (
-                <tr key={a.id} className="border-t border-[#efe7df]">
-                  <td className="px-3 py-2 font-mono text-[#2a2322]">{a.key}{a.isSystem && <span className="ml-2 rounded-full bg-[#f5f1ec] px-2 py-0.5 font-sans text-xs text-[#5b4f4b]">system</span>}</td>
-                  <td className="px-3 py-2">{a.name}</td>
-                  <td className="px-3 py-2">{a._count.permissions}</td>
-                  <td className="px-3 py-2 text-right">
-                    {perms.delete && !a.isSystem && (
-                      <button type="button" className={`${btn} text-[#a3111a]`} disabled={busy === a.id || a._count.permissions > 0} title={a._count.permissions > 0 ? 'Used by permissions' : undefined} onClick={() => remove(a)} aria-label={`Delete ${a.name}`}>
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {actions.length === 0 && <tr><td colSpan={4} className="px-3 py-8 text-center text-[#5b4f4b]">No actions yet.</td></tr>}
-            </tbody>
-          </table>
-        </div>
+        <DataTable table={table} emptyText="No actions yet." toolbar={<DataTableSearch value={globalFilter} onChange={setGlobalFilter} placeholder="Search actions" />} />
         {perms.create && <AddActionForm />}
       </div>
     </div>
@@ -78,43 +98,28 @@ export function ActionsManager({ actions, perms }: { actions: Row[]; perms: { cr
 }
 
 function AddActionForm() {
-  const router = useRouter();
+  const create = useCreateAction();
   const [formError, setFormError] = useState('');
-  const { register, handleSubmit, setError, reset, formState: { errors, isSubmitting } } = useForm<Values>({
-    resolver: zodResolver(actionSchema),
-    defaultValues: { key: '', name: '', description: '' },
+  const form = useForm<Values>({ resolver: zodResolver(actionSchema), defaultValues: { key: '', name: '', description: '' } });
+
+  const onSubmit = form.handleSubmit((values) => {
+    setFormError('');
+    create.mutate(values, {
+      onSuccess: () => form.reset(),
+      onError: (err) => setFormError(applyApiError(err, form.setError, FIELDS)),
+    });
   });
 
-  const onSubmit = async (values: Values) => {
-    setFormError('');
-    let res: Response;
-    let data: { fields?: Record<string, string[]>; message?: string } = {};
-    try {
-      res = await fetch('/api/admin/actions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(values) });
-      data = await res.json().catch(() => ({}));
-    } catch {
-      return setFormError('Could not reach the server. Check your connection and try again.');
-    }
-    if (res.status === 201) { reset(); router.refresh(); return; }
-    if (data.fields) {
-      let mapped = false;
-      for (const f of FIELDS) {
-        const msg = data.fields[f]?.[0];
-        if (msg) { setError(f, { message: msg }); mapped = true; }
-      }
-      if (mapped) return;
-    }
-    setFormError(res.status === 403 ? (data.message ?? 'You are not allowed to do that.') : 'Something went wrong. Please try again.');
-  };
-
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-3 rounded-lg border border-[#e8ddd4] bg-[#f5f1ec] p-4" noValidate>
-      <h2 className="text-xl font-bold uppercase text-[#2a2322]" style={OSWALD}>Add action</h2>
-      <FormField label="Key" hint="Lowercase letters, digits and underscores" error={errors.key?.message}><input {...register('key')} autoComplete="off" autoCapitalize="none" className={inputCls} /></FormField>
-      <FormField label="Name" error={errors.name?.message}><input {...register('name')} autoComplete="off" className={inputCls} /></FormField>
-      <FormField label="Description (optional)" error={errors.description?.message}><input {...register('description')} autoComplete="off" className={inputCls} /></FormField>
-      <FormError message={formError} />
-      <SubmitButton pending={isSubmitting}>Add action</SubmitButton>
-    </form>
+    <FormProvider {...form}>
+      <form onSubmit={onSubmit} className="space-y-3 rounded-lg border border-[#e8ddd4] bg-[#f5f1ec] p-4" noValidate>
+        <h2 className="text-xl font-bold uppercase text-[#2a2322]" style={OSWALD}>Add action</h2>
+        <InputField<Values> name="key" label="Key" description="Lowercase letters, digits and underscores" isRequired autoComplete="off" autoCapitalize="none" />
+        <InputField<Values> name="name" label="Name" isRequired autoComplete="off" />
+        <InputField<Values> name="description" label="Description (optional)" autoComplete="off" />
+        {formError && <p role="alert" className="text-sm text-[#a3111a]">{formError}</p>}
+        <LoadingButton type="submit" isLoading={create.isPending} loadingText="Adding…" className="w-full">Add action</LoadingButton>
+      </form>
+    </FormProvider>
   );
 }

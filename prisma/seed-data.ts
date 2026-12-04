@@ -85,3 +85,42 @@ export function expandGrants(
   }
   return out;
 }
+
+// ---------- Platform and shop starting data (TECH-STACK 8.5, 8.12, 8.16) ----------
+
+/** Feature switches: Counter orders and rider–customer messages start OFF. */
+export const FEATURE_FLAGS: { key: string; isEnabled: boolean; description: string }[] = [
+  { key: "delivery", isEnabled: true, description: "Home delivery orders" },
+  { key: "pickup", isEnabled: true, description: "Store pickup orders" },
+  { key: "inventory", isEnabled: true, description: "Inventory: batches, expiry, receiving, stock counts" },
+  { key: "reports", isEnabled: true, description: "Reports and exports" },
+  { key: "counter_orders", isEnabled: false, description: "Walk-in and phone orders (Counter)" },
+  { key: "rider_messages", isEnabled: false, description: "Messages between rider and customer" },
+];
+
+/** Plan limits set by the platform owner (values from the client demo's plan). */
+export const PLAN_LIMITS: { key: string; value: number }[] = [
+  { key: "branches", value: 1 },
+  { key: "staff", value: 10 },
+  { key: "riders", value: 30 },
+  { key: "products", value: 120 },
+];
+
+/** Starting theme (current brand red); the client will pick final colors later. */
+export const DEFAULT_THEME = { primaryColor: "#c8151d", accentColor: "#ae754d", defaultMode: "light" as const };
+
+/** Senior Citizen and PWD programs: 5% up to ₱2,500 per week (Monday start), not combinable, not VAT exempt. */
+export const SPECIAL_DISCOUNT_PROGRAMS: { code: string; name: string }[] = [
+  { code: "SENIOR", name: "Senior Citizen" },
+  { code: "PWD", name: "Person with Disability" },
+];
+export const SPECIAL_DISCOUNT_DEFAULTS = {
+  ratePercent: "5.00",
+  purchaseCapCents: 250_000,
+  period: "weekly" as const,
+  weekStartDay: 1,
+  carryOverUnused: false,
+  vatExempt: false,
+  combinableWithPromos: false,
+  isActive: true,
+};

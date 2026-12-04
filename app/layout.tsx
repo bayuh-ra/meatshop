@@ -3,6 +3,7 @@ import { Inter, Oswald, Lobster } from 'next/font/google';
 import { Toaster } from 'sonner';
 import './globals.css';
 import { StoreProvider } from '@/context/store';
+import { QueryProvider } from '@/components/providers/query-provider';
 
 // Jovanne's Meat Shop brand fonts:
 // Inter for body/UI/forms, Oswald (condensed block letters, like "JOVANNE'S" in the logo)
@@ -27,7 +28,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${inter.variable} ${oswald.variable} ${lobster.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-        <StoreProvider>{children}</StoreProvider>
+        <QueryProvider>
+          <StoreProvider>{children}</StoreProvider>
+        </QueryProvider>
         <Toaster richColors position="top-right" closeButton />
       </body>
     </html>
