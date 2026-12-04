@@ -68,7 +68,7 @@ export const navModules: NavModule[] = [
     key: 'admin', label: 'Administration',
     items: [
       { label: 'Cities & Branches', href: '/admin/branches', icon: I(Building2), perm: 'settings.view' },
-      { label: 'Users & Roles', href: '/admin/users', icon: I(ShieldCheck), perm: 'users.view' },
+      { label: 'Users & Roles', href: '/admin/users', icon: I(ShieldCheck), perm: 'users.view', also: ['/admin/roles', '/admin/actions', '/admin/permissions'] },
       { label: 'Settings', href: '/admin/settings', icon: I(Settings), perm: 'settings.view' },
       { label: 'App Content', href: '/admin/content', icon: I(ImageIcon), perm: 'promotions.view' },
       { label: 'Audit Log', href: '/admin/audit', icon: I(ScrollText), perm: 'settings.view' },

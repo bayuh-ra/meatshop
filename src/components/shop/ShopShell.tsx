@@ -12,6 +12,7 @@ import type { AppNotification, Fulfillment } from '@/src/lib/types';
 import { mutate, useStore } from '@/src/lib/store';
 import { distanceKm, findZone, getSetting, nearestBranch, OPEN_STATUSES, pesoShort } from '@/src/lib/logic';
 import { cn } from '@/src/lib/utils';
+import { authClient } from '@/src/lib/auth-client';
 import { BrandIcon, BrandLogo } from '@/src/components/brand/Brand';
 import {
   Container, DEMO_ADDRESSES, GUEST_ADDRESS, ShopContext, cartEstimate, orderedTopCategories, routeHref, type Route, type ShopCtx, type ToastAction,
@@ -57,7 +58,14 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
   const s = useStore();
   const router = useRouter();
   const pathname = usePathname() ?? '/';
-  const shopper = s.session.shopperSignedIn ? s.customers.find((c) => c.id === s.session.shopperId) : undefined;
+  // Signed in = a real Better Auth customer session. Demo data (addresses, orders, cart) still comes
+  // from the demo customer record until those features move to the server.
+  const { data: authSession } = authClient.useSession();
+  const authUser = authSession?.user as { name?: string; email?: string; userType?: string } | undefined;
+  const demoShopper = s.customers.find((c) => c.id === s.session.shopperId) ?? s.customers[0];
+  const shopper = authUser?.userType === 'customer' && demoShopper
+    ? { ...demoShopper, name: authUser.name || authUser.email || demoShopper.name, firstName: (authUser.name || '').split(' ')[0] || undefined, email: authUser.email ?? demoShopper.email, profileComplete: true }
+    : undefined;
 
   // ---- address / branch / mode ----
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
@@ -110,16 +118,11 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
   useEffect(() => { signingOut.current = false; }, [pathname]);
   const signOut = () => {
     signingOut.current = true;
-    mutate((d) => { d.session.shopperSignedIn = false; d.cart = []; });
+    void authClient.signOut().then(() => router.refresh());
+    mutate((d) => { d.cart = []; });
     router.replace('/');
     flash('You are signed out', 'info');
   };
-  useEffect(() => {
-    // (the sign-in / sign-up pages send these customers to Complete Profile themselves, keeping ?next=)
-    if (shopper && !shopper.profileComplete && !pathname.startsWith('/signup') && !pathname.startsWith('/signin')) {
-      router.replace(`/signup/profile?next=${encodeURIComponent(pathname)}`);
-    }
-  }, [shopper, pathname, router]);
 
   // ---- notifications for the signed-in customer (banner) ----
   const seen = useRef<{ owner: string; ids: Set<string> } | null>(null);

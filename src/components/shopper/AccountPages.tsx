@@ -16,6 +16,7 @@ import { cn } from '@/src/lib/utils';
 import { Container, DIGOS_CENTER, ProductImage, Sheet, useMe, useShop } from './shared';
 import { PinPicker, type Pin } from './PinPicker';
 import { normalizePhMobile } from './AuthScreens';
+import { googleSignInEnabled } from '@/src/lib/flags';
 import { customerInitials, customerSinceLabel, DEFAULT_NOTIFY_PREFS, fmtPhonePH, paymentMethodsOf, updateCustomer } from './accountHelpers';
 
 // ---------- shared styles ----------
@@ -575,7 +576,7 @@ export function SecurityScreen() {
           </div>
           <button type="button" onClick={() => setPw(true)} className={cn(outlineBtn, 'h-10 px-4 text-sm')}>Change password</button>
         </div>
-        {me.googleEmail && (
+        {googleSignInEnabled && me.googleEmail && (
           <div className={row}>
             <User className="w-5 h-5 text-[#2a2322] shrink-0" strokeWidth={1.75} aria-hidden />
             <div className="flex-1 min-w-[160px]">

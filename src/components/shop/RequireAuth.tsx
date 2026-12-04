@@ -2,23 +2,25 @@
 
 import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { authClient } from '@/src/lib/auth-client';
 import { useShop } from '@/src/components/shopper/shared';
 
 /**
- * Protected pages (checkout, my orders, account). Signed-out visitors go to /signin?next=…,
- * signed-in customers with an unfinished profile go to the Complete Profile step.
+ * Protected pages (checkout, my orders, account). Signed-out visitors go to /signin?next=…
+ * (signed in = a real Better Auth customer session, resolved by the shop shell).
  */
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const { shopper, signingOut } = useShop();
+  const { isPending } = authClient.useSession();
   const router = useRouter();
   const pathname = usePathname() ?? '/';
-  const ok = !!shopper && !!shopper.profileComplete;
+  const ok = !!shopper;
 
   useEffect(() => {
-    if (ok || signingOut.current) return;
+    if (ok || isPending || signingOut.current) return;
     const next = encodeURIComponent(pathname + window.location.search);
-    router.replace(shopper ? `/signup/profile?next=${next}` : `/signin?next=${next}`);
-  }, [ok, shopper, pathname, router, signingOut]);
+    router.replace(`/signin?next=${next}`);
+  }, [ok, isPending, pathname, router, signingOut]);
 
   if (!ok) {
     return (

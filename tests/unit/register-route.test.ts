@@ -1,0 +1,93 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const createUserWithPassword = vi.fn();
+const signInEmail = vi.fn();
+vi.mock("../../src/server/auth/create-user", () => ({ createUserWithPassword: (i: unknown) => createUserWithPassword(i) }));
+vi.mock("../../src/server/auth/auth", () => ({ auth: { api: { signInEmail: (i: unknown) => signInEmail(i) } } }));
+const rateLimit = vi.fn();
+vi.mock("../../src/server/rate-limit", () => ({ rateLimit: (...a: unknown[]) => rateLimit(...a) }));
+
+import { POST } from "../../app/api/register/route";
+import { HttpError } from "../../src/server/http";
+
+const validReg = {
+  email: "ana@shop.com",
+  password: "Correct-horse-9",
+  confirmPassword: "Correct-horse-9",
+  firstName: "Ana",
+  lastName: "Cruz",
+  mobile: "09171234567",
+};
+const req = (body: unknown) =>
+  new Request("http://localhost/api/register", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+describe("POST /api/register", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    rateLimit.mockResolvedValue(undefined);
+    createUserWithPassword.mockResolvedValue({ userId: "u1" });
+    signInEmail.mockResolvedValue(
+      new Response(JSON.stringify({}), { status: 200, headers: { "set-cookie": "session_token=abc; Path=/; HttpOnly" } }),
+    );
+  });
+
+  it("creates a customer with user_type customer", async () => {
+    const res = await POST(req(validReg), {});
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(createUserWithPassword).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userType: "customer",
+        email: "ana@shop.com",
+        name: "Ana Cruz",
+        customer: { firstName: "Ana", lastName: "Cruz", mobile: "+639171234567" },
+      }),
+    );
+  });
+
+  it("signs the new customer in and passes the session cookie through", async () => {
+    const res = await POST(req(validReg), {});
+    expect(signInEmail).toHaveBeenCalledWith(expect.objectContaining({ body: { email: "ana@shop.com", password: "Correct-horse-9" }, asResponse: true }));
+    expect(res.headers.get("set-cookie")).toContain("session_token=abc");
+  });
+
+  it("ignores a userType sent by the client", async () => {
+    await POST(req({ ...validReg, userType: "platform_admin" }), {});
+    expect(createUserWithPassword).toHaveBeenCalledWith(expect.objectContaining({ userType: "customer" }));
+  });
+
+  it("rate limits by the proxy-appended (right-most) client IP, 5 per hour", async () => {
+    const r = new Request("http://localhost/api/register", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forwarded-for": "1.2.3.4, 5.6.7.8" },
+      body: JSON.stringify(validReg),
+    });
+    await POST(r, {});
+    expect(rateLimit).toHaveBeenCalledWith("register:5.6.7.8", 3600, 5);
+  });
+
+  it("returns 429 and creates nothing when rate limited", async () => {
+    rateLimit.mockRejectedValue(new HttpError(429, "RATE_LIMITED", "Too many attempts. Please try again later."));
+    const res = await POST(req(validReg), {});
+    expect(res.status).toBe(429);
+    expect(createUserWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("returns 409 on a taken email", async () => {
+    createUserWithPassword.mockRejectedValue(new HttpError(409, "EMAIL_TAKEN"));
+    const res = await POST(req(validReg), {});
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("EMAIL_TAKEN");
+  });
+
+  it("returns 400 with field errors for a bad mobile", async () => {
+    const res = await POST(req({ ...validReg, mobile: "123" }), {});
+    expect(res.status).toBe(400);
+    expect((await res.json()).fields.mobile).toBeDefined();
+    expect(createUserWithPassword).not.toHaveBeenCalled();
+  });
+});

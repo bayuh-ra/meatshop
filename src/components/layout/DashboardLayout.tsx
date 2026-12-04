@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bell, RotateCcw, Store, ChevronDown, ChevronRight, LogOut, Search, X, ClipboardList, User, Beef } from 'lucide-react';
 import { toast } from 'sonner';
+import { authClient } from '@/src/lib/auth-client';
 import { MobileNav, Sidebar } from './Sidebar';
 import { ClientGate } from '@/src/components/platform/Gates';
 import { mutate, resetDemo, useStore } from '@/src/lib/store';
@@ -23,10 +24,12 @@ interface Props {
   children: React.ReactNode;
   /** Hide the branch switcher (pages that are not branch-scoped). */
   hideBranch?: boolean;
+  /** Full-bleed content: no page padding (used by the Counter screen). */
+  bare?: boolean;
 }
 
 /** Staff shell: icon-rail sidebar + top bar (breadcrumb, search, branch, notifications, user). */
-export function DashboardLayout({ title, eyebrow, crumbs, children, hideBranch }: Props) {
+export function DashboardLayout({ title, eyebrow, crumbs, children, hideBranch, bare }: Props) {
   const trail = crumbs ?? [...(eyebrow ? [{ label: eyebrow }] : []), { label: title }];
   return (
     <div className="min-h-screen bg-[#f7f3ef]">
@@ -35,7 +38,7 @@ export function DashboardLayout({ title, eyebrow, crumbs, children, hideBranch }
       <NewOrderWatcher />
       {/* md+: offset by the 68px icon rail. Phones: no rail (drawer instead), full width. */}
       <main className="pt-14 md:pt-16 md:ml-[68px] min-h-screen min-w-0 overflow-x-clip">
-        <div className="p-4 sm:p-6 md:p-8"><ClientGate>{children}</ClientGate></div>
+        <div className={bare ? undefined : 'p-4 sm:p-6 md:p-8'}><ClientGate>{children}</ClientGate></div>
       </main>
     </div>
   );
@@ -65,6 +68,7 @@ function NewOrderWatcher() {
 }
 
 function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean }) {
+  const router = useRouter();
   const s = useStore();
   const user = currentUser(s);
   const role = currentRole(s);
@@ -207,8 +211,8 @@ function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean 
               <DropdownMenuItem onClick={() => { resetDemo(); toast.success('Demo data reset'); }}>
                 <RotateCcw className="w-4 h-4" /> Reset demo data
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/staff"><LogOut className="w-4 h-4" /> Sign out</Link>
+              <DropdownMenuItem onClick={() => { void authClient.signOut().then(() => { router.replace('/login'); router.refresh(); }); }}>
+                <LogOut className="w-4 h-4" /> Sign out
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
