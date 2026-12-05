@@ -10,7 +10,8 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore } 
 import type { AppState, AuditLog, AppNotification } from '../types';
 import { createSeed, STATE_VERSION } from '../lib/seed';
 
-const KEY = 'freshmart-demo-state';
+// Own key, so the prototype demo (same localhost port, newer STATE_VERSION) can't trigger a reload loop here.
+const KEY = 'freshmart-production-state';
 let state: AppState | null = null;
 const listeners = new Set<() => void>();
 let channel: BroadcastChannel | null = null;
