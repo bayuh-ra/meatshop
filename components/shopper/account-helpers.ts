@@ -51,7 +51,7 @@ export function useStockAlert(productId: string, productName: string) {
   const following = !!shopper?.stockAlerts?.includes(productId);
   const follow = () => {
     if (!shopper) {
-      flash('Sign in to get a text when it is back', 'info', { label: 'Sign in', href: '/signin' });
+      flash('Log in to get a text when it is back', 'info', { label: 'Login', href: '/login' });
       return;
     }
     if (following) return;

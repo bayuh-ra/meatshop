@@ -31,7 +31,7 @@ const NAV: { key: NavKey; label: string; href: string; icon: typeof User }[] = [
   { key: 'addresses', label: 'Saved addresses', href: '/account/addresses', icon: MapPin },
   { key: 'payments', label: 'Payment methods', href: '/account/payments', icon: CreditCard },
   { key: 'notifications', label: 'Notifications', href: '/account/notifications', icon: Bell },
-  { key: 'security', label: 'Sign-in & security', href: '/account/security', icon: ShieldCheck },
+  { key: 'security', label: 'Login & security', href: '/account/security', icon: ShieldCheck },
   { key: 'orders', label: 'My orders', href: '/my-orders', icon: ReceiptText },
 ];
 
@@ -559,12 +559,12 @@ export function SecurityScreen() {
   const row = 'px-4 md:px-6 py-4 border-b border-[#eadfd6] last:border-b-0 flex flex-wrap items-center gap-x-4 gap-y-3';
   return (
     <AccountLayout active="security">
-      <AccountCard title="Sign-in & security" sub="How you sign in to your account." bodyClass="p-0 md:p-0">
+      <AccountCard title="Login & security" sub="How you log in to your account." bodyClass="p-0 md:p-0">
         <div className={row}>
           <Smartphone className="w-5 h-5 text-[#2a2322] shrink-0" strokeWidth={1.75} aria-hidden />
           <div className="flex-1 min-w-[160px]">
             <p className="text-[15px] font-semibold text-[#2a2322]">Mobile number</p>
-            <p className="text-[13px] text-gray-600">{fmtPhonePH(me.mobile)} · used to sign in and for order texts</p>
+            <p className="text-[13px] text-gray-600">{fmtPhonePH(me.mobile)} · used to log in and for order texts</p>
           </div>
           <span className="flex items-center gap-1 text-sm font-semibold text-[#1f6b3f]"><BadgeCheck className="w-4 h-4 fill-[#1f6b3f] text-white" aria-hidden /> Verified</span>
         </div>

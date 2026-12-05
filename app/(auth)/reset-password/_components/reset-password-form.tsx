@@ -8,13 +8,15 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { authClient } from '@/lib/auth-client';
 import { resetPasswordSchema } from '@/schema/auth';
+import { LOGIN } from '@/constants/routes';
 import { FormError, FormField, PasswordField, SubmitButton } from '../../../../components/forms/fields';
 
 type ResetInput = z.input<typeof resetPasswordSchema>;
 
 const EXPIRED = 'This link has expired or was already used. Request a new one.';
 
-export function ResetPasswordForm() {
+/** Shared by the customer, staff and rider reset-password pages. */
+export function ResetPasswordForm({ loginPath = LOGIN.customer, forgotPath = '/forgot-password' }: { loginPath?: string; forgotPath?: string }) {
   const params = useSearchParams();
   const token = params.get('token') ?? '';
   const linkInvalid = !token || params.get('error') !== null;
@@ -38,8 +40,8 @@ export function ResetPasswordForm() {
   if (done) {
     return (
       <div className="space-y-4">
-        <p className="text-sm text-gray-800" role="status">Your password has been changed. You can now sign in.</p>
-        <Link href="/signin" className="text-sm font-semibold text-[#c8151d] hover:underline">Go to sign in</Link>
+        <p className="text-sm text-gray-800" role="status">Your password has been changed. You can now log in.</p>
+        <Link href={loginPath} className="text-sm font-semibold text-[#c8151d] hover:underline">Go to login</Link>
       </div>
     );
   }
@@ -48,7 +50,7 @@ export function ResetPasswordForm() {
     return (
       <div className="space-y-4">
         <FormError message={EXPIRED} />
-        <Link href="/forgot-password" className="text-sm font-semibold text-[#c8151d] hover:underline">Request a new link</Link>
+        <Link href={forgotPath} className="text-sm font-semibold text-[#c8151d] hover:underline">Request a new link</Link>
       </div>
     );
   }
@@ -65,7 +67,7 @@ export function ResetPasswordForm() {
       <FormError message={formError} />
       <SubmitButton pending={isSubmitting}>Change password</SubmitButton>
       {formError === EXPIRED && (
-        <Link href="/forgot-password" className="block text-center text-sm font-semibold text-[#c8151d] hover:underline">Request a new link</Link>
+        <Link href={forgotPath} className="block text-center text-sm font-semibold text-[#c8151d] hover:underline">Request a new link</Link>
       )}
     </form>
   );

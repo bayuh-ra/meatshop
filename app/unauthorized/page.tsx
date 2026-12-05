@@ -17,7 +17,7 @@ export default async function UnauthorizedPage() {
         <p className="text-sm text-[#5b5150] mt-2">
           {isStaff ? 'Your role does not have permission to open that page. Ask your admin if you need it.' : 'Your account does not have access to this area.'}
         </p>
-        <Link href={isStaff ? '/dashboard' : '/'} className="inline-block mt-5 text-sm font-medium text-[#c8151d] hover:underline">
+        <Link href={isStaff ? '/internal/dashboard' : '/'} className="inline-block mt-5 text-sm font-medium text-[#c8151d] hover:underline">
           {isStaff ? 'Back to the dashboard' : 'Back to the shop'}
         </Link>
       </div>

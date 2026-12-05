@@ -30,7 +30,7 @@ export function RiderSignIn() {
         <div className="mx-auto flex max-w-md flex-col items-center text-center">
           <BrandIcon className="h-16 w-16 rounded-2xl" />
           <BrandWordmark size="lg" className="mt-3 items-center" />
-          <p className="mt-3 text-sm uppercase tracking-[0.2em] text-[#ae754d]" style={HEADING}>Rider sign-in</p>
+          <p className="mt-3 text-sm uppercase tracking-[0.2em] text-[#ae754d]" style={HEADING}>Rider login</p>
         </div>
       </div>
 
@@ -63,7 +63,7 @@ export function RiderSignIn() {
         </div>
         <p className="mt-4 flex items-start gap-2 rounded-xl bg-white/70 px-3 py-2.5 text-xs text-stone-600">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#ae754d]" />
-          <span>Demo sign-in. On the live site, riders sign in with their phone number or username and a password given by the branch.</span>
+          <span>Demo login. On the live site, riders log in with their phone number or username and a password given by the branch.</span>
         </p>
       </div>
     </div>

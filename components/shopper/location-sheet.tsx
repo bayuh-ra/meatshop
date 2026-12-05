@@ -22,7 +22,7 @@ export function LocationSheet({ open, onClose, ctx }: { open: boolean; onClose: 
       <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Deliver to</p>
       {!shopper && (
         <p className="text-xs text-gray-600 mb-2">
-          You are browsing as a guest. <Link href="/signin" onClick={onClose} className="font-semibold text-[#c8151d] hover:underline">Sign in</Link> to use your saved address.
+          You are browsing as a guest. <Link href="/login" onClick={onClose} className="font-semibold text-[#c8151d] hover:underline">Login</Link> to use your saved address.
         </p>
       )}
       <div className="space-y-2 mb-5">

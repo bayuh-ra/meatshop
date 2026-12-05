@@ -7,12 +7,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { authClient } from '@/lib/auth-client';
 import { forgotPasswordSchema } from '@/schema/auth';
+import { LOGIN } from '@/constants/routes';
 import { FormError, FormField, SubmitButton, inputCls } from '../../../../components/forms/fields';
 
 type ForgotInput = z.input<typeof forgotPasswordSchema>;
 type ForgotOutput = z.output<typeof forgotPasswordSchema>;
 
-export function ForgotPasswordForm() {
+/** Shared by the customer, staff (/internal) and rider (/rider) forgot-password pages. */
+export function ForgotPasswordForm({ resetPath = '/reset-password', loginPath = LOGIN.customer }: { resetPath?: string; loginPath?: string }) {
   const [sent, setSent] = useState(false);
   const [formError, setFormError] = useState('');
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ForgotInput, unknown, ForgotOutput>({
@@ -22,7 +24,7 @@ export function ForgotPasswordForm() {
 
   const onSubmit = async (values: ForgotOutput) => {
     setFormError('');
-    const res = await authClient.requestPasswordReset({ email: values.email, redirectTo: '/reset-password' });
+    const res = await authClient.requestPasswordReset({ email: values.email, redirectTo: resetPath });
     if (res.error?.status === 429) {
       setFormError('Too many attempts. Please wait a while and try again.');
       return;
@@ -35,7 +37,7 @@ export function ForgotPasswordForm() {
     return (
       <div className="space-y-4">
         <p className="text-sm text-gray-800" role="status">If that email has an account, we sent a reset link.</p>
-        <Link href="/signin" className="text-sm font-semibold text-[#c8151d] hover:underline">Back to sign in</Link>
+        <Link href={loginPath} className="text-sm font-semibold text-[#c8151d] hover:underline">Back to login</Link>
       </div>
     );
   }

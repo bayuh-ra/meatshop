@@ -123,14 +123,14 @@ export function RiderProfile() {
           <button type="button" onClick={() => setOutOpen(true)} className={cn(card, 'flex min-h-14 w-full items-center justify-center gap-2 text-[17px] font-semibold text-[#c8151d] hover:bg-[#fbf3ef]')}>
             <LogOut className="h-5 w-5" /> Sign out
           </button>
-          <Link href="/rider/signin" className="flex min-h-11 items-center justify-center gap-2 text-sm text-stone-600 hover:text-[#c8151d]">
+          <Link href="/rider/switch" className="flex min-h-11 items-center justify-center gap-2 text-sm text-stone-600 hover:text-[#c8151d]">
             <Users className="h-4 w-4" /> Demo: switch to another rider
           </Link>
         </div>
       </div>
 
       <Confirm open={outOpen} onOpenChange={setOutOpen} title="Sign out?" tone="dark"
-        body="You will stay online until you end your shift. Sign in again to keep getting job offers." confirm="Sign out" onConfirm={signOut} />
+        body="You will stay online until you end your shift. Log in again to keep getting job offers." confirm="Sign out" onConfirm={signOut} />
     </div>
   );
 }

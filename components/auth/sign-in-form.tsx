@@ -7,11 +7,16 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { authClient } from '@/lib/auth-client';
 import { VERIFIED_CALLBACK } from '@/constants/auth';
+import { landingFor } from '@/constants/routes';
 import { loginSchema, type LoginInput } from '@/schema/auth';
 import { FormError, FormField, PasswordField, SubmitButton, inputCls } from '../forms/fields';
 
-/** Shared by the customer /signin page and the staff /login page. */
-export function SignInForm({ variant = 'customer', next = '/' }: { variant?: 'customer' | 'staff'; next?: string }) {
+type Variant = 'customer' | 'staff' | 'rider';
+const FORGOT: Record<Variant, string> = { customer: '/forgot-password', staff: '/internal/forgot-password', rider: '/rider/forgot-password' };
+const LABEL: Record<Variant, string> = { customer: 'Login', staff: 'Staff login', rider: 'Rider login' };
+
+/** Shared by the customer /login, staff /internal/login and rider /rider/login pages. */
+export function SignInForm({ variant = 'customer', next = '/' }: { variant?: Variant; next?: string }) {
   const router = useRouter();
   const [formError, setFormError] = useState('');
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginInput>({
@@ -38,12 +43,12 @@ export function SignInForm({ variant = 'customer', next = '/' }: { variant?: 'cu
     }
     const session = await authClient.getSession();
     const userType = (session.data?.user as { userType?: string } | undefined)?.userType;
-    if (variant === 'staff' && userType === 'customer') {
+    if (variant !== 'customer' && userType === 'customer') {
       await authClient.signOut();
-      setFormError('This sign-in is for staff.');
+      setFormError(variant === 'rider' ? 'This login is for riders.' : 'This login is for staff.');
       return;
     }
-    router.replace(userType === 'customer' ? next : '/dashboard');
+    router.replace(userType === 'customer' ? next : landingFor(variant === 'rider' ? 'rider' : 'staff', next));
     router.refresh();
   };
 
@@ -56,10 +61,10 @@ export function SignInForm({ variant = 'customer', next = '/' }: { variant?: 'cu
         <PasswordField {...register('password')} autoComplete="current-password" />
       </FormField>
       <div className="text-right">
-        <Link href="/forgot-password" className="text-sm font-semibold text-[#c8151d] hover:underline">Forgot password?</Link>
+        <Link href={FORGOT[variant]} className="text-sm font-semibold text-[#c8151d] hover:underline">Forgot password?</Link>
       </div>
       <FormError message={formError} />
-      <SubmitButton pending={isSubmitting}>{variant === 'staff' ? 'Staff sign in' : 'Sign in'}</SubmitButton>
+      <SubmitButton pending={isSubmitting}>{LABEL[variant]}</SubmitButton>
     </form>
   );
 }

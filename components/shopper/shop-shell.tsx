@@ -44,14 +44,14 @@ function loadPrefs(): Prefs {
 const toUrl = (r: Route | string) => (typeof r === 'string' ? r : routeHref(r));
 
 /** Pages where the phone bottom tab bar is hidden (they have their own sticky action bar or are forms). */
-const NO_TABS = /^\/(products\/|checkout|signin|signup|account\/profile|account\/chat)/;
+const NO_TABS = /^\/(products\/|checkout|login|sign-up|account\/profile|account\/chat)/;
 
 const TABS = [
   { href: '/', label: 'Home', icon: House, match: (p: string) => p === '/' },
   { href: '/category', label: 'Categories', icon: LayoutGrid, match: (p: string) => p.startsWith('/category') || p.startsWith('/search') || p.startsWith('/products') },
   { href: '/cart', label: 'Cart', icon: ShoppingCart, match: (p: string) => p.startsWith('/cart') || p.startsWith('/checkout') },
   { href: '/my-orders', label: 'Orders', icon: ReceiptText, match: (p: string) => p.startsWith('/my-orders') },
-  { href: '/account', label: 'Account', icon: User, match: (p: string) => p.startsWith('/account') || p.startsWith('/help') || p.startsWith('/signin') || p.startsWith('/signup') },
+  { href: '/account', label: 'Account', icon: User, match: (p: string) => p.startsWith('/account') || p.startsWith('/help') || p.startsWith('/login') || p.startsWith('/sign-up') },
 ];
 
 export function ShopShell({ children }: { children: React.ReactNode }) {
@@ -310,8 +310,8 @@ function SiteHeader({ ctx, pathname, cartCount }: { ctx: ShopCtx; pathname: stri
                 <span className="leading-tight">
                   <span className="hidden lg:block text-[11px] text-white/60">Welcome</span>
                   <span className="block text-sm font-semibold whitespace-nowrap">
-                    <Link href="/signin" className="hover:underline">Sign in</Link>
-                    <span className="hidden lg:inline"> / <Link href="/signup" className="hover:underline">Register</Link></span>
+                    <Link href="/login" className="hover:underline">Login</Link>
+                    <span className="hidden lg:inline"> / <Link href="/sign-up" className="hover:underline">Sign up</Link></span>
                   </span>
                 </span>
               </div>

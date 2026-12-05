@@ -17,7 +17,7 @@ export default function StaffInvite({ name, url }: { name: string; url: string }
             </Button>
           </Section>
           <Text style={{ color: "#2a2322", fontSize: 13 }}>Or open this link: <Link href={url}>{url}</Link></Text>
-          <Text style={{ color: "#2a2322", fontSize: 14 }}>The link works for 24 hours. To sign in later, ask your admin for your temporary password.</Text>
+          <Text style={{ color: "#2a2322", fontSize: 14 }}>The link works for 24 hours. To log in later, ask your admin for your temporary password.</Text>
         </Container>
       </Body>
     </Html>

@@ -10,5 +10,5 @@ const matches = (path: string) => new RegExp(`^${config.matcher[0]}$`).test(path
 
 describe("proxy matcher", () => {
   it.each(["/logo.png", "/images/a.jpg", "/x.svg"])("skips real image files: %s", (p) => expect(matches(p)).toBe(false));
-  it.each(["/dashboard", "/api/admin/users", "/orders/xpng", "/orders/apng", "/admin/jpg"])("runs the proxy for %s", (p) => expect(matches(p)).toBe(true));
+  it.each(["/internal/dashboard", "/api/admin/users", "/internal/orders/xpng", "/internal/orders/apng", "/internal/admin/jpg"])("runs the proxy for %s", (p) => expect(matches(p)).toBe(true));
 });

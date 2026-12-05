@@ -118,7 +118,7 @@ export function CartScreen() {
     );
   }
 
-  const checkoutLabel = belowMin ? `Minimum order ${pesoShort(minOrder)}` : shopper ? 'Proceed to checkout' : 'Sign in to check out';
+  const checkoutLabel = belowMin ? `Minimum order ${pesoShort(minOrder)}` : shopper ? 'Proceed to checkout' : 'Log in to check out';
   const checkoutBtn = (
     <button
       onClick={() => go({ name: 'checkout' })} disabled={belowMin || okLines.length === 0}
@@ -283,7 +283,7 @@ export function CartScreen() {
               )}
 
               <div className="hidden md:block mt-4">{checkoutBtn}</div>
-              {!shopper && <p className="text-xs text-gray-500 mt-2 text-center">You&apos;ll sign in or create an account next.</p>}
+              {!shopper && <p className="text-xs text-gray-500 mt-2 text-center">You&apos;ll log in or create an account next.</p>}
               <p className="mt-3 text-xs text-gray-500 text-center">GCash · Maya · Visa · Mastercard · {delivery ? 'Cash on delivery' : 'Pay at pickup'}</p>
             </div>
           </section>

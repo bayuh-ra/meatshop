@@ -1,16 +1,43 @@
 import { describe, expect, it } from "vitest";
 import { classifyPath } from "../../lib/route-access";
+import { HOME, LOGIN, landingFor, loginFor } from "../../constants/routes";
 
 describe("classifyPath", () => {
   it.each([
-    ["/", "public"], ["/products/pork-belly", "public"], ["/signin", "public"], ["/login", "public"],
+    ["/", "public"], ["/products/pork-belly", "public"], ["/login", "public"], ["/sign-up", "public"],
+    ["/internal/login", "public"], ["/internal/forgot-password", "public"], ["/internal/reset-password", "public"],
+    ["/rider/login", "public"], ["/rider/forgot-password", "public"], ["/rider/reset-password", "public"],
     ["/account", "customer"], ["/my-orders", "customer"], ["/checkout", "customer"], ["/credits", "customer"],
-    ["/dashboard", "staff"], ["/orders", "staff"], ["/orders/abc", "staff"], ["/inventory", "staff"], ["/catalog", "staff"],
-    ["/customers", "staff"], ["/delivery", "staff"], ["/reports", "staff"], ["/admin/users", "staff"], ["/platform", "staff"],
-    ["/rider", "staff"], ["/staff", "staff"], ["/support", "staff"], ["/promotions", "staff"], ["/purchasing", "staff"],
+    ["/internal", "staff"], ["/internal/dashboard", "staff"], ["/internal/orders/abc", "staff"],
+    ["/internal/admin/users", "staff"], ["/internal/platform", "staff"],
+    ["/rider", "rider"], ["/rider/jobs/x", "rider"], ["/rider/profile", "rider"],
     ["/api/admin/users", "api-admin"],
   ])("%s is %s", (p, k) => expect(classifyPath(p)).toBe(k));
 
-  it.each([["/ordersx"], ["/accounting"], ["/api/administrator"], ["/dashboards"]])("%s is public (segment match)", (p) =>
-    expect(classifyPath(p)).toBe("public"));
+  it.each([["/internalx"], ["/riders"], ["/accounting"], ["/api/administrator"], ["/dashboard"], ["/admin/users"]])(
+    "%s is public (segment match / old path)",
+    (p) => expect(classifyPath(p)).toBe("public"),
+  );
+});
+
+describe("loginFor", () => {
+  it("sends rider paths to the rider login", () => expect(loginFor("/rider/jobs/x")).toBe("/rider/login"));
+  it("sends internal paths to the staff login", () => expect(loginFor("/internal/orders")).toBe("/internal/login"));
+  it("sends everything else to the customer login", () => expect(loginFor("/account")).toBe("/login"));
+  it("matches whole segments only", () => expect(loginFor("/riders")).toBe(LOGIN.customer));
+  it("staff home is the internal dashboard", () => expect(HOME.staff).toBe("/internal/dashboard"));
+});
+
+describe("landingFor", () => {
+  it("honours a ?next= inside the staff area", () => expect(landingFor("staff", "/internal/orders/1")).toBe("/internal/orders/1"));
+  it("falls back to the staff home for outside or missing next", () => {
+    expect(landingFor("staff", "/account")).toBe(HOME.staff);
+    expect(landingFor("staff", undefined)).toBe(HOME.staff);
+    expect(landingFor("staff", "//evil.com/internal")).toBe(HOME.staff);
+    expect(landingFor("staff", "/internalx")).toBe(HOME.staff);
+  });
+  it("keeps riders in the rider area", () => {
+    expect(landingFor("rider", "/rider/jobs/1")).toBe("/rider/jobs/1");
+    expect(landingFor("rider", "/internal/dashboard")).toBe("/rider");
+  });
 });

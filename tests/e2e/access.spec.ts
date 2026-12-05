@@ -42,7 +42,7 @@ test("customer can register, sign out, sign in", async ({ browser }) => {
   const page = await context.newPage();
   const email = uniqueEmail("signup");
 
-  await page.goto("/signup");
+  await page.goto("/sign-up");
   await page.locator('input[name="firstName"]').fill("E2E");
   await page.locator('input[name="lastName"]').fill("Signup");
   await page.locator('input[name="email"]').fill(email);
@@ -59,47 +59,47 @@ test("customer can register, sign out, sign in", async ({ browser }) => {
   expect(out.ok()).toBe(true);
   expect(await session()).toBeNull();
 
-  await page.goto("/signin");
+  await page.goto("/login");
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Login", exact: true }).click();
   await page.waitForURL((u) => u.pathname === "/");
   expect((await session())?.user?.email).toBe(email);
   await context.close();
 });
 
-test("customer is kept out of /dashboard and /admin/users", async ({ browser }) => {
+test("customer is kept out of /internal/dashboard and /internal/admin/users", async ({ browser }) => {
   const context = await newUiContext(browser);
   await registerCustomerApi(context.request);
   const page = await context.newPage();
 
-  for (const path of ["/dashboard", "/admin/users"]) {
+  for (const path of ["/internal/dashboard", "/internal/admin/users"]) {
     await page.goto(path);
     await expect(page.getByText("Staff only")).toBeVisible();
     await expect(page.getByRole("button", { name: "Add user" })).toHaveCount(0);
   }
   await context.close();
 
-  // Signed out: sent to the staff sign-in page.
+  // Signed out: sent to the staff login page.
   const anon = await newUiContext(browser);
   const anonPage = await anon.newPage();
-  await anonPage.goto("/admin/users");
-  await expect(anonPage).toHaveURL(/\/login\?next=/);
+  await anonPage.goto("/internal/admin/users");
+  await expect(anonPage).toHaveURL(/\/internal\/login\?next=/);
   await anon.close();
 });
 
-test("customer cannot use the staff sign-in", async ({ browser }) => {
+test("customer cannot use the staff login", async ({ browser }) => {
   const api = await newApi();
   const { email, password } = await registerCustomerApi(api);
   await api.dispose();
 
   const context = await newUiContext(browser);
   const page = await context.newPage();
-  await page.goto("/login");
+  await page.goto("/internal/login");
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
-  await page.getByRole("button", { name: "Staff sign in" }).click();
-  await expect(page.getByText("This sign-in is for staff.")).toBeVisible();
+  await page.getByRole("button", { name: "Staff login" }).click();
+  await expect(page.getByText("This login is for staff.")).toBeVisible();
   await context.close();
 });
 
@@ -133,7 +133,7 @@ test("Order Desk user gets 403 from POST /api/admin/roles", async ({ browser }) 
 
   const context = await newUiContext(browser);
   const page = await signInStaffUi(context, desk.email, desk.password);
-  await page.goto("/admin/users");
+  await page.goto("/internal/admin/users");
   await expect(page.getByText("You do not have permission to view users.")).toBeVisible();
   await context.close();
 });
@@ -219,29 +219,29 @@ test("admin creates an action, a permission, a role and a user in the screens", 
   const userEmail = uniqueEmail("screen");
 
   // 1. Action
-  await page.goto("/admin/actions");
+  await page.goto("/internal/admin/actions");
   await page.locator('input[name="key"]').fill(key);
   await page.locator('input[name="name"]').fill(actionName);
   await page.getByRole("button", { name: "Add action" }).click();
   await expect(page.getByText(key, { exact: true })).toBeVisible();
 
   // 2. Permission: Orders + the new action
-  await page.goto("/admin/permissions");
+  await page.goto("/internal/admin/permissions");
   const cell = page.getByRole("checkbox", { name: `Orders ${actionName}`, exact: true });
   await cell.check();
   await expect(cell).toBeChecked();
 
   // 3. Role with that permission
-  await page.goto("/admin/roles/new");
+  await page.goto("/internal/admin/roles/new");
   await page.locator('input[name="name"]').fill(roleName);
   await page.locator('select[name="scope"]').selectOption("own_branch");
   await page.getByRole("checkbox", { name: `Orders ${actionName}`, exact: true }).check();
   await page.getByRole("button", { name: "Create role" }).click();
-  await page.waitForURL((u) => u.pathname === "/admin/roles");
+  await page.waitForURL((u) => u.pathname === "/internal/admin/roles");
   await expect(page.getByText(roleName)).toBeVisible();
 
   // 4. User with that role in branch A
-  await page.goto("/admin/users");
+  await page.goto("/internal/admin/users");
   await page.getByRole("button", { name: "Add user" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.locator('input[name="name"]').fill("E2E Screen User");

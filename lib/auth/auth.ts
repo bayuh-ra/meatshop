@@ -52,7 +52,7 @@ export const auth = betterAuth({
     enabled: true,
     storage: "database",
     customRules: {
-      "/sign-in/email": { window: 900, max: 5 },
+      "/login/email": { window: 900, max: 5 },
       "/request-password-reset": { window: 3600, max: 3 },
       "/send-verification-email": { window: 3600, max: 3 },
     },

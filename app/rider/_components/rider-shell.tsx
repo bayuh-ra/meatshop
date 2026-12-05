@@ -18,6 +18,8 @@ import { ownRiders } from '@/components/delivery/helpers';
 import { activeJobs, availableJobs, declineOffer, offers, sendSos, setOnline } from './flow';
 import { Confirm, initials } from './ui';
 import { cn } from '@/lib/utils';
+import { authClient } from '@/lib/auth-client';
+import { LOGIN } from '@/constants/routes';
 
 /** Offer timers. `seen` = when the rider first saw each offer (-1 = expired and sent back to dispatch). */
 export type OfferClock = { now: number; seen: Record<string, number> };
@@ -83,7 +85,7 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
   const riders = ownRiders(s);
   const riderId = riders.some((r) => r.id === s.session.riderId) ? s.session.riderId : riders[0]?.id;
   const r = s.riders.find((x) => x.id === riderId);
-  const isSignIn = path.startsWith('/rider/signin');
+  const isSignIn = path.startsWith('/rider/switch');
   const deliveryOn = moduleOn(s, 'delivery');
   const live = !!r && !signedOut && deliveryOn;
 
@@ -126,7 +128,7 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
 
   // Signed out: send every rider page to the sign-in page.
   useEffect(() => {
-    if (deliveryOn && (signedOut || !r) && !isSignIn) router.replace('/rider/signin');
+    if (deliveryOn && (signedOut || !r) && !isSignIn) router.replace('/rider/switch');
   }, [deliveryOn, signedOut, r, isSignIn, router]);
 
   const signIn = (id: string) => {
@@ -172,10 +174,9 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
       if (online) setOnline(r, false);
       toast.success('Shift ended', { description: r.codHeld > 0 ? 'Remember to hand your COD cash to the branch cashier.' : 'See you next shift!' });
     },
+    // Ends the real account session (shared phones). The demo rider picker stays at /rider/switch.
     signOut: () => {
-      writeSignedOut(true);
-      setSignedOut(true);
-      router.replace('/rider/signin');
+      void authClient.signOut().then(() => { router.replace(LOGIN.rider); router.refresh(); });
     },
   };
 

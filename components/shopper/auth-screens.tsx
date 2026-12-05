@@ -100,7 +100,7 @@ function useGoogleSignIn(next: string) {
       });
     }
     signInShopper(id);
-    replace(c?.profileComplete ? next : withNext('/signup/profile', next));
+    replace(c?.profileComplete ? next : withNext('/sign-up/profile', next));
   };
   const chooser = open ? <GoogleChooser s={s} error={error} onPick={pick} onClose={() => { setOpen(false); setError(''); }} /> : null;
   return { openGoogle: () => setOpen(true), chooser };
@@ -121,10 +121,10 @@ export function SignInScreen() {
   const { openGoogle, chooser } = useGoogleSignIn(next);
   if (leaving) return null;
   return (
-    <AuthLayout title="Sign in" sub="Welcome back to Jovanne’s Meat Shop">
+    <AuthLayout title="Login" sub="Welcome back to Jovanne’s Meat Shop">
       {googleSignInEnabled && (<><GoogleButton onClick={openGoogle} /><OrDivider /></>)}
       <SignInForm variant="customer" next={next} />
-      <p className="text-sm text-gray-700 text-center mt-6">New to Jovanne’s? <Link href={withNext('/signup', next)} className="font-semibold text-[#c8151d] hover:underline">Create an account</Link></p>
+      <p className="text-sm text-gray-700 text-center mt-6">New to Jovanne’s? <Link href={withNext('/sign-up', next)} className="font-semibold text-[#c8151d] hover:underline">Create an account</Link></p>
       {googleSignInEnabled && chooser}
     </AuthLayout>
   );
@@ -145,7 +145,7 @@ export function SignUpScreen() {
       </div>
       {googleSignInEnabled && (<><GoogleButton onClick={openGoogle} /><OrDivider /></>)}
       <SignUpForm next={next} />
-      <p className="text-sm text-gray-700 text-center mt-6">Already have an account? <Link href={withNext('/signin', next)} className="font-semibold text-[#c8151d] hover:underline">Sign in</Link></p>
+      <p className="text-sm text-gray-700 text-center mt-6">Already have an account? <Link href={withNext('/login', next)} className="font-semibold text-[#c8151d] hover:underline">Sign in</Link></p>
       {googleSignInEnabled && chooser}
     </AuthLayout>
   );
@@ -164,7 +164,7 @@ export function CompleteProfileScreen() {
       {shopper ? (
         <button onClick={signOut} className="mt-4 w-full min-h-11 text-sm text-gray-600 hover:text-[#c8151d]">Cancel and sign out</button>
       ) : (
-        <p className="text-sm text-gray-700 text-center mt-5">Already have an account? <Link href={withNext('/signin', next)} className="font-semibold text-[#c8151d] hover:underline">Sign in</Link></p>
+        <p className="text-sm text-gray-700 text-center mt-5">Already have an account? <Link href={withNext('/login', next)} className="font-semibold text-[#c8151d] hover:underline">Sign in</Link></p>
       )}
     </AuthLayout>
   );

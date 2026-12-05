@@ -102,11 +102,11 @@ export async function createStaff(
 
 export async function signInStaffUi(context: BrowserContext, email: string, password: string) {
   const page = await context.newPage();
-  await page.goto("/login");
+  await page.goto("/internal/login");
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
-  await page.getByRole("button", { name: "Staff sign in" }).click();
-  await page.waitForURL("**/dashboard");
+  await page.getByRole("button", { name: "Staff login" }).click();
+  await page.waitForURL("**/internal/dashboard");
   return page;
 }
 
@@ -119,7 +119,7 @@ export async function findTestBranchIds(browser: Browser): Promise<{ a: string; 
   const context = await newUiContext(browser);
   try {
     const page = await signInStaffUi(context, email, password);
-    await page.goto("/admin/users");
+    await page.goto("/internal/admin/users");
     await page.getByRole("button", { name: "Add user" }).click();
     const options = await page.locator('select[name="branchId"] option').evaluateAll((els) =>
       els.map((o) => ({ id: (o as HTMLOptionElement).value, name: o.textContent ?? "" })),
