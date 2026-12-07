@@ -26,7 +26,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'promotions', label: 'Vouchers & Promotions', description: 'Vouchers, promotions and campaigns.', paths: ['/internal/promotions'] },
   { key: 'support', label: 'Support Chat', description: 'Support inbox and shopper chat.', paths: ['/internal/support'] },
   { key: 'reports', label: 'Reports', description: 'Sales, product, delivery and finance reports with exports.', paths: ['/internal/reports'] },
-  { key: 'branches', label: 'Cities & Branches management', description: 'Add and edit cities and branches.', paths: ['/internal/admin/branches'] },
+  { key: 'branches', label: 'Cities & Branches management', description: 'Add and edit cities and branches.', paths: [] }, // Real Branches page: the database plan limit (plan_limits.branches) controls it, not this demo switch.
   { key: 'content', label: 'App Content', description: 'Banners, home sections and help pages.', paths: ['/internal/admin/content'] },
   { key: 'otp', label: 'Phone OTP verification', description: 'One-time code by SMS at sign-up and log-in.', paths: [] },
   { key: 'refunds', label: 'Order refunds', description: 'Refund button on the order page. When off, staff refund in the payment gateway dashboard.', paths: [] },
