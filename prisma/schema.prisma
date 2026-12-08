@@ -48,6 +48,8 @@ enum BranchStatus {
 model User {
   id            String     @id @default(uuid(7)) @db.Uuid
   email         String     @unique
+  /// Login name (staff and customers). Lowercase, 4–20 chars; null only for accounts created before usernames.
+  username      String?    @unique
   emailVerified Boolean    @map("email_verified")
   name          String
   image         String?

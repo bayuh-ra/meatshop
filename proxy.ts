@@ -4,7 +4,7 @@ import { classifyPath } from "./lib/route-access";
 import { loginFor } from "./constants/routes";
 
 // Optimistic gate only: checks that a session cookie exists. The real checks are requireInternal()
-// in the staff layouts and requirePermission() in every admin API.
+// and requirePlatform() in the staff and platform layouts and requirePermission() in every admin API.
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const kind = classifyPath(pathname);
@@ -13,7 +13,7 @@ export function proxy(request: NextRequest) {
   if (kind === "api-admin" && !hasCookie) {
     return NextResponse.json({ error: "UNAUTHENTICATED", message: "Login required" }, { status: 401 });
   }
-  if ((kind === "staff" || kind === "rider" || kind === "customer") && !hasCookie) {
+  if ((kind === "staff" || kind === "rider" || kind === "platform" || kind === "customer") && !hasCookie) {
     const url = request.nextUrl.clone();
     url.pathname = loginFor(pathname);
     url.search = `?next=${encodeURIComponent(pathname + search)}`;

@@ -21,7 +21,7 @@
 | Forms | React Hook Form + `zodResolver` (@hookform/resolvers), same Zod schema on client and server | Required |
 | Email templates | React Email | Required |
 | Email sending | Resend (alternative: Hostinger mailbox SMTP through Nodemailer) | Proposed |
-| Login | Email + password only, through Better Auth with the Prisma adapter | Required (method) / Proposed (library) |
+| Login | Username + password only (staff and customers), through Better Auth with the Prisma adapter and its `username` plugin. Email is only for verification and password reset | Required (method) / Proposed (library) |
 | Password hashing | Argon2id (`@node-rs/argon2`) | Required (bcrypt or argon2) |
 | Authorization | Own tables: Module, Action, Permission, Role, RolePermission + one `can()` helper | Required |
 | File storage | S3-compatible object storage: Cloudflare R2 | Required (object storage) / Proposed (R2) |
@@ -45,7 +45,7 @@ There are no iOS or Android apps. The storefront, staff screens and rider portal
 | Database | Cloudflare D1 (SQLite) | PostgreSQL on Neon |
 | ORM | Drizzle | Prisma |
 | Files | Cloudflare R2 | Object storage, still proposed as R2 (Hostinger has no object storage) |
-| Login | Username + password and Google | **Email + password only.** Google sign-in **disabled** (code kept, `GOOGLE_SIGNIN_ENABLED=false`) |
+| Login | Username + password and Google | **Username + password only** (changed back from email on 2026-12-09). Google sign-in **disabled** (code kept, `GOOGLE_SIGNIN_ENABLED=false`) |
 | Authorization | Role with a list of permission strings | Module + Action + Permission + Role + RolePermission tables |
 | Branches | One branch, one price per product | Item master (`products`) + per-branch `branch_products` with price, stock and availability |
 | Branch location | `city` column on branch | Removed. Location comes from a linked `addresses` row |
@@ -83,7 +83,7 @@ There are no iOS or Android apps. The storefront, staff screens and rider portal
 
 | Rule | How |
 |---|---|
-| Email + password only | Better Auth `emailAndPassword` enabled; **no** social providers. Existing Google sign-in code **kept but disabled** with `GOOGLE_SIGNIN_ENABLED=false` |
+| Username + password only | Better Auth `username` plugin; `/sign-in/email` is switched off. Username: 4–20 characters, lowercase letters, numbers, `.` and `_`, starting with a letter; unique (stored lowercase). Email stays required for verification and password reset. **No** social providers. Existing Google sign-in code **kept but disabled** with `GOOGLE_SIGNIN_ENABLED=false` |
 | Customer self-registration | Email, password, first name, last name, mobile number. **No address at registration** |
 | PH mobile format | Zod: `09XXXXXXXXX` or `+639XXXXXXXXX`. Stored normalized as `+639XXXXXXXXX` |
 | Internal users | No public sign-up. A higher-level admin creates the account and assigns the role (and branch for branch staff) |

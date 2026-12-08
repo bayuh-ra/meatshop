@@ -1,6 +1,6 @@
 'use client';
 
-// Customer website sign-in / sign-up: real email + password via Better Auth (LoginForm / SignUpForm).
+// Customer website login / sign-up: real username + password via Better Auth (LoginForm / SignUpForm).
 // Google sign-in is DISABLED behind googleSignInEnabled (code kept). The Complete Profile step below is still the demo localStorage flow.
 
 import { useEffect, useState } from 'react';
@@ -76,7 +76,7 @@ function OrDivider() {
   return <div className="flex items-center gap-3 text-xs text-gray-500 my-5"><span className="flex-1 h-px bg-gray-200" /> or <span className="flex-1 h-px bg-gray-200" /></div>;
 }
 
-/** Google sign-in (demo chooser). Existing complete accounts sign in; new or unfinished ones go to Complete Profile. */
+/** Google sign-in (demo chooser). Existing complete accounts log in; new or unfinished ones go to Complete Profile. */
 function useGoogleLogin(next: string) {
   const { s, replace } = useShop();
   const [open, setOpen] = useState(false);
@@ -106,7 +106,7 @@ function useGoogleLogin(next: string) {
   return { openGoogle: () => setOpen(true), chooser };
 }
 
-/** Signed-in customers with a complete profile do not need the sign-in pages. */
+/** Logged-in customers with a complete profile do not need the login pages. */
 function useLeaveIfSignedIn(next: string) {
   const { shopper, replace } = useShop();
   const done = !!shopper?.profileComplete;
@@ -114,7 +114,7 @@ function useLeaveIfSignedIn(next: string) {
   return done;
 }
 
-// ====================== SIGN IN ======================
+// ====================== LOGIN ======================
 export function LoginScreen() {
   const next = useNext('/');
   const leaving = useLeaveIfSignedIn(next);
@@ -145,7 +145,7 @@ export function SignUpScreen() {
       </div>
       {googleSignInEnabled && (<><GoogleButton onClick={openGoogle} /><OrDivider /></>)}
       <SignUpForm next={next} />
-      <p className="text-sm text-gray-700 text-center mt-6">Already have an account? <Link href={withNext('/login', next)} className="font-semibold text-[#c8151d] hover:underline">Sign in</Link></p>
+      <p className="text-sm text-gray-700 text-center mt-6">Already have an account? <Link href={withNext('/login', next)} className="font-semibold text-[#c8151d] hover:underline">Log in</Link></p>
       {googleSignInEnabled && chooser}
     </AuthLayout>
   );
@@ -164,7 +164,7 @@ export function CompleteProfileScreen() {
       {shopper ? (
         <button onClick={signOut} className="mt-4 w-full min-h-11 text-sm text-gray-600 hover:text-[#c8151d]">Cancel and sign out</button>
       ) : (
-        <p className="text-sm text-gray-700 text-center mt-5">Already have an account? <Link href={withNext('/login', next)} className="font-semibold text-[#c8151d] hover:underline">Sign in</Link></p>
+        <p className="text-sm text-gray-700 text-center mt-5">Already have an account? <Link href={withNext('/login', next)} className="font-semibold text-[#c8151d] hover:underline">Log in</Link></p>
       )}
     </AuthLayout>
   );

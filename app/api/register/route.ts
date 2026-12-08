@@ -15,17 +15,18 @@ export const POST = withApi(async (req) => {
 
   await createUserWithPassword({
     email: input.email,
+    username: input.username,
     password: input.password,
     name: `${input.firstName} ${input.lastName}`,
     userType: "customer",
     customer: { firstName: input.firstName, lastName: input.lastName, mobile: input.mobile },
   });
 
-  // No session yet: the customer must confirm their email before signing in.
+  // No session yet: the customer must confirm their email before logging in.
   try {
     await auth.api.sendVerificationEmail({ body: { email: input.email, callbackURL: VERIFIED_CALLBACK } });
   } catch (err) {
-    // The account exists; signing in later sends a fresh link.
+    // The account exists; logging in later sends a fresh link.
     console.error("Verification email after registration failed", err);
   }
   return Response.json({ ok: true, verificationSent: true }, { status: 201 });

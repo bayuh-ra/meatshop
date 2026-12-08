@@ -92,7 +92,7 @@ export interface ShopCtx {
   pendingVoucher: string;
   setPendingVoucher: (c: string) => void;
   signOut: () => void;
-  /** True while signing out, so protected pages do not bounce to the sign-in page. */
+  /** True while logging out, so protected pages do not bounce to the login page. */
   signingOut: { current: boolean };
 }
 

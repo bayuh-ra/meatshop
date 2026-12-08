@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ToggleRight, SlidersHorizontal, UserCog, ArrowRight } from 'lucide-react';
-import { PlatformLayout } from '@/app/internal/platform/_components/platform-layout';
+import { PlatformLayout } from '@/app/platform/_components/platform-layout';
 import { Panel, StatCard } from '@/components/common';
 import { useStore } from '@/contexts/store';
 import { LIMITS, MODULES, limitUsage, moduleOn } from '@/lib/platform';
@@ -19,13 +19,13 @@ export default function PlatformOverview() {
     <PlatformLayout title="Overview">
       <p className="text-sm text-gray-500 mb-6">You control what the Jovanne’s Meat Shop client can use. Changes apply to every client user, including the Super Admin, right away.</p>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <StatCard title="Modules ON" value={`${MODULES.length - off.length} / ${MODULES.length}`} sub={`${off.length} switched off`} href="/internal/platform/modules" accent="border-l-[#2a2322]" valueClass="text-[#2a2322]" icon={<ToggleRight className="w-5 h-5" />} />
-        <StatCard title="Limits at 80% or more" value={nearLimit.length} sub="of 6 plan limits" href="/internal/platform/limits" accent={nearLimit.length ? 'border-l-amber-500' : 'border-l-emerald-500'} valueClass={nearLimit.length ? 'text-amber-600' : 'text-emerald-600'} icon={<SlidersHorizontal className="w-5 h-5" />} />
-        <StatCard title="Super Admin accounts" value={supers.length} sub={`${supers.filter((u) => u.status === 'suspended').length} suspended`} href="/internal/platform/admins" accent="border-l-[#c8151d]" icon={<UserCog className="w-5 h-5" />} />
+        <StatCard title="Modules ON" value={`${MODULES.length - off.length} / ${MODULES.length}`} sub={`${off.length} switched off`} href="/platform/modules" accent="border-l-[#2a2322]" valueClass="text-[#2a2322]" icon={<ToggleRight className="w-5 h-5" />} />
+        <StatCard title="Limits at 80% or more" value={nearLimit.length} sub="of 6 plan limits" href="/platform/limits" accent={nearLimit.length ? 'border-l-amber-500' : 'border-l-emerald-500'} valueClass={nearLimit.length ? 'text-amber-600' : 'text-emerald-600'} icon={<SlidersHorizontal className="w-5 h-5" />} />
+        <StatCard title="Super Admin accounts" value={supers.length} sub={`${supers.filter((u) => u.status === 'suspended').length} suspended`} href="/platform/admins" accent="border-l-[#c8151d]" icon={<UserCog className="w-5 h-5" />} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Panel title="Switched off" action={<Link href="/internal/platform/modules" className="text-sm text-[#c8151d] inline-flex items-center gap-1">Manage <ArrowRight className="w-4 h-4" /></Link>} bodyClass="p-0">
+        <Panel title="Switched off" action={<Link href="/platform/modules" className="text-sm text-[#c8151d] inline-flex items-center gap-1">Manage <ArrowRight className="w-4 h-4" /></Link>} bodyClass="p-0">
           {off.length === 0 && <p className="p-5 text-sm text-gray-400">Every module is on.</p>}
           <ul className="divide-y divide-gray-100">
             {off.map((m) => (
@@ -36,7 +36,7 @@ export default function PlatformOverview() {
             ))}
           </ul>
         </Panel>
-        <Panel title="Plan usage" action={<Link href="/internal/platform/limits" className="text-sm text-[#c8151d] inline-flex items-center gap-1">Manage <ArrowRight className="w-4 h-4" /></Link>}>
+        <Panel title="Plan usage" action={<Link href="/platform/limits" className="text-sm text-[#c8151d] inline-flex items-center gap-1">Manage <ArrowRight className="w-4 h-4" /></Link>}>
           <div className="space-y-3">
             {LIMITS.map((l) => {
               const u = limitUsage(s, l.key);
@@ -49,7 +49,7 @@ export default function PlatformOverview() {
             })}
           </div>
         </Panel>
-        <Panel title="Recent changes" className="lg:col-span-2" bodyClass="p-0" action={<Link href="/internal/platform/log" className="text-sm text-[#c8151d] inline-flex items-center gap-1">All <ArrowRight className="w-4 h-4" /></Link>}>
+        <Panel title="Recent changes" className="lg:col-span-2" bodyClass="p-0" action={<Link href="/platform/log" className="text-sm text-[#c8151d] inline-flex items-center gap-1">All <ArrowRight className="w-4 h-4" /></Link>}>
           <ul className="divide-y divide-gray-100">
             {s.platform.log.slice(0, 5).map((e) => (
               <li key={e.id} className="px-5 py-3 flex flex-wrap justify-between gap-2">

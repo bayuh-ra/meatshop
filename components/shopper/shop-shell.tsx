@@ -86,7 +86,7 @@ function ShopShellContent({ children }: { children: React.ReactNode }) {
   const s = useStore();
   const router = useRouter();
   const pathname = usePathname() ?? '/';
-  // Signed in = a real Better Auth customer session. Demo data (addresses, orders, cart) still comes
+  // Logged in = a real Better Auth customer session. Demo data (addresses, orders, cart) still comes
   // from the demo customer record until those features move to the server.
   const { data: authSession } = authClient.useSession();
   const authUser = authSession?.user as { name?: string; email?: string; userType?: string } | undefined;

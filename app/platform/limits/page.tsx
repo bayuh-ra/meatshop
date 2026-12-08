@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { PlatformLayout } from '@/app/internal/platform/_components/platform-layout';
+import { PlatformLayout } from '@/app/platform/_components/platform-layout';
 import { Panel, inputClass } from '@/components/common';
 import { mutate, useStore } from '@/contexts/store';
 import { LIMITS, addPlatformLog, limitUsage } from '@/lib/platform';

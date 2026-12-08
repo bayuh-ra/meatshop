@@ -7,7 +7,7 @@ import { useShop } from '@/components/shopper/shared';
 
 /**
  * Protected pages (checkout, my orders, account). Signed-out visitors go to /login?next=…
- * (signed in = a real Better Auth customer session, resolved by the shop shell).
+ * (logged in = a real Better Auth customer session, resolved by the shop shell).
  */
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const { shopper, signingOut } = useShop();
@@ -35,7 +35,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-/** Only allows a relative path inside this site as the "next" page after sign-in. */
+/** Only allows a relative path inside this site as the "next" page after login. */
 export function safeNext(next: string | null | undefined, fallback = '/') {
   if (!next || !next.startsWith('/') || next.startsWith('//')) return fallback;
   return next;

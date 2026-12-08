@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { prisma } from "../db";
 import { HttpError } from "../http";
-import { requireUser, type SessionUser } from "../auth/session";
+import { requireInternal, type SessionUser } from "../auth/session";
 import { hasPermission, permissionKey } from "./permissions";
 
 // Loads a role's permission keys once per request.
@@ -28,8 +28,9 @@ export async function can(user: SessionUser, moduleKey: string, actionKey: strin
   return hasPermission(user, granted, moduleKey, actionKey);
 }
 
+// Shop admin APIs only: customers and LAP IT's platform account are refused before any permission check.
 export async function requirePermission(moduleKey: string, actionKey: string): Promise<SessionUser> {
-  const user = await requireUser();
+  const user = await requireInternal();
   if (!(await can(user, moduleKey, actionKey))) throw new HttpError(403, "FORBIDDEN", "Not allowed");
   return user;
 }

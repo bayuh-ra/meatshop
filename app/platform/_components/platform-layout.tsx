@@ -3,19 +3,19 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Gauge, ToggleRight, SlidersHorizontal, UserCog, ScrollText, LogOut, ShieldCheck, KeySquare } from 'lucide-react';
-import { mutate, useStore } from '@/contexts/store';
+import { Gauge, ToggleRight, SlidersHorizontal, UserCog, ScrollText, LogOut, KeySquare } from 'lucide-react';
+import { useStore } from '@/contexts/store';
 import { authClient } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
 import { LOGIN } from '@/constants/routes';
 
 const NAV = [
-  { href: '/internal/platform', label: 'Overview', icon: Gauge },
-  { href: '/internal/platform/modules', label: 'Module Control', icon: ToggleRight },
-  { href: '/internal/platform/permissions', label: 'Super Admin Access', icon: KeySquare },
-  { href: '/internal/platform/limits', label: 'Plan Limits', icon: SlidersHorizontal },
-  { href: '/internal/platform/admins', label: 'Client Admins', icon: UserCog },
-  { href: '/internal/platform/log', label: 'Change Log', icon: ScrollText },
+  { href: '/platform', label: 'Overview', icon: Gauge },
+  { href: '/platform/modules', label: 'Module Control', icon: ToggleRight },
+  { href: '/platform/permissions', label: 'Super Admin Access', icon: KeySquare },
+  { href: '/platform/limits', label: 'Plan Limits', icon: SlidersHorizontal },
+  { href: '/platform/admins', label: 'Client Admins', icon: UserCog },
+  { href: '/platform/log', label: 'Change Log', icon: ScrollText },
 ];
 
 /**
@@ -28,11 +28,9 @@ export function PlatformLayout({ title, children }: { title: string; children: R
   const path = usePathname() ?? '';
   const router = useRouter();
 
-  if (!s.platform.signedIn) return <PlatformSignIn />;
-
+  // Access is checked on the server (app/platform/layout.tsx): only LAP IT's super_admin account gets here.
   const signOut = () => {
-    mutate((d) => { d.platform.signedIn = false; });
-    void authClient.signOut().then(() => { router.replace(LOGIN.staff); router.refresh(); });
+    void authClient.signOut().then(() => { router.replace(LOGIN.platform); router.refresh(); });
   };
 
   return (
@@ -58,7 +56,7 @@ export function PlatformLayout({ title, children }: { title: string; children: R
           })}
         </nav>
         <div className="p-3 border-t border-white/10">
-          <p className="px-3 text-xs text-slate-400 mb-2">Signed in as <span className="text-slate-200">{s.platform.ownerName}</span></p>
+          <p className="px-3 text-xs text-slate-400 mb-2">Logged in as <span className="text-slate-200">{s.platform.ownerName}</span></p>
           <button type="button" onClick={signOut} className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-left hover:bg-white/5 hover:text-white">
             <LogOut className="w-4 h-4" /> Sign out
           </button>
@@ -96,25 +94,6 @@ export function PlatformLayout({ title, children }: { title: string; children: R
           {children}
         </div>
       </main>
-    </div>
-  );
-}
-
-/** Demo sign-in screen for the Platform Owner (no real authentication in the demo). */
-function PlatformSignIn() {
-  return (
-    <div className="min-h-screen bg-[#2a2322] flex items-center justify-center p-4">
-      <div className="w-full max-w-sm bg-white rounded-2xl shadow-xl p-6 sm:p-8 text-center">
-        <div className="w-12 h-12 mx-auto rounded-xl bg-[#2a2322] text-white flex items-center justify-center mb-4"><ShieldCheck className="w-6 h-6" /></div>
-        <h1 className="text-xl font-bold text-[#0f0f1a]" style={{ fontFamily: 'var(--font-oswald)' }}>Platform Owner</h1>
-        <p className="text-sm text-gray-500 mt-1">LAP IT Solutions only. Client users, including the Super Admin, cannot log in here.</p>
-        <button onClick={() => mutate((d) => { d.platform.signedIn = true; })}
-          className="mt-6 w-full h-10 rounded-lg bg-[#2a2322] text-white text-sm font-medium hover:bg-[#3d3432]">
-          Log in as LAP IT Owner (demo)
-        </button>
-        <p className="text-xs text-gray-400 mt-3">Production: separate account with two-factor login.</p>
-        <Link href="/internal/staff" className="inline-block mt-4 text-xs text-gray-500 hover:text-[#c8151d]">Back to portals</Link>
-      </div>
     </div>
   );
 }

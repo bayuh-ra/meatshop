@@ -69,19 +69,25 @@ async function seedReferenceData() {
   return roleIds;
 }
 
-async function seedSuperAdmin(superAdminRoleId: string): Promise<"created" | "exists" | "verified" | "skipped"> {
+async function seedSuperAdmin(superAdminRoleId: string): Promise<"created" | "exists" | "verified" | "username set" | "skipped"> {
   // `env` validates these (valid email, password of at least 12 characters) and
   // throws a clear error before anything is written if they are malformed.
   const email = env.SUPER_ADMIN_EMAIL;
   const password = env.SUPER_ADMIN_PASSWORD;
-  if (!email || !password) {
-    console.log("Skipping super admin: set SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD in .env.local to create it.");
+  const username = env.SUPER_ADMIN_USERNAME;
+  if (!email || !password || !username) {
+    console.log("Skipping super admin: set SUPER_ADMIN_EMAIL, SUPER_ADMIN_USERNAME and SUPER_ADMIN_PASSWORD in .env.local to create it.");
     return "skipped";
   }
 
   const existing = await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
   if (existing) {
-    // Sign-in now requires a verified email; the seeded super admin is trusted.
+    // Login is by username: a super admin made before usernames existed gets SUPER_ADMIN_USERNAME.
+    if (existing.userType === "super_admin" && !existing.username) {
+      await prisma.user.update({ where: { id: existing.id }, data: { username, emailVerified: true } });
+      return "username set";
+    }
+    // Login requires a verified email; the seeded super admin is trusted.
     if (existing.userType === "super_admin" && !existing.emailVerified) {
       await prisma.user.update({ where: { id: existing.id }, data: { emailVerified: true } });
       return "verified";
@@ -91,6 +97,7 @@ async function seedSuperAdmin(superAdminRoleId: string): Promise<"created" | "ex
 
   await createUserWithPassword({
     email,
+    username,
     password,
     name: "Super Admin",
     userType: "super_admin",

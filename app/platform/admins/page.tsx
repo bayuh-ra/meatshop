@@ -1,7 +1,7 @@
 'use client';
 
 import { toast } from 'sonner';
-import { PlatformLayout } from '@/app/internal/platform/_components/platform-layout';
+import { PlatformLayout } from '@/app/platform/_components/platform-layout';
 import { Panel } from '@/components/common';
 import { mutate, useStore } from '@/contexts/store';
 import { addPlatformLog } from '@/lib/platform';

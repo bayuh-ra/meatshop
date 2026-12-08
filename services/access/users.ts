@@ -70,6 +70,7 @@ export async function createInternalUser(actor: SessionUser, input: CreateIntern
 
   const { userId } = await createUserWithPassword({
     email: input.email,
+    username: input.username,
     password: input.password,
     name: input.name,
     userType: input.userType,

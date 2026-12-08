@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { UserType } from "../../prisma/generated/client";
-import { normalizeEmail } from "../../schema/auth";
+import { normalizeEmail, normalizeUsername } from "../../schema/auth";
 import { prisma } from "../db";
 import { HttpError } from "../http";
 import { hashPassword } from "./password";
 
 export type CreateUserInput = {
   email: string;
+  /** Login name. Stored lowercase; the database refuses duplicates and bad formats. */
+  username: string;
   password: string;
   name: string;
   userType: UserType;
@@ -28,6 +30,7 @@ export async function createUserWithPassword(input: CreateUserInput): Promise<{ 
         data: {
           id: userId,
           email: normalizeEmail(input.email),
+          username: normalizeUsername(input.username),
           emailVerified: input.emailVerified ?? false,
           name: input.name,
           userType: input.userType,
@@ -46,10 +49,16 @@ export async function createUserWithPassword(input: CreateUserInput): Promise<{ 
     });
   } catch (err) {
     if ((err as { code?: string })?.code === "P2002") {
+      if (isUsernameConflict(err)) throw new HttpError(409, "USERNAME_TAKEN", "This username is already taken");
       throw new HttpError(409, "EMAIL_TAKEN", "An account with this email already exists");
     }
     throw err;
   }
 
   return { userId };
+}
+
+/** A unique-constraint error names the column it hit; with the pg adapter that sits inside err.meta. */
+function isUsernameConflict(err: unknown): boolean {
+  return JSON.stringify((err as { meta?: unknown }).meta ?? {}).includes("username");
 }

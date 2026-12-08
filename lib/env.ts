@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { usernameSchema } from "../schema/auth";
 
 // Treat empty strings (e.g. `RESEND_API_KEY=`) as unset.
 const blankToUndefined = (v: unknown) => (v === "" ? undefined : v);
@@ -16,6 +17,7 @@ const schema = z.object({
   BETTER_AUTH_URL: z.string().url(),
   // Optional at runtime; the seed script requires them.
   SUPER_ADMIN_EMAIL: optional(z.string().email()),
+  SUPER_ADMIN_USERNAME: optional(usernameSchema),
   SUPER_ADMIN_PASSWORD: optional(z.string().min(12)),
   EMAIL_FROM: z.preprocess(blankToUndefined, z.string().default(DEFAULT_EMAIL_FROM)),
   RESEND_API_KEY: optional(z.string().min(1)),

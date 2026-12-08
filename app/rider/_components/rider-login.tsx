@@ -17,7 +17,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   suspended: { label: 'Suspended', cls: 'bg-red-50 text-red-800' },
 };
 
-/** Demo sign-in: pick one of the shop's own riders. */
+/** Demo login: pick one of the shop's own riders. */
 export function RiderLogin() {
   const s = useStore();
   const router = useRouter();

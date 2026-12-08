@@ -13,14 +13,14 @@ How the production app is put together: the layers, where each kind of code live
 
 | Topic | Documents say | Repo actually has |
 | --- | --- | --- |
-| Login method | Spec: Google or username + password | Email + password only (TECH-STACK v2). Google code kept, off behind `GOOGLE_SIGNIN_ENABLED` |
+| Login method | Spec: Google or username + password | Username + password (staff and customers). Email only for verification and reset. Google code kept, off behind `GOOGLE_SIGNIN_ENABLED` |
 | Phase 1 roles | Spec: Admin, Cashier, Rider | Seeded: Super Admin, Admin, Branch Manager, Order Desk, Butcher / Packer, Rider (+ any custom role an admin creates) |
 | Refunds | Spec: through the gateway dashboard | TECH-STACK v2: **refunds go to the customer wallet** (store credit). Not built yet |
 | Stock | Spec: one on-hand number per product | TECH-STACK v2: batches with expiry dates per branch product. Not built yet |
 | Hosting | Spec: any cloud; TECH-STACK: Hostinger managed Node.js | Not deployed yet. Runs locally against the Neon dev database |
 | File storage | Cloudflare R2 (proposed) | Not set up. Product images are still static demo photos |
 | Payments | PayMongo + webhooks + wallet + COD | Tables exist (`Payment`, `PaymentWebhookEvent`, `Wallet…`); no code yet |
-| Module switches | Server-side, LAP IT only | Still the localStorage demo (`lib/platform.ts`, `app/internal/platform/*`). Only `plan_limits` is real |
+| Module switches | Server-side, LAP IT only | Still the localStorage demo (`lib/platform.ts`, `app/platform/*`). Only `plan_limits` is real |
 | Theme | Super admin edits colours and logo | Tokens in `app/globals.css`; the `ThemeSetting` table exists but has no screen |
 | Screens | All modules | Real: auth, Admin access (users, roles, permissions, actions), Branches, Suppliers, Categories, Cuts & prep options. Everything else is prototype |
 
@@ -35,7 +35,7 @@ One Next.js app serves four front ends and one API.
  Shopper  ──────▶│ (shop)/        storefront, no prefix          /login  /sign-up            │
  Staff    ──────▶│ internal/      back office  /internal/...      /internal/login             │
  Rider    ──────▶│ rider/         rider app    /rider/...         /rider/login                │
- LAP IT   ──────▶│ internal/platform/  Super Admin (prototype)                             │
+ LAP IT   ──────▶│ platform/      LAP IT console /platform/...    /platform/login             │
                  │                                                                          │
                  │ api/auth/[...all]  Better Auth      api/register  customer sign-up       │
                  │ api/admin/*        back-office API (permission-guarded)                   │
@@ -109,13 +109,13 @@ Better Auth, configured in [lib/auth/auth.ts](lib/auth/auth.ts).
 
 | Setting | Value |
 | --- | --- |
-| Method | Email + password. Google off (code kept) |
+| Method | Username + password (Better Auth `username` plugin; email login switched off). Username: 4–20 chars, `a-z 0-9 . _`, starts with a letter, unique. Google off (code kept) |
 | Password hashing | Argon2id (`@node-rs/argon2`, [lib/auth/password.ts](lib/auth/password.ts)) |
 | Email verification | Required before login; link valid 24 h; a fresh link is sent on an unverified login attempt |
 | Password reset | Link valid 1 h; all sessions revoked on reset; same answer for known and unknown emails |
 | Sessions | 7 days, refreshed daily. Suspended or deactivated users get no session and are treated as signed out |
 | Account creation | Public `/sign-up/email` is disabled. Customers sign up through `app/api/register` (Zod + rate limit); staff and riders are created by an admin through `createUserWithPassword` |
-| Rate limits | Rules in `constants/auth.ts` (`AUTH_RATE_LIMIT_RULES`, keyed by Better Auth endpoint paths such as `/sign-in/email`), stored in the database: login 5 per 15 min, reset 3 per hour, verification email 3 per hour, sign-up 5 per hour per IP |
+| Rate limits | Rules in `constants/auth.ts` (`AUTH_RATE_LIMIT_RULES`, keyed by Better Auth endpoint paths such as `/sign-in/username`), stored in the database: login 5 per 15 min, username check 30 per min, reset 3 per hour, verification email 3 per hour, sign-up 5 per hour per IP |
 | Emails | React Email templates in `components/email/` (verify, reset, staff invite), sent by `lib/email/send.ts` through Resend; printed to the console in development when no key is set |
 
 `getCurrentUser()` ([lib/auth/session.ts](lib/auth/session.ts)) loads the session once per request (React `cache`) and returns a `SessionUser`: id, email, `userType`, status, `roleId`, `branchId`, `roleScope`.
@@ -138,7 +138,7 @@ User (userType: super_admin | admin | branch_staff | customer, roleId, branchId)
 
 | Level | Sees | Created by |
 | --- | --- | --- |
-| Super admin (LAP IT) | Everything, including theme and platform settings | Seed (`SUPER_ADMIN_EMAIL/PASSWORD`) |
+| Super admin (LAP IT) | Only the `/platform` console (login `/platform/login`). Refused in `/internal` and on `/api/admin/*` (`requireInternal`) | Seed (`SUPER_ADMIN_EMAIL/USERNAME/PASSWORD`) |
 | Admin (client owner) | All branches; no theme | Super admin |
 | Branch staff (manager, order desk, butcher/packer, rider) | Own branch only, only what the role allows | Platform or admin |
 | Customer | Storefront and own data | Self sign-up |

@@ -46,9 +46,9 @@ test.afterAll(async () => {
 
 /** A page logged in as the test admin. Logs in through the context's own requests, so its cookie is shared. */
 async function signedInPage(browser: import("@playwright/test").Browser) {
-  const { email, password } = adminCredentials();
+  const { username, password } = adminCredentials();
   const context = await newUiContext(browser);
-  const res = await context.request.post("/api/auth/sign-in/email", { data: { email, password }, headers: { origin: BASE_URL } });
+  const res = await context.request.post("/api/auth/sign-in/username", { data: { username, password }, headers: { origin: BASE_URL } });
   expect(res.status(), "login").toBe(200);
   return context.newPage();
 }

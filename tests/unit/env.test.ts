@@ -32,6 +32,12 @@ describe("parseEnv", () => {
     const env = parseEnv({ ...valid, SUPER_ADMIN_EMAIL: undefined, SUPER_ADMIN_PASSWORD: undefined });
     expect(env.SUPER_ADMIN_EMAIL).toBeUndefined();
   });
+  it("accepts SUPER_ADMIN_USERNAME and lowercases it", () => {
+    expect(parseEnv({ ...valid, SUPER_ADMIN_USERNAME: "SuperAdmin" }).SUPER_ADMIN_USERNAME).toBe("superadmin");
+  });
+  it("rejects a SUPER_ADMIN_USERNAME in the wrong format", () => {
+    expect(() => parseEnv({ ...valid, SUPER_ADMIN_USERNAME: "1 admin" })).toThrow();
+  });
   it("rejects a SUPER_ADMIN_PASSWORD shorter than 12 characters", () => {
     expect(() => parseEnv({ ...valid, SUPER_ADMIN_PASSWORD: "short" })).toThrow();
   });

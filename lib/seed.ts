@@ -61,7 +61,7 @@ export const PERMISSION_ACTIONS = ['view', 'create', 'edit', 'delete', 'approve'
 const all = PERMISSION_MODULES.flatMap((m) => PERMISSION_ACTIONS.map((a) => `${m}.${a}`));
 const pick = (mods: string[], acts: string[]) => mods.flatMap((m) => acts.map((a) => P(`${m}.${a}`)));
 
-// Phase 1 uses fixed roles: Admin and Cashier (riders sign in to the Rider App). Custom roles are Phase 2.
+// Phase 1 uses fixed roles: Admin and Cashier (riders log in to the Rider App). Custom roles are Phase 2.
 const roles: Role[] = [
   {
     id: 'role-super',

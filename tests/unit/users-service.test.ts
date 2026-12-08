@@ -30,7 +30,7 @@ const managerA = user({});
 const admin = user({ id: "sa", userType: "admin", branchId: null, roleScope: "all_branches" });
 const platform = user({ id: "pa", userType: "super_admin", branchId: null, roleScope: null });
 
-const base = { email: "s@x.com", name: "Sam", password: "Correct-horse-9", userType: "branch_staff" as const, roleId: ROLE, branchId: A };
+const base = { email: "s@x.com", username: "sam.cruz", name: "Sam", password: "Correct-horse-9", userType: "branch_staff" as const, roleId: ROLE, branchId: A };
 const target = (o = {}) => ({ id: "t1", userType: "branch_staff", status: "active", roleId: ROLE, branchId: A, role: { scope: "own_branch" }, ...o });
 
 beforeEach(() => {
@@ -99,7 +99,7 @@ describe("createInternalUser", () => {
   it("creates branch staff in own branch, records creator and sends an invite without the password", async () => {
     await expect(createInternalUser(managerA, base)).resolves.toEqual({ id: "new-id" });
     expect(createUserWithPassword).toHaveBeenCalledWith(expect.objectContaining({
-      email: "s@x.com", userType: "branch_staff", roleId: ROLE, branchId: A, createdById: "actor",
+      email: "s@x.com", username: "sam.cruz", userType: "branch_staff", roleId: ROLE, branchId: A, createdById: "actor",
     }));
     // The invite is the verification email; only the address is passed, never the password.
     expect(sendVerificationEmail).toHaveBeenCalledWith({ body: { email: "s@x.com", callbackURL: "/email-verified" } });

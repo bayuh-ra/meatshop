@@ -1,6 +1,6 @@
 'use client';
 
-import { PlatformLayout } from '@/app/internal/platform/_components/platform-layout';
+import { PlatformLayout } from '@/app/platform/_components/platform-layout';
 import { EmptyState, Panel } from '@/components/common';
 import { useStore } from '@/contexts/store';
 import { fmtDateTime } from '@/lib/logic';

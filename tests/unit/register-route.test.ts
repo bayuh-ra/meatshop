@@ -13,6 +13,7 @@ import { HttpError } from "../../lib/http";
 
 const validReg = {
   email: "ana@shop.com",
+  username: "Ana.Cruz",
   password: "Correct-horse-9",
   confirmPassword: "Correct-horse-9",
   firstName: "Ana",
@@ -42,6 +43,7 @@ describe("POST /api/register", () => {
       expect.objectContaining({
         userType: "customer",
         email: "ana@shop.com",
+        username: "ana.cruz",
         name: "Ana Cruz",
         customer: { firstName: "Ana", lastName: "Cruz", mobile: "+639171234567" },
       }),
@@ -89,6 +91,20 @@ describe("POST /api/register", () => {
     const res = await POST(req(validReg), {});
     expect(res.status).toBe(409);
     expect((await res.json()).error).toBe("EMAIL_TAKEN");
+  });
+
+  it("returns 409 USERNAME_TAKEN on a taken username", async () => {
+    createUserWithPassword.mockRejectedValue(new HttpError(409, "USERNAME_TAKEN"));
+    const res = await POST(req(validReg), {});
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("USERNAME_TAKEN");
+  });
+
+  it("returns 400 with a field error for a badly formatted username", async () => {
+    const res = await POST(req({ ...validReg, username: "1 bad" }), {});
+    expect(res.status).toBe(400);
+    expect((await res.json()).fields.username).toBeDefined();
+    expect(createUserWithPassword).not.toHaveBeenCalled();
   });
 
   it("returns 400 with field errors for a bad mobile", async () => {

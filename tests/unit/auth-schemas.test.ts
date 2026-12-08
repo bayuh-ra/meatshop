@@ -12,6 +12,7 @@ import {
 
 const validReg = {
   email: "ana@shop.com",
+  username: "ana.cruz",
   password: "Correct-horse-9",
   confirmPassword: "Correct-horse-9",
   firstName: "Ana",
@@ -45,6 +46,7 @@ describe("auth schemas", () => {
   it("does not ask for an address at registration", () =>
     expect(Object.keys(registerSchema.shape)).toEqual([
       "email",
+      "username",
       "password",
       "confirmPassword",
       "firstName",
@@ -59,7 +61,7 @@ describe("auth schemas", () => {
     expect(registerSchema.safeParse({ ...validReg, confirmPassword: "x" }).success).toBe(false));
 
   it("validates login, forgot and reset payloads", () => {
-    expect(loginSchema.safeParse({ email: "a@b.com", password: "x" }).success).toBe(true);
+    expect(loginSchema.safeParse({ username: "ana.cruz", password: "x" }).success).toBe(true);
     expect(forgotPasswordSchema.safeParse({ email: "nope" }).success).toBe(false);
     expect(
       resetPasswordSchema.safeParse({ token: "t", password: "Correct-horse-9", confirmPassword: "Correct-horse-9" })

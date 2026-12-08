@@ -1,6 +1,6 @@
 'use client';
 
-// Rider website shell: module gate, demo sign-in state, the shared offer timer,
+// Rider website shell: module gate, demo login state, the shared offer timer,
 // sticky charcoal top bar (centre tabs on tablet/desktop) and the phone bottom tab bar.
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
@@ -45,7 +45,7 @@ export function useRider() {
   return c;
 }
 
-// Demo sign-in state: per browser tab. A real site would use a server session.
+// Demo login state: per browser tab. A real site would use a server session.
 const SIGNED_OUT_KEY = 'jovannes-rider-signed-out';
 const LoginCtx = createContext<{ logIn: (riderId: string) => void } | null>(null);
 export function useRiderLogin() {
@@ -126,7 +126,7 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
     return () => { clearTimeout(first); clearInterval(t); };
   }, [live, riderId, offerKey]);
 
-  // Signed out: send every rider page to the sign-in page.
+  // Logged out: send every rider page to the login page.
   useEffect(() => {
     if (deliveryOn && (signedOut || !r) && !isLogin) router.replace('/rider/switch');
   }, [deliveryOn, signedOut, r, isLogin, router]);

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { emailSchema, passwordSchema } from "./auth";
+import { emailSchema, passwordSchema, usernameSchema } from "./auth";
 
 const nameSchema = z.string().trim().min(1, "Required").max(100);
 
@@ -9,6 +9,7 @@ export const internalUserTypeSchema = z.enum(["admin", "branch_staff"]);
 export const createInternalUserSchema = z
   .object({
     email: emailSchema,
+    username: usernameSchema,
     name: nameSchema,
     password: passwordSchema,
     userType: internalUserTypeSchema,

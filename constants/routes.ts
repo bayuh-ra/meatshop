@@ -1,18 +1,20 @@
-// Where each kind of user logs in and lands. Back office lives under /internal, riders under /rider.
-export const LOGIN = { customer: "/login", staff: "/internal/login", rider: "/rider/login" } as const;
-export const HOME = { staff: "/internal/dashboard", rider: "/rider" } as const;
+// Where each kind of user logs in and lands. The meat shop's back office lives under /internal, riders under
+// /rider, and LAP IT's platform console under /platform (never inside /internal).
+export const LOGIN = { customer: "/login", staff: "/internal/login", rider: "/rider/login", platform: "/platform/login" } as const;
+export const HOME = { staff: "/internal/dashboard", rider: "/rider", platform: "/platform" } as const;
 
-/** Login page for a path: rider area -> rider login, /internal -> staff login, else customer login. */
+/** Login page for a path: rider area -> rider login, /internal -> staff login, /platform -> platform login, else customer login. */
 export function loginFor(path: string): string {
   const first = path.split(/[/?#]/).filter(Boolean)[0];
   if (first === "rider") return LOGIN.rider;
   if (first === "internal") return LOGIN.staff;
+  if (first === "platform") return LOGIN.platform;
   return LOGIN.customer;
 }
 
-/** Where a staff or rider account lands after sign-in: a safe ?next= inside its own area, else its home. */
-export function landingFor(kind: "staff" | "rider", next: string | undefined): string {
-  const area = kind === "rider" ? "/rider" : "/internal";
+/** Where a staff, rider or platform account lands after login: a safe ?next= inside its own area, else its home. */
+export function landingFor(kind: "staff" | "rider" | "platform", next: string | undefined): string {
+  const area = { staff: "/internal", rider: "/rider", platform: "/platform" }[kind];
   if (next && !next.startsWith("//") && (next === area || next.startsWith(area + "/") || next.startsWith(area + "?"))) return next;
   return HOME[kind];
 }

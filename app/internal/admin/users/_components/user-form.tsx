@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { createInternalUserSchema, updateInternalUserSchema } from '@/schema/access';
 import { FormError, FormField, PasswordField, SubmitButton, inputCls } from '@/components/forms/fields';
+import { USERNAME_HINT, USERNAME_TAKEN, useUsernameTaken } from '@/components/auth/username-field';
 
 export type RoleOption = { id: string; name: string; scope: 'platform' | 'all_branches' | 'own_branch' };
 export type BranchOption = { id: string; name: string };
@@ -25,13 +26,13 @@ type Props = {
   onDone: () => void;
 };
 
-const CREATE_FIELDS = ['email', 'name', 'password', 'userType', 'roleId', 'branchId'] as const;
+const CREATE_FIELDS = ['email', 'username', 'name', 'password', 'userType', 'roleId', 'branchId'] as const;
 const UPDATE_FIELDS = ['name', 'roleId', 'branchId'] as const;
 
 async function send(url: string, method: string, body: unknown) {
   try {
     const res = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    const data = (await res.json().catch(() => ({}))) as { fields?: Record<string, string[]>; message?: string };
+    const data = (await res.json().catch(() => ({}))) as { error?: string; fields?: Record<string, string[]>; message?: string };
     return { res, data };
   } catch {
     return null;
@@ -50,18 +51,20 @@ function CreateForm({ roles, branches, branchLocked, onDone }: Omit<Props, 'user
   const { register, handleSubmit, setError, control, formState: { errors, isSubmitting } } = useForm<CreateValues>({
     resolver: zodResolver(createInternalUserSchema),
     defaultValues: {
-      email: '', name: '', password: '', userType: 'branch_staff', roleId: '',
+      email: '', username: '', name: '', password: '', userType: 'branch_staff', roleId: '',
       branchId: branches.length === 1 || branchLocked ? branches[0]?.id : undefined,
     },
   });
   const userType = useWatch({ control, name: 'userType' });
   const roleScope = userType === 'admin' ? 'all_branches' : 'own_branch';
+  const taken = useUsernameTaken(useWatch({ control, name: 'username' }));
 
   const onSubmit = async (values: CreateValues) => {
     setFormError('');
     const out = await send('/api/admin/users', 'POST', values);
     if (!out) return setFormError('Could not reach the server. Check your connection and try again.');
     if (out.res.status === 201) { router.refresh(); onDone(); return; }
+    if (out.res.status === 409 && out.data.error === 'USERNAME_TAKEN') return setError('username', { message: USERNAME_TAKEN });
     if (out.res.status === 409) return setError('email', { message: 'An account with this email already exists' });
     if (out.res.status === 400 && out.data.fields) {
       let mapped = false;
@@ -77,7 +80,10 @@ function CreateForm({ roles, branches, branchLocked, onDone }: Omit<Props, 'user
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>
       <FormField label="Full name" error={errors.name?.message}><input {...register('name')} autoComplete="off" className={inputCls} /></FormField>
-      <FormField label="Email" error={errors.email?.message}><input {...register('email')} type="email" autoComplete="off" autoCapitalize="none" className={inputCls} /></FormField>
+      <FormField label="Username" hint={USERNAME_HINT} error={errors.username?.message ?? taken}>
+        <input {...register('username')} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="juan.delacruz" className={inputCls} />
+      </FormField>
+      <FormField label="Email" hint="The invite link goes here. Used only to verify the account and reset the password." error={errors.email?.message}><input {...register('email')} type="email" autoComplete="off" autoCapitalize="none" className={inputCls} /></FormField>
       <FormField label="Temporary password" hint="Share it with them directly. It is not emailed." error={errors.password?.message}>
         <PasswordField {...register('password')} autoComplete="new-password" />
       </FormField>

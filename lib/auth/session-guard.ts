@@ -2,7 +2,7 @@ import { APIError } from "better-auth/api";
 
 export const NOT_ACTIVE_MESSAGE = "This account is suspended. Contact your admin.";
 
-// Rejects a sign-in for any user whose status is not "active" (suspended or deactivated).
+// Rejects a login for any user whose status is not "active" (suspended or deactivated).
 export function assertUserActive(user: { status: string } | null): void {
   if (!user || user.status !== "active") {
     throw new APIError("FORBIDDEN", { message: NOT_ACTIVE_MESSAGE, code: "ACCOUNT_NOT_ACTIVE" });

@@ -22,8 +22,8 @@ export default async function EmailVerifiedPage({ searchParams }: { searchParams
               {error === 'TOKEN_EXPIRED' ? 'This link has expired.' : 'This link is not valid or was already used.'} Log in and we will send you a new one.
             </p>
             <div className="flex flex-wrap gap-3 text-sm font-semibold">
-              <Link href={LOGIN.customer} className="text-[#c8151d] hover:underline">Customer sign in</Link>
-              <Link href={LOGIN.staff} className="text-[#c8151d] hover:underline">Staff sign in</Link>
+              <Link href={LOGIN.customer} className="text-[#c8151d] hover:underline">Customer login</Link>
+              <Link href={LOGIN.staff} className="text-[#c8151d] hover:underline">Staff login</Link>
             </div>
           </>
         ) : (
@@ -31,7 +31,7 @@ export default async function EmailVerifiedPage({ searchParams }: { searchParams
             <h1 className="text-2xl font-bold uppercase tracking-wide text-[#2a2322]" style={{ fontFamily: 'var(--font-oswald)' }}>Email confirmed</h1>
             <p className="text-sm text-[#5b5150] mt-2 mb-5">Thank you. Your account is ready.</p>
             <Link
-              href={user ? (isStaff ? HOME.staff : '/') : LOGIN.customer}
+              href={user ? (user.userType === 'super_admin' ? HOME.platform : isStaff ? HOME.staff : '/') : LOGIN.customer}
               className="inline-flex items-center h-10 px-5 rounded-full bg-[#c8151d] hover:bg-[#a3111a] text-white text-sm font-semibold"
             >
               {user ? (isStaff ? 'Go to dashboard' : 'Start shopping') : 'Login'}

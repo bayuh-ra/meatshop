@@ -4,7 +4,7 @@ import { AuthCard } from '@/components/auth/auth-card';
 
 export const metadata: Metadata = { title: 'Staff login' };
 
-export default async function StaffSignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+export default async function StaffLoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
   return (
     <AuthCard title="Staff login" sub="For Jovanne’s Meat Shop staff accounts.">

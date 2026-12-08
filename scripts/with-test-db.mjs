@@ -10,7 +10,7 @@ const url = process.env.TEST_DATABASE_URL;
 if (!url) throw new Error('TEST_DATABASE_URL is not set (.env.test.local).');
 if (url.includes(PRODUCTION_ENDPOINT)) throw new Error('TEST_DATABASE_URL points at production. Refusing to run.');
 
-const env = { ...process.env, DATABASE_URL: url, DIRECT_URL: url, SUPER_ADMIN_EMAIL: process.env.E2E_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD: process.env.E2E_ADMIN_PASSWORD };
+const env = { ...process.env, DATABASE_URL: url, DIRECT_URL: url, SUPER_ADMIN_EMAIL: process.env.E2E_ADMIN_EMAIL, SUPER_ADMIN_USERNAME: process.env.E2E_ADMIN_USERNAME, SUPER_ADMIN_PASSWORD: process.env.E2E_ADMIN_PASSWORD };
 const [cmd, ...args] = process.argv.slice(2);
 const child = spawn(cmd, args, { env, stdio: 'inherit', shell: true });
 child.on('exit', (code) => process.exit(code ?? 1));

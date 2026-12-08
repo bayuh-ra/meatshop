@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { PlatformLayout } from '@/app/internal/platform/_components/platform-layout';
+import { PlatformLayout } from '@/app/platform/_components/platform-layout';
 import { Panel, inputClass } from '@/components/common';
 import { Toggle } from '@/app/internal/_components/admin-ui';
 import { mutate, useStore } from '@/contexts/store';

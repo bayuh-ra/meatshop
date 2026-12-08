@@ -2,12 +2,12 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { LayoutDashboard, ClipboardList, ShoppingBag, Bike, ArrowRight, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, ClipboardList, ShoppingBag, Bike, ArrowRight } from 'lucide-react';
 import { moduleOn } from '@/lib/platform';
 import { mutate, useStore } from '@/contexts/store';
 import { BrandLogo } from '@/components/brand';
 
-// Staff sign-in for Jovanne's Meat Shop. In the demo there is no password check:
+// Staff login for Jovanne's Meat Shop. In the demo there is no password check:
 // each card opens one part of the platform with a matching demo account.
 // Customers use the shop website at "/" and riders use "/rider".
 const PORTALS = [
@@ -72,16 +72,6 @@ export default function StaffSignInPage() {
               </Link>
             ))}
           </div>
-          <Link href="/internal/platform"
-            className="mt-3 group flex items-center gap-3 sm:gap-4 rounded-2xl bg-[#2a2322] text-white shadow-sm p-4 hover:bg-[#3d3432] transition-colors">
-            <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center shrink-0"><ShieldCheck className="w-6 h-6" strokeWidth={1.75} /></div>
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold">Platform Owner</p>
-              <p className="text-xs text-stone-300 font-medium">LAP IT Solutions only</p>
-              <p className="text-xs text-stone-400 mt-0.5">Switch modules on or off, set plan limits, manage Super Admin access.</p>
-            </div>
-            <ArrowRight className="w-5 h-5 shrink-0 text-stone-500 group-hover:text-white transition-colors" />
-          </Link>
           <p className="text-center text-xs text-gray-400 mt-6">Demo environment · sample data for Jovanne’s Meat Shop, Digos branch</p>
         </div>
       </div>
