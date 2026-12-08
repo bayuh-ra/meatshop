@@ -159,6 +159,15 @@ describe('updateCategory', () => {
     expect(err.status).toBe(400);
     expect(err.fields).toEqual({ parentId: ['Move or delete its subcategories first'] });
   });
+  it("a category with cuts can't become a subcategory", async () => {
+    h.findCategoryById.mockImplementation(async (id: string) =>
+      id === 'x' ? row({ _count: { children: 0, productCategories: 0, specialDiscountProgramCategories: 0, cutOptionCategories: 2 } }) : row({ id: P }),
+    );
+    const err = await failure(updateCategory(actor, 'x', { parentId: P }));
+    expect(err.status).toBe(400);
+    expect(err.fields).toEqual({ parentId: ['Cuts are offered on it. Untick it in Cuts first.'] });
+    expect(h.updateCategoryRow).not.toHaveBeenCalled();
+  });
   it('turning top-level into a subcategory clears its colour', async () => {
     h.findCategoryById.mockImplementation(async (id: string) => (id === 'x' ? row({}) : row({ id: P })));
     await updateCategory(actor, 'x', { parentId: P });

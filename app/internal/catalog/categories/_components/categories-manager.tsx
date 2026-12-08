@@ -3,7 +3,6 @@
 // Categories master data: customer-app order, category tree and a side editor, saved in the database.
 
 import { useRef, useState } from 'react';
-import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CategoryRow } from '@/types/category';
@@ -13,6 +12,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { CatalogTabs } from '@/app/internal/catalog/_components/catalog-tabs';
 import { NO_COLOR, stripes } from './category-colors';
 import { CategoryTree, useCategoryGroups } from './category-tree';
 import { CategoryForm, type CategoryFormTarget } from './category-form';
@@ -21,12 +21,6 @@ type Props = {
   categories: CategoryRow[];
   perms: { create: boolean; update: boolean; delete: boolean };
 };
-
-const TABS = [
-  { label: 'Products', href: '/internal/catalog/products' },
-  { label: 'Categories', href: '/internal/catalog/categories' },
-  { label: 'Cuts & prep options', href: '/internal/catalog/cuts' },
-];
 
 /** What the side editor shows; an id (not the row) so it always reads the latest data. */
 type View = { mode: 'edit'; id: string } | { mode: 'add'; parentId: string | null };
@@ -88,25 +82,7 @@ export function CategoriesManager({ categories: initial, perms }: Props) {
 
   return (
     <div className="min-w-0">
-      <nav aria-label="Catalog sections" className="mb-4 flex gap-1 border-b border-border">
-        {TABS.map((t) => {
-          const isActive = t.href === '/internal/catalog/categories';
-          return (
-            <Link
-              key={t.href}
-              href={t.href}
-              aria-current={isActive ? 'page' : undefined}
-              className={
-                isActive
-                  ? '-mb-px border-b-2 border-primary px-3 py-2 text-sm font-medium text-foreground'
-                  : 'px-3 py-2 text-sm text-muted-foreground hover:text-foreground'
-              }
-            >
-              {t.label}
-            </Link>
-          );
-        })}
-      </nav>
+      <CatalogTabs active="categories" />
 
       <PageHeader
         eyebrow={`${plural(tops.length, 'category', 'categories')} · ${plural(categories.length - tops.length, 'subcategory', 'subcategories')}`}

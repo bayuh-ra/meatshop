@@ -42,7 +42,7 @@ export function findCategoryById(id: string, db: Db = prisma) {
       color: true,
       imageKey: true,
       sortOrder: true,
-      _count: { select: { children: true, productCategories: true, specialDiscountProgramCategories: true } },
+      _count: { select: { children: true, productCategories: true, specialDiscountProgramCategories: true, cutOptionCategories: true } },
     },
   });
 }

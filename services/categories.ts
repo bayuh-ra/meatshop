@@ -127,6 +127,8 @@ export async function updateCategory(actor: SessionUser, id: string, input: Upda
 
     if (parentChanging && parentId) {
       if (cur._count.children > 0) throw invalid('parentId', 'Move or delete its subcategories first');
+      // Cuts are offered on top-level categories only.
+      if (cur._count.cutOptionCategories > 0) throw invalid('parentId', 'Cuts are offered on it. Untick it in Cuts first.');
       if (parentId === id) throw invalid('parentId', 'Pick a top-level category');
       await assertTopLevel(parentId, tx);
     }

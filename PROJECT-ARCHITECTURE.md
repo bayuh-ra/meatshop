@@ -22,7 +22,7 @@ How the production app is put together: the layers, where each kind of code live
 | Payments | PayMongo + webhooks + wallet + COD | Tables exist (`Payment`, `PaymentWebhookEvent`, `Wallet…`); no code yet |
 | Module switches | Server-side, LAP IT only | Still the localStorage demo (`lib/platform.ts`, `app/internal/platform/*`). Only `plan_limits` is real |
 | Theme | Super admin edits colours and logo | Tokens in `app/globals.css`; the `ThemeSetting` table exists but has no screen |
-| Screens | All modules | Real: auth, Admin access (users, roles, permissions, actions), Branches, Suppliers, Categories. Everything else is prototype |
+| Screens | All modules | Real: auth, Admin access (users, roles, permissions, actions), Branches, Suppliers, Categories, Cuts & prep options. Everything else is prototype |
 
 ---
 
@@ -160,7 +160,7 @@ User (userType: super_admin | admin | branch_staff | customer, roleId, branchId)
 | Auth | `User`, `Session`, `Account`, `Verification`, `RateLimit` |
 | Access | `Module`, `Action`, `Permission`, `Role`, `RolePermission` |
 | Places | `Branch`, `Address`, `PsgcRegion`, `PsgcProvince`, `PsgcCity`, `PsgcBarangay`, `DeliveryZone` |
-| Catalog | `Product`, `ProductImage`, `Category` (nested), `ProductCategory`, `CutOption`, `ProductCutOption`, `BranchProduct` (per-branch price + availability) |
+| Catalog | `Product`, `ProductImage`, `Category` (nested), `ProductCategory`, `CutOption` (+ `CutOptionCategory`), `ProductCutOption`, `BranchProduct` (per-branch price + availability) |
 | Pricing | `Discount`, `SpecialDiscountProgram` (+ `…Category`, `…History`, `…Application`, `…Usage`, `…UsageEntry`) |
 | Inventory | `InventoryBatch` (expiry), `InventoryMovement` (ledger), `Supplier`, `Receiving`, `ReceivingLine`, `StockCount`, `StockCountLine` |
 | Orders | `Customer`, `Order`, `OrderItem`, `OrderItemDiscount`, `OrderEvent` |
@@ -233,6 +233,7 @@ The repo began as a localStorage demo (`contexts/store.tsx`, `lib/seed.ts`, `lib
 | Branches | Real |
 | Suppliers | Real |
 | Categories (photos in the Neon `catalog-images` bucket, `lib/storage.ts`) | Real |
+| Cuts & prep options (offered on top-level categories; `products` permission) | Real |
 | Products, branch products | Next (prototype today) |
 | Inventory, orders, Order Desk, delivery, riders, customers, promotions, reports, support | Prototype |
 | Super Admin (modules, limits, admins, log) | Prototype UI; `plan_limits` table is real |

@@ -12,7 +12,7 @@ A phone-first web platform for ordering fresh meat (beef, pork, chicken — pric
 | App | URL | Who | Status |
 |---|---|---|---|
 | Customer storefront | `/` (`app/(shop)`) | Shoppers: browse, order, pay, track the rider | Prototype UI, demo data removed: shows "not open yet" until products and branches move to the database |
-| Back office | `/internal/...` (`app/internal`) | Staff: Order Desk, catalog, pricing, inventory, riders, settings, reports | Admin access (users, roles, permissions, actions), Branches, Suppliers and Categories are real; the rest is prototype |
+| Back office | `/internal/...` (`app/internal`) | Staff: Order Desk, catalog, pricing, inventory, riders, settings, reports | Admin access (users, roles, permissions, actions), Branches, Suppliers, Categories and Cuts & prep options are real; the rest is prototype |
 | Rider app | `/rider/...` (`app/rider`) | The shop's own riders: jobs, navigation links, proof of delivery, cash collected | Prototype UI; real rider login |
 | Super Admin | `/internal/platform/...` | LAP IT only: module on/off, plan limits | Prototype UI (localStorage); real limits live in `plan_limits` |
 
