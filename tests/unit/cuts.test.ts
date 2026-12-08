@@ -143,7 +143,7 @@ describe('createCut', () => {
     h.findTopLevelCategoryIds.mockResolvedValue([C1]);
     const err = await failure(createCut(actor, input({ categoryIds: [C1, C2] })));
     expect(err.status).toBe(400);
-    expect(err.fields).toEqual({ categoryIds: ['Pick top-level categories'] });
+    expect(err.fields).toEqual({ categoryIds: ['A ticked category was deleted or moved under another. Refresh the page.'] });
     expect(h.insertCut).not.toHaveBeenCalled();
   });
 });
@@ -186,7 +186,9 @@ describe('updateCut', () => {
   });
   it('update of a missing cut is 404', async () => {
     h.findCutById.mockResolvedValue(null);
-    expect((await failure(updateCut(actor, 'x', upd({ name: 'A' })))).status).toBe(404);
+    const err = await failure(updateCut(actor, 'x', upd({ name: 'A' })));
+    expect(err.status).toBe(404);
+    expect(err.message).toBe('This cut was deleted, maybe in another tab.');
   });
 });
 

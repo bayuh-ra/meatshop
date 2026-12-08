@@ -9,7 +9,9 @@ import type { CategoryRow } from '@/types/category';
 import type { CutRow } from '@/types/cut';
 import { useCuts, useDeleteCut } from '@/hooks/use-cuts';
 import { useCategories } from '@/hooks/use-categories';
-import { errorMessage } from '@/lib/api-client';
+import { ApiError, errorMessage } from '@/lib/api-client';
+import { queryKeys } from '@/constants/query-keys';
+import { useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -33,6 +35,7 @@ export function CutsManager({ cuts: initialCuts, categories: initialCategories, 
   const { data: cuts = [] } = useCuts(initialCuts);
   const { data: categories = [] } = useCategories(initialCategories);
   const { tops } = useCategoryGroups(categories);
+  const qc = useQueryClient();
   const remove = useDeleteCut();
   const [filter, setFilter] = useState<CutFilter>('all');
   const [view, setView] = useState<View | null>(null);
@@ -82,6 +85,8 @@ export function CutsManager({ cuts: initialCuts, categories: initialCategories, 
       onError: (err) => {
         toast.error(errorMessage(err));
         setToDelete(null);
+        // Already deleted in another tab: reload so it leaves the list.
+        if (err instanceof ApiError && err.status === 404) void qc.invalidateQueries({ queryKey: queryKeys.cuts });
       },
     });
   };

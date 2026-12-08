@@ -1,0 +1,14 @@
+import { defineConfig } from 'vitest/config';
+
+// Real-database tests: `pnpm test:db`. They run against the Neon "test" branch only
+// (TEST_DATABASE_URL in .env.test.local) and refuse to start on the production endpoint.
+export default defineConfig({
+  test: {
+    environment: 'node',
+    include: ['tests/db/**/*.test.ts'],
+    setupFiles: ['tests/db/setup.ts'],
+    fileParallelism: false,
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
+  },
+});

@@ -17,5 +17,6 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3100",
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { browserName: "chromium" } }],
+  // PW_CHANNEL=chrome uses the installed Google Chrome (fresh profile) instead of a downloaded Chromium.
+  projects: [{ name: "chromium", use: { browserName: "chromium", ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}) } }],
 });

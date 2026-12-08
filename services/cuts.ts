@@ -19,7 +19,11 @@ import {
   setCutCategories,
   updateCutRow,
 } from '../prisma/helper/cut';
-import { invalid, notFound } from './access/shared';
+import { invalid } from './access/shared';
+
+/** Messages for things changed in another tab, so the admin knows to refresh. */
+const CATEGORY_GONE = 'A ticked category was deleted or moved under another. Refresh the page.';
+const CUT_GONE = () => new HttpError(404, 'NOT_FOUND', 'This cut was deleted, maybe in another tab.');
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
@@ -50,7 +54,7 @@ async function assertUniqueName(name: string, selfId: string | null, tx: Tx): Pr
 /** Offered on top-level categories only (spec). */
 async function assertTopLevel(categoryIds: string[], tx: Tx): Promise<void> {
   const found = await findTopLevelCategoryIds(categoryIds, tx);
-  if (found.length !== categoryIds.length) throw invalid('categoryIds', 'Pick top-level categories');
+  if (found.length !== categoryIds.length) throw invalid('categoryIds', CATEGORY_GONE);
 }
 
 /** Free stores 0 whatever the box held; otherwise the amount must pass the fee rule. */
@@ -88,7 +92,7 @@ export function updateCut(actor: SessionUser, id: string, input: UpdateCutInput)
     // Lock first, so the fee rule below is checked against the row this save changes.
     await lockCutRow(id, tx);
     const cur = await findCutById(id, tx);
-    if (!cur) throw notFound('Cut option');
+    if (!cur) throw CUT_GONE();
     const data: Record<string, unknown> = {};
 
     if (input.name !== undefined) {
@@ -120,7 +124,7 @@ export function deleteCut(id: string): Promise<{ id: string }> {
     // Lock first, so no order can pick this cut between the count and the delete.
     await lockCutRow(id, tx);
     const cur = await findCutById(id, tx);
-    if (!cur) throw notFound('Cut option');
+    if (!cur) throw CUT_GONE();
     const used = cur._count.orderItems;
     if (used > 0) throw new HttpError(409, 'IN_USE', `Used on ${used} ${used === 1 ? 'order' : 'orders'}. Turn it off instead.`);
     await deleteCutRow(id, tx);

@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { Controller, FormProvider, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { Check, Minus, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import type { z } from 'zod';
 import { cutSchema } from '@/schema/cut';
 import type { CategoryRow } from '@/types/category';
 import type { CutFeeType, CutRow } from '@/types/cut';
@@ -13,9 +13,14 @@ import { useCreateCut, useUpdateCut } from '@/hooks/use-cuts';
 import { LoadingButton } from '@/components/forms/loading-button';
 import { Button } from '@/components/ui/button';
 import { applyApiError } from '@/lib/form-errors';
+import { ApiError } from '@/lib/api-client';
+import { queryKeys } from '@/constants/query-keys';
 import { cn } from '@/lib/utils';
+import { toggleCategory, toValues, type CutFormTarget, type CutValues } from './cut-values';
 
-type Values = z.input<typeof cutSchema>;
+export type { CutFormTarget };
+
+type Values = CutValues;
 
 const FIELDS = ['name', 'instructions', 'feeType', 'fee', 'prepMins', 'categoryIds', 'isActive'] as const;
 
@@ -24,25 +29,6 @@ const FEE_TYPES: { key: CutFeeType; label: string }[] = [
   { key: 'per_kg', label: 'Per kg' },
   { key: 'per_piece', label: 'Per piece' },
 ];
-
-/** What the editor panel shows: a new cut (optionally pre-ticked on a category) or an existing one. */
-export type CutFormTarget = { mode: 'add'; categoryId: string | null } | { mode: 'edit'; cut: CutRow };
-
-const toValues = (target: CutFormTarget): Values => {
-  if (target.mode === 'add') {
-    return { name: '', instructions: '', feeType: 'free', fee: '', prepMins: '0', categoryIds: target.categoryId ? [target.categoryId] : [], isActive: true };
-  }
-  const c = target.cut;
-  return {
-    name: c.name,
-    instructions: c.instructions ?? '',
-    feeType: c.feeType,
-    fee: c.feeType === 'free' ? '' : String(c.feeCents / 100),
-    prepMins: String(c.prepMins),
-    categoryIds: c.categories.map((k) => k.id),
-    isActive: c.isActive,
-  };
-};
 
 const MAX_PREP = 240;
 
@@ -74,6 +60,7 @@ type Props = {
 
 /** Side panel that adds or edits one cut & prep option. */
 export function CutForm({ target, tops, perms, onSaved, onCancel, onDelete }: Props) {
+  const qc = useQueryClient();
   const create = useCreateCut();
   const update = useUpdateCut();
   const [formError, setFormError] = useState('');
@@ -86,7 +73,16 @@ export function CutForm({ target, tops, perms, onSaved, onCancel, onDelete }: Pr
   const onSubmit = form.handleSubmit(() => {
     setFormError('');
     const v = form.getValues();
-    const onError = (err: unknown) => setFormError(applyApiError(err, form.setError, FIELDS));
+    const onError = (err: unknown) => {
+      // Changed in another tab: say so and reload what changed, so the editor shows the real state.
+      if (err instanceof ApiError && err.status === 404) {
+        toast.error(err.message);
+        void qc.invalidateQueries({ queryKey: queryKeys.cuts });
+        return;
+      }
+      if (err instanceof ApiError && err.fields?.categoryIds) void qc.invalidateQueries({ queryKey: queryKeys.categories });
+      setFormError(applyApiError(err, form.setError, FIELDS));
+    };
 
     if (editing) {
       update.mutate(
@@ -271,7 +267,7 @@ export function CutForm({ target, tops, perms, onSaved, onCancel, onDelete }: Pr
             name="categoryIds"
             render={({ field, fieldState }) => {
               const ids = field.value ?? [];
-              const toggle = (id: string) => field.onChange(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+              const toggle = (id: string) => field.onChange(toggleCategory(ids, id));
               return (
                 <div>
                   <p className={LABEL}>

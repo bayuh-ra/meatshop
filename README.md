@@ -150,6 +150,9 @@ pnpm format <paths>   # prettier --write on the files you changed
 pnpm test               # vitest unit tests (tests/unit)
 pnpm test:watch     # vitest in watch mode
 pnpm test:e2e       # Playwright (tests/e2e); needs the server running on :3100
+pnpm test:db         # real-database tests (tests/db) on the Neon "test" branch; needs .env.test.local
+pnpm dev:testdb       # dev server on :3101 using the "test" branch (stop the :3100 server first)
+pnpm test:e2e:testdb  # Playwright against :3101 with the test-only admin from .env.test.local
 pnpm e2e:setup      # creates the E2E test branches in the database
 
 pnpm db:generate    # prisma generate into prisma/generated/ (also runs on install)
