@@ -52,7 +52,7 @@ Verification is `pnpm test`, `pnpm exec tsc --noEmit` (ignore errors under `.nex
 
 The repo started as a localStorage **prototype demo** and is being moved page by page to the real database.
 
-- **Prototype/legacy:** [context/store.tsx](context/store.tsx) (+ `lib/seed.ts`, `lib/logic.ts`, `lib/platform.ts`, `types/index.ts`) keeps a fake shared data set in `localStorage`. Most of `app/(shop)`, `app/rider`, `components/shopper/*`, most `app/internal/*` pages, the sidebar's `perm` strings, and the Platform Owner screens (`app/internal/platform/*`) still read from it. `PRESENTER_GUIDE.md` and `start-demo.bat` belong to this demo.
+- **Prototype/legacy:** [contexts/store.tsx](contexts/store.tsx) (+ `lib/seed.ts`, `lib/logic.ts`, `lib/platform.ts`, `types/index.ts`) keeps a fake shared data set in `localStorage`. Most of `app/(shop)`, `app/rider`, `components/shopper/*`, most `app/internal/*` pages, the sidebar's `perm` strings, and the Platform Owner screens (`app/internal/platform/*`) still read from it. `docs/PRESENTER_GUIDE.md` and `start-demo.bat` belong to this demo.
 - **Real (database-backed):** auth, the Admin access screens (`app/internal/admin/{users,roles,permissions,actions}`) and `app/internal/admin/branches`. Move a prototype page by following that pattern — never by extending the store.
 
 ### Request flow / auth
@@ -68,6 +68,11 @@ The repo started as a localStorage **prototype demo** and is being moved page by
 - `app/(shop)/*` — customer storefront, no URL prefix.
 - `app/(auth)/*` — login pages, outside the guarded layouts: customer `/login` `/sign-up`; staff `/internal/login`; rider `/rider/login` (riders cannot sign up — admins create them). Each has its own forgot/reset pages.
 - `app/api/admin/*` — permission-guarded APIs for the back office.
+- **Folder standard:** follow the template tree in [README.md § Folder Structure](README.md#folder-structure). In short:
+  - Components used by one route go in that route's `_components/` folder, as kebab-case files with no leading `_` on the file name.
+  - Components used by 2+ routes go in `components/`. RBAC components go in `components/rbac/`.
+  - Contexts go in `contexts/`, one-off scripts in `scripts/`, images in `public/images/`.
+  - Never add `actions/`, because we use API routes.
 - Wording: **"Login"** (buttons) / "log in" (sentences) and **"Sign up"** only — never "sign in" or "register". "Sign in with Google" keeps Google's wording. Say "Order Desk"/"Order Management", never "POS".
 
 ### API routes — the layered pattern

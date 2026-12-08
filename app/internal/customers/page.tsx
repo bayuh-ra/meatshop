@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
 import { AccessDenied, inputClass, selectClass } from '@/components/common';
-import { mutate, addAudit, useStore } from '@/context/store';
+import { mutate, addAudit, useStore } from '@/contexts/store';
 import { can, distanceKm, exportCsv, peso, pesoShort, STATUS_LABEL } from '@/lib/logic';
 import { useNow } from '@/app/internal/_components/reports/ui';
 import { DAY } from '@/app/internal/_components/reports/analytics';

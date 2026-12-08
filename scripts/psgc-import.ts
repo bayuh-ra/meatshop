@@ -1,13 +1,13 @@
 // Loads the official PSGC publication datafile (Excel from psa.gov.ph) into the psgc_* tables.
-//   npm run psgc:import -- "C:\path\to\PSGC-<quarter>-<year>-Publication-Datafile.xlsx"          (dry run)
-//   npm run psgc:import -- "C:\path\to\PSGC-...xlsx" --apply                                    (writes)
+//   pnpm psgc:import -- "C:\path\to\PSGC-<quarter>-<year>-Publication-Datafile.xlsx"          (dry run)
+//   pnpm psgc:import -- "C:\path\to\PSGC-...xlsx" --apply                                    (writes)
 // Writes only to the database in .env.local. Re-running is safe: new codes are added, renamed ones updated.
 // Must stay the first import: loads .env.local before the db module reads process.env.
-import "./load-env";
+import "../prisma/load-env";
 
 import ExcelJS from "exceljs";
 import { prisma } from "../lib/db";
-import { buildPsgc, type RawPsgcRow } from "./psgc-data";
+import { buildPsgc, type RawPsgcRow } from "../prisma/psgc-data";
 
 const CHUNK = 2000;
 

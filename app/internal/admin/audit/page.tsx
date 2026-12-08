@@ -7,7 +7,7 @@ import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
 import { AccessDenied, EmptyState, Panel, Pill, Toolbar, inputClass, selectClass } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useStore } from '@/context/store';
+import { useStore } from '@/contexts/store';
 import { branchName, can, exportCsv, fmtDateTime, timeAgo } from '@/lib/logic';
 import { cn } from '@/lib/utils';
 

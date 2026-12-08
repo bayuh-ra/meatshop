@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Check, Eye, EyeOff, X } from 'lucide-react';
 import type { AppState, Customer } from '@/types';
-import { mutate, uid } from '@/context/store';
+import { mutate, uid } from '@/contexts/store';
 import { cn } from '@/lib/utils';
 import { BrandWordmark } from '@/components/brand';
 import { Cleavers } from '@/components/shopper/cleavers';

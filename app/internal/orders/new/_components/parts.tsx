@@ -9,11 +9,11 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { ProductImage, isPhoto } from '@/components/product-image';
 import { PinPicker, type Pin } from '@/components/shopper/pin-picker';
 import { normalizePhMobile } from '@/components/shopper/auth-screens';
-import { addAudit, mutate, uid } from '@/context/store';
+import { addAudit, mutate, uid } from '@/contexts/store';
 import { calcDeliveryFee, cutCharge, cutFeeText, peso } from '@/lib/logic';
 import type { Address, AppState, Branch, Customer, CutOption, Product } from '@/types';
 import { cn } from '@/lib/utils';
-import { ICON, OSWALD } from '../../catalog/_ui';
+import { ICON, OSWALD } from '@/app/internal/catalog/_components/ui';
 
 // ---------- shared bits ----------
 export const C = { charcoal: '#2a2322', red: '#c8151d', cream: '#f5f1ec', card: '#fffdfb', border: '#eadfd6', green: '#1f6b3f' };

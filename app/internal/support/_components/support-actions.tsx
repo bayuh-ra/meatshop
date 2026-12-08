@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { AlertTriangle, ShieldAlert } from 'lucide-react';
-import { mutate, addAudit, addNotification, currentUserName } from '@/context/store';
+import { mutate, addAudit, addNotification, currentUserName } from '@/contexts/store';
 import { applyStatus, can, getSetting, num, peso, pesoShort, placeOrder, recalc, PAYMENT_LABEL, OPEN_STATUSES } from '@/lib/logic';
 import type { AppState, Conversation, Order } from '@/types';
 import { Button } from '@/components/ui/button';

@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Plus, Pencil, Megaphone, Send, Bell, MessageSquare, Mail, TicketPercent, Truck, BadgePercent, Download } from 'lucide-react';
 import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
 import { AccessDenied, Panel, Pill, EmptyState, inputClass, selectClass } from '@/components/common';
-import { mutate, addAudit, addNotification, useStore, uid } from '@/context/store';
+import { mutate, addAudit, addNotification, useStore, uid } from '@/contexts/store';
 import { can, peso, pesoShort, fmtDate, exportCsv, cityName } from '@/lib/logic';
 import type { AppState, Customer, Voucher } from '@/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';

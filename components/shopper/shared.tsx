@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useLayoutEffect } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, Minus, Phone, Plus, Snowflake, X } from 'lucide-react';
 import type { Address, AppState, Branch, CartLine, Customer, CutOption, Fulfillment, Order, Product, SubstitutionPref } from '@/types';
-import { mutate } from '@/context/store';
+import { mutate } from '@/contexts/store';
 import { available, cutCharge, getPriceInfo, getSetting, num, peso } from '@/lib/logic';
 import { cn } from '@/lib/utils';
 import { ProductImage as PhotoImg, isPhoto } from '@/components/product-image';

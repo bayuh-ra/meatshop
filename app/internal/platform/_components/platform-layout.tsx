@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Gauge, ToggleRight, SlidersHorizontal, UserCog, ScrollText, LogOut, ShieldCheck, KeySquare } from 'lucide-react';
-import { mutate, useStore } from '@/context/store';
+import { mutate, useStore } from '@/contexts/store';
 import { authClient } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
 import { LOGIN } from '@/constants/routes';
@@ -40,7 +40,7 @@ export function PlatformLayout({ title, children }: { title: string; children: R
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex fixed inset-y-0 left-0 w-60 bg-[#2a2322] text-slate-300 flex-col z-30">
         <div className="h-16 flex items-center gap-2 px-4 border-b border-white/10">
-          <Image src="/lap-logo.png" alt="LAP" width={100} height={71} className="h-8 w-8 object-contain" />
+          <Image src="/images/lap-logo.png" alt="LAP" width={100} height={71} className="h-8 w-8 object-contain" />
           <div className="leading-tight">
             <p className="text-white font-bold text-sm" style={{ fontFamily: 'var(--font-oswald)' }}>Platform Owner</p>
             <p className="text-[11px] text-slate-400">LAP IT Solutions</p>
@@ -69,7 +69,7 @@ export function PlatformLayout({ title, children }: { title: string; children: R
       <header className="lg:hidden sticky top-0 z-30 bg-[#2a2322] text-slate-300">
         <div className="h-14 flex items-center justify-between px-4">
           <div className="flex items-center gap-2">
-            <Image src="/lap-logo.png" alt="LAP" width={100} height={71} className="h-7 w-7 object-contain" />
+            <Image src="/images/lap-logo.png" alt="LAP" width={100} height={71} className="h-7 w-7 object-contain" />
             <p className="text-white font-bold text-sm">Platform Owner</p>
           </div>
           <button type="button" onClick={signOut} className="flex items-center gap-1.5 text-xs hover:text-white"><LogOut className="w-4 h-4" /> Sign out</button>

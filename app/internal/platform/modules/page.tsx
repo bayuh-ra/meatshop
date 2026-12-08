@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { PlatformLayout } from '@/app/internal/platform/_components/platform-layout';
 import { Panel, inputClass } from '@/components/common';
 import { Toggle } from '@/app/internal/_components/admin-ui';
-import { mutate, useStore } from '@/context/store';
+import { mutate, useStore } from '@/contexts/store';
 import { CORE_SCREENS, MODULES, addPlatformLog, moduleOn } from '@/lib/platform';
 import { timeAgo } from '@/lib/logic';
 import type { ModuleKey } from '@/types';

@@ -10,8 +10,8 @@ import { exportCsv, getSetting, num, peso, pesoShort } from '@/lib/logic';
 import type { AppState, Rider } from '@/types';
 import { ownRiders, PAY_RULES } from '@/components/delivery/helpers';
 import { cn } from '@/lib/utils';
-import { Avatar, ICON, OSWALD, STATE, riderView } from './_own';
-import { scrollToDetail, selRowCls, smallCaps } from './_cod';
+import { Avatar, ICON, OSWALD, STATE, riderView } from '@/app/internal/delivery/riders/_components/own';
+import { scrollToDetail, selRowCls, smallCaps } from '@/app/internal/delivery/riders/_components/cod';
 
 type Week = 'this' | 'last';
 const DAY_LABEL = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

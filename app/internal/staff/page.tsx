@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { LayoutDashboard, ClipboardList, ShoppingBag, Bike, ArrowRight, ShieldCheck } from 'lucide-react';
 import { moduleOn } from '@/lib/platform';
-import { mutate, useStore } from '@/context/store';
+import { mutate, useStore } from '@/contexts/store';
 import { BrandLogo } from '@/components/brand';
 
 // Staff sign-in for Jovanne's Meat Shop. In the demo there is no password check:
@@ -43,7 +43,7 @@ export default function StaffSignInPage() {
           </div>
         </div>
         <div className="relative z-10 flex items-center gap-2 text-xs text-stone-400">
-          <Image src="/lap-logo.png" alt="LAP I.T. Solutions" width={100} height={71} className="h-6 w-auto opacity-80" />
+          <Image src="/images/lap-logo.png" alt="LAP I.T. Solutions" width={100} height={71} className="h-6 w-auto opacity-80" />
           Platform by LAP I.T. Solutions Inc.
         </div>
       </div>

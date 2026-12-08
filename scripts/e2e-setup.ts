@@ -3,7 +3,7 @@
 // Safe to run again: it upserts by branch code. Run it yourself, once, against the DEV database:
 //   npm run e2e:setup
 // Must stay the first import: loads .env.local before env/db modules read process.env.
-import "./load-env";
+import "../prisma/load-env";
 
 import { prisma } from "../lib/db";
 

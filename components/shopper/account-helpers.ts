@@ -3,7 +3,7 @@
 // Small helpers for the My account pages, the header account menu and stock alerts.
 
 import type { Customer, CustomerNotifyPrefs, SavedPaymentMethod } from '@/types';
-import { mutate } from '@/context/store';
+import { mutate } from '@/contexts/store';
 import { useShop } from './shared';
 
 /** "0917 123 4567" → "+63 917 123 4567". Leaves other formats unchanged. */

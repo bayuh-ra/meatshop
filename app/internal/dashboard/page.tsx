@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronRight, Clock, CheckCircle2, Plus, Snowflake, Store, Truck } from 'lucide-react';
 import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
-import { useStore } from '@/context/store';
+import { useStore } from '@/contexts/store';
 import { useNow } from '@/app/internal/_components/reports/ui';
 import { userBranchIds, branchName, peso, timeAgo, isToday, PAYMENT_LABEL } from '@/lib/logic';
 import { moduleOn } from '@/lib/platform';

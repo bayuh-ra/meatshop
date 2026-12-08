@@ -6,13 +6,13 @@ import { toast } from 'sonner';
 import { ArrowRight, Check, Download, EyeOff, FileDown, ScanBarcode, Store, Upload, XCircle } from 'lucide-react';
 import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
 import { AccessDenied } from '@/components/common';
-import { addAudit, currentUserName, mutate, uid, useStore } from '@/context/store';
+import { addAudit, currentUserName, mutate, uid, useStore } from '@/contexts/store';
 import { guardLimit } from '@/lib/platform';
 import { branchName, can, getPrice, onHand, peso } from '@/lib/logic';
 import type { AppState, CatalogFile, Product } from '@/types';
 import { categoryPath, isOnlineAt, offlineTag, parseCsv, subcategoriesOf, topCategories } from '@/app/internal/_components/catalog-shared';
 import { cn } from '@/lib/utils';
-import { CardHeading, CatalogCard, CatalogHeader, GreenToggle, ICON, OSWALD, OutlineButton, RedButton } from '../_ui';
+import { CardHeading, CatalogCard, CatalogHeader, GreenToggle, ICON, OSWALD, OutlineButton, RedButton } from '@/app/internal/catalog/_components/ui';
 
 const CRUMBS = [{ label: 'Catalog' }, { label: 'Products', href: '/internal/catalog/products' }, { label: 'Import / export' }];
 const HISTORY_DAYS = 30;

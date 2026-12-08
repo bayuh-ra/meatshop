@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import {
   C, Card, type Ctx, EmptyRow, Kpi, KpiStrip, Legend, OrderLink, PAY_NAME, PayChip, RANGE_LABEL, Segmented, ShareCell, StatusChip,
   TableWrap, Td, Th, VsPrev, fmtPlaced, gatewayFee, gatewayPct, pct, pesoK,
-} from './_ui';
+} from '@/app/internal/reports/_components/ui';
 
 type Row = { key: string; name: string; sales: number; orders: number; prev: number; pending?: number; fees?: number };
 

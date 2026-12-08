@@ -7,7 +7,7 @@ import type { AppState, Order } from '@/types';
 import { dayKey, isSale, itemQty, lineTotal, onHandMap, sum } from '@/app/internal/_components/reports/analytics';
 import { Delta } from '@/app/internal/_components/reports/ui';
 import { cn } from '@/lib/utils';
-import { C, Card, type Ctx, EmptyRow, Kpi, KpiStrip, Legend, Segmented, TableWrap, Td, Th, fmtNum, pct } from './_ui';
+import { C, Card, type Ctx, EmptyRow, Kpi, KpiStrip, Legend, Segmented, TableWrap, Td, Th, fmtNum, pct } from '@/app/internal/reports/_components/ui';
 
 type ProductRow = { id: string; name: string; sku: string; weighed: boolean; revenue: number; qty: number; cost: number; orders: number; margin: number; marginPct: number };
 

@@ -10,7 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { addAudit, addNotification, currentUserName, mutate, uid, useStore } from '@/context/store';
+import { addAudit, addNotification, currentUserName, mutate, uid, useStore } from '@/contexts/store';
 import { branchName, can, exportCsv, fmtDateTime, peso, pesoShort, stockSummary } from '@/lib/logic';
 import type { AppState, PurchaseOrder } from '@/types';
 import { Field, StateBadge } from '@/app/internal/_components/catalog-shared';

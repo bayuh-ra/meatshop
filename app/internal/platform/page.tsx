@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ToggleRight, SlidersHorizontal, UserCog, ArrowRight } from 'lucide-react';
 import { PlatformLayout } from '@/app/internal/platform/_components/platform-layout';
 import { Panel, StatCard } from '@/components/common';
-import { useStore } from '@/context/store';
+import { useStore } from '@/contexts/store';
 import { LIMITS, MODULES, limitUsage, moduleOn } from '@/lib/platform';
 import { timeAgo } from '@/lib/logic';
 import { cn } from '@/lib/utils';

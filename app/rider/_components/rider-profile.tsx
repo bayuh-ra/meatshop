@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Bike, LogOut, Store, Users, Wallet } from 'lucide-react';
 import type { Rider } from '@/types';
-import { mutate, useStore } from '@/context/store';
+import { mutate, useStore } from '@/contexts/store';
 import { branchName, fmtDate } from '@/lib/logic';
 import { VEHICLE_LABEL } from '@/components/delivery/helpers';
 import { useRider } from './rider-shell';

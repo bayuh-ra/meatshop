@@ -224,7 +224,7 @@ Reference implementation: **Branches** — `schema/branch.ts` → `app/api/admin
 
 ## 10. Prototype → real migration
 
-The repo began as a localStorage demo (`context/store.tsx`, `lib/seed.ts`, `lib/logic.ts`, `types/index.ts`). Screens are moved to the database one module at a time, **master data first**, never by extending the store.
+The repo began as a localStorage demo (`contexts/store.tsx`, `lib/seed.ts`, `lib/logic.ts`, `types/index.ts`). Screens are moved to the database one module at a time, **master data first**, never by extending the store.
 
 | Area | Status |
 | --- | --- |
@@ -270,12 +270,14 @@ app/(shop)            storefront
 app/internal          back office (admin/, platform/, catalog/, orders/, inventory/, delivery/, …)
 app/rider             rider app
 app/api               auth/[...all], register, admin/*
-components/           shared: auth, data-table, email, forms, providers, ui (shadcn), page-header
+components/           shared by 2+ routes: auth, data-table, delivery, email, forms, providers, rbac, shopper, ui (shadcn), page-header
 constants/            routes, query keys, flags
-context/              prototype store (legacy)
+contexts/             prototype store (legacy)
 hooks/                createCrudHooks, useFormDialog, use<Entities>, use-data-table-client
 lib/                  auth/, rbac/, email/, http, api-client, form-errors, env, db, rate-limit, route-access
-prisma/               schema.prisma, migrations/, helper/, seed.ts, seed-data.ts, psgc-import.ts, generated/
+prisma/               schema.prisma, migrations/, helper/, seed.ts, seed-data.ts, psgc-data.ts, load-env.ts, generated/
+public/images/        logos, photos/
+scripts/              e2e-setup.ts, psgc-import.ts (run with pnpm e2e:setup / pnpm psgc:import)
 schema/               Zod schemas
 services/             business rules (branches.ts, access/)
 tests/                unit/, e2e/
@@ -290,6 +292,6 @@ proxy.ts              optimistic login check per route kind
 | `pnpm e2e:setup` upserts branches directly | Can push open branches past the plan limit in the dev database | Run only when needed; consider closing E2E branches or seeding them closed |
 | Older screens use hex colours | Theme change won't reach them | Switch to tokens when each screen moves to the database |
 | `components/ui/button.tsx` hard-codes hex colours | Same | Change to `bg-primary` in its own small change |
-| Lint error in `context/store.tsx:137` | Pre-existing, prototype only | Leave until the store is retired |
+| Lint error in `contexts/store.tsx:137` | Pre-existing, prototype only | Leave until the store is retired |
 | Weight tolerance default, confirmation timeout, SMS budget | Spec leaves them open | Ask the client |
 | Business name, theme colours, product fields (cuts, weight), PayMongo tier | Needed for domain, email and catalog | Client meeting Wed Dec 9, 2026 |

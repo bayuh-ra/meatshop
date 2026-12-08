@@ -17,8 +17,8 @@
     "db:validate": "prisma validate",
     "postinstall": "prisma generate",
     "test:e2e": "playwright test",
-    "e2e:setup": "tsx prisma/e2e-setup.ts",
-    "psgc:import": "tsx prisma/psgc-import.ts",
+    "e2e:setup": "tsx scripts/e2e-setup.ts",
+    "psgc:import": "tsx scripts/psgc-import.ts",
     "format": "prettier --write"
   },
   "dependencies": {

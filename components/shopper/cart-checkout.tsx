@@ -7,7 +7,7 @@ import {
   TriangleAlert, Wallet,
 } from 'lucide-react';
 import type { Fulfillment, PaymentMethod, Product } from '@/types';
-import { mutate } from '@/context/store';
+import { mutate } from '@/contexts/store';
 import { applyVoucher, available, calcDeliveryFee, cutFeeText, getPriceInfo, getSetting, num, ONLINE_METHODS, PAYMENT_LABEL, peso, placeOrder, pesoShort, slotBookable } from '@/lib/logic';
 import { moduleOn } from '@/lib/platform';
 import { cn } from '@/lib/utils';

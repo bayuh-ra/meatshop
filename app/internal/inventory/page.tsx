@@ -13,7 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { addAudit, addNotification, currentUserName, mutate, uid, useStore } from '@/context/store';
+import { addAudit, addNotification, currentUserName, mutate, uid, useStore } from '@/contexts/store';
 import { branchName, can, exportCsv, fmtDateTime, fmtTime, getSetting, num, onHand, peso, pesoShort, stockSummary } from '@/lib/logic';
 import type { AppState, Category, MovementType, Product, Receiving, StockCount, Transfer } from '@/types';
 import {
@@ -21,7 +21,7 @@ import {
 } from '@/app/internal/_components/catalog-shared';
 import { cn } from '@/lib/utils';
 import { ProductImage } from '@/components/product-image';
-import { CardHeading, CatalogCard, ICON, OSWALD, OutlineButton, RedButton, stripes, urlParam } from '../catalog/_ui';
+import { CardHeading, CatalogCard, ICON, OSWALD, OutlineButton, RedButton, stripes, urlParam } from '@/app/internal/catalog/_components/ui';
 
 const CRUMBS = [{ label: 'Operations' }, { label: 'Inventory' }];
 

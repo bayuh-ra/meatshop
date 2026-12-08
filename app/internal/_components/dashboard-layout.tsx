@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { authClient } from '@/lib/auth-client';
 import { MobileNav, Sidebar } from './sidebar';
 import { ClientGate } from '@/components/platform-gates';
-import { mutate, resetDemo, useStore } from '@/context/store';
+import { mutate, resetDemo, useStore } from '@/contexts/store';
 import { currentRole, currentUser, timeAgo, userBranchIds, playAlert } from '@/lib/logic';
 import { LOGIN } from '@/constants/routes';
 import {

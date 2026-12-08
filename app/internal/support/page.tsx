@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
 import { AccessDenied, Pill, StatusBadge, PaymentBadge, EmptyState, inputClass, selectClass } from '@/components/common';
-import { mutate, addAudit, addNotification, useStore, currentUserName, useTick } from '@/context/store';
+import { mutate, addAudit, addNotification, useStore, currentUserName, useTick } from '@/contexts/store';
 import { can, branchName, cityName, peso, pesoShort, timeAgo, fmtTime, playAlert, currentRole, getSetting, num } from '@/lib/logic';
 import type { AppState, Conversation } from '@/types';
 import { Button } from '@/components/ui/button';

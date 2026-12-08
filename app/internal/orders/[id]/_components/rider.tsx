@@ -9,7 +9,7 @@ import { liveRiderPos, orderDistance, riderJobs } from '@/components/delivery/he
 import { distanceKm, fmtTime, getSetting, num, riderPosition } from '@/lib/logic';
 import type { AppState, Order, Rider } from '@/types';
 import { cn } from '@/lib/utils';
-import { ICON, OSWALD, Tag, initials } from './_parts';
+import { ICON, OSWALD, Tag, initials } from '@/app/internal/orders/[id]/_components/parts';
 
 /** Motorcycle minutes for a distance (~25 km/h in town), at least 1. */
 export const rideMins = (km: number) => Math.max(1, Math.round((km / 25) * 60));

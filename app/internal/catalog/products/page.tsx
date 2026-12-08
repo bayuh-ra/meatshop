@@ -15,7 +15,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
-import { addAudit, mutate, uid, useStore } from '@/context/store';
+import { addAudit, mutate, uid, useStore } from '@/contexts/store';
 import { guardLimit } from '@/lib/platform';
 import { branchName, can, cutFeeText, getPriceInfo, peso, stockSummary } from '@/lib/logic';
 import type { AppState, Category, Product, StorageType, TaxType, UnitOfMeasure } from '@/types';
@@ -25,7 +25,7 @@ import {
 import { cn } from '@/lib/utils';
 import { ProductImage, isPhoto } from '@/components/product-image';
 import { PhotoField } from '@/app/internal/catalog/_components/photo-field';
-import { CatalogCard, CatalogHeader, GreenToggle, ICON, OSWALD, RedButton, outlineLinkClass, urlParam } from '../_ui';
+import { CatalogCard, CatalogHeader, GreenToggle, ICON, OSWALD, RedButton, outlineLinkClass, urlParam } from '@/app/internal/catalog/_components/ui';
 
 const STATUSES: Product['status'][] = ['draft', 'active', 'hidden', 'discontinued'];
 const UNITS: UnitOfMeasure[] = ['pc', 'pack', 'kg', 'g', 'L'];

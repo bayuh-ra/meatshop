@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Field, Toggle } from '@/app/internal/_components/admin-ui';
-import { addAudit, mutate, uid, useStore } from '@/context/store';
+import { addAudit, mutate, uid, useStore } from '@/contexts/store';
 import { can, cityName } from '@/lib/logic';
 import type { Banner } from '@/types';
 import { cn } from '@/lib/utils';

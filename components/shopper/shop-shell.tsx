@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Check, ChevronDown, CircleUser, House, Info, LayoutGrid, MapPin, ReceiptText, Search, ShoppingCart, Store, TriangleAlert, Truck, User } from 'lucide-react';
 import type { AppNotification, Fulfillment } from '@/types';
-import { mutate, useStore } from '@/context/store';
+import { mutate, useStore } from '@/contexts/store';
 import { distanceKm, findZone, getSetting, nearestBranch, OPEN_STATUSES, pesoShort } from '@/lib/logic';
 import { cn } from '@/lib/utils';
 import { authClient } from '@/lib/auth-client';

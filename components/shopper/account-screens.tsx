@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, Copy, Gift, Mail, MessageCircle, Phone, Send, Store } from 'lucide-react';
 import type { Conversation } from '@/types';
-import { mutate, uid } from '@/context/store';
+import { mutate, uid } from '@/contexts/store';
 import { fmtDate, fmtTime, getSetting, peso, pesoShort } from '@/lib/logic';
 import { moduleOn } from '@/lib/platform';
 import { cn } from '@/lib/utils';

@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { PlatformLayout } from '@/app/internal/platform/_components/platform-layout';
 import { Panel } from '@/components/common';
 import { Checkbox } from '@/components/ui/checkbox';
-import { mutate, useStore } from '@/context/store';
+import { mutate, useStore } from '@/contexts/store';
 import { PERMISSION_ACTIONS, PERMISSION_MODULES } from '@/lib/seed';
 import { PERMISSION_MODULE_LABEL, addPlatformLog } from '@/lib/platform';
 

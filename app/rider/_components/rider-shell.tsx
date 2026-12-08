@@ -9,7 +9,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Briefcase, Star, User, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Order, Rider } from '@/types';
-import { getState, mutate, useStore } from '@/context/store';
+import { getState, mutate, useStore } from '@/contexts/store';
 import { getSetting, num, playAlert } from '@/lib/logic';
 import { moduleOn } from '@/lib/platform';
 import { ModuleOff } from '@/components/platform-gates';

@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
-import { useStore } from '@/context/store';
+import { useStore } from '@/contexts/store';
 import { can } from '@/lib/logic';
 import { moduleForPath, moduleOn } from '@/lib/platform';
 
@@ -112,7 +112,7 @@ function useNav() {
 function Brand({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   return (
     <Link href="/internal/dashboard" title="Jovanne’s Meat Shop" onClick={onNavigate} className="flex items-center gap-2 min-w-0">
-      <Image src="/jovannes-icon.png" alt="Jovanne’s Meat Shop" width={512} height={512} className="h-9 w-9 rounded-lg shrink-0" />
+      <Image src="/images/jovannes-icon.png" alt="Jovanne’s Meat Shop" width={512} height={512} className="h-9 w-9 rounded-lg shrink-0" />
       {!collapsed && (
         <span className="flex flex-col leading-none min-w-0">
           <span className="text-[#ec1b26] font-bold uppercase tracking-wide text-base truncate" style={{ fontFamily: 'var(--font-oswald)' }}>Jovanne’s</span>

@@ -9,8 +9,8 @@ import { MapView, type MapCircle, type MapMarker } from '@/components/map-view';
 import { useNow } from '@/components/delivery/helpers';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import { GreenToggle } from '@/app/internal/catalog/_ui';
-import { addAudit, mutate, uid, useStore } from '@/context/store';
+import { GreenToggle } from '@/app/internal/catalog/_components/ui';
+import { addAudit, mutate, uid, useStore } from '@/contexts/store';
 import {
   branchOpenHours, calcDeliveryFee, can, distanceKm, getSetting, peso, pesoShort, slotCapacity, slotInfo, slotKey, zoneDistanceFee,
 } from '@/lib/logic';

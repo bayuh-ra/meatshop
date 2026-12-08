@@ -9,7 +9,7 @@
   - Rider App
 - **Stack and design:** the same stack and design as the LAP CRM (Tailwind 4, shadcn/ui).
 - **Starting the demo:** run `npm install` once, then double-click `start-demo.bat`. It opens http://localhost:3100/login.
-- **Presenting:** `PRESENTER_GUIDE.md` has the demo script and the demo accounts.
+- **Presenting:** `docs/PRESENTER_GUIDE.md` has the demo script and the demo accounts.
 - **Latest spec:** `docs/Meat-Shop-Platform-Specification-v6.docx`. The code has **not** been updated to this spec yet.
 
 ## Spec decisions since the demo (all in the v6 document)

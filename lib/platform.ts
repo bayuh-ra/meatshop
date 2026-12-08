@@ -5,7 +5,7 @@
 
 import { toast } from 'sonner';
 import type { AppState, LimitKey, ModuleKey } from '../types';
-import { getState, uid } from '../context/store';
+import { getState, uid } from '../contexts/store';
 
 export interface ModuleDef {
   key: ModuleKey;

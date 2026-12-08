@@ -4,13 +4,13 @@ import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Banknote, Bike, Download, Plus, ReceiptText } from 'lucide-react';
 import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
 import { AccessDenied } from '@/components/common';
-import { useStore } from '@/context/store';
+import { useStore } from '@/contexts/store';
 import { can, getSetting, num, pesoShort } from '@/lib/logic';
 import { ownRiders, useNow } from '@/components/delivery/helpers';
 import { cn } from '@/lib/utils';
-import { AddRiderDialog, ICON, OSWALD, OwnRidersTab, RiderDrawer, deliveryMins, exportRiders, riderView } from './_own';
-import { CodTab } from './_cod';
-import { PayTab } from './_pay';
+import { AddRiderDialog, ICON, OSWALD, OwnRidersTab, RiderDrawer, deliveryMins, exportRiders, riderView } from '@/app/internal/delivery/riders/_components/own';
+import { CodTab } from '@/app/internal/delivery/riders/_components/cod';
+import { PayTab } from '@/app/internal/delivery/riders/_components/pay';
 
 type TabKey = 'riders' | 'cod' | 'payouts';
 const TAB_KEYS: TabKey[] = ['riders', 'cod', 'payouts'];

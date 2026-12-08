@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Toggle } from '@/app/internal/_components/admin-ui';
-import { addAudit, mutate, useStore } from '@/context/store';
+import { addAudit, mutate, useStore } from '@/contexts/store';
 import { can, cityName, getSetting, settingSource } from '@/lib/logic';
 import type { AppState, Setting, SettingValue } from '@/types';
 import { cn } from '@/lib/utils';

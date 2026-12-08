@@ -12,14 +12,14 @@ import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
 import { moduleOn } from '@/lib/platform';
 import { AccessDenied, EmptyState, inputClass, selectClass } from '@/components/common';
 import { Checkbox } from '@/components/ui/checkbox';
-import { addAudit, currentUserName, mutate, useStore } from '@/context/store';
+import { addAudit, currentUserName, mutate, useStore } from '@/contexts/store';
 import { useNow } from '@/components/delivery/helpers';
 import {
   CHANNEL_LABEL, PAYMENT_LABEL, STATUS_LABEL, applyStatus, can, confirmOrder, fmtTime, getSetting, isToday, num, peso, timeAgo,
 } from '@/lib/logic';
 import type { Order, OrderChannel, OrderStatus, PaymentStatus } from '@/types';
 import { cn } from '@/lib/utils';
-import { RejectDialog } from './_shared';
+import { RejectDialog } from '@/app/internal/orders/_components/shared';
 
 // Jovanne's Meat Shop — Orders (order desk board + list), matching the approved design.
 const ICON = { strokeWidth: 1.75 };

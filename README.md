@@ -181,55 +181,75 @@ Older prototype screens still contain hex colours; switch them to tokens when yo
 
 ## Folder Structure
 
+Follows the team's Next.js 16 template. Where we differ, it's on purpose — see the notes under the tree.
+
 ```text
 └── freshmart-production/
-    ├── app/                          # Next.js App Router
-    │   ├── (auth)/                   # Login, sign-up, forgot/reset pages (customer, internal/, rider/)
-    │   ├── (shop)/                   # Customer storefront (no URL prefix)
-    │   ├── internal/                 # Back office (real folder → /internal/...)
-    │   │   ├── _components/          # Back-office shell: sidebar, dashboard layout
-    │   │   ├── admin/                # Users, roles, permissions, actions, branches, settings, audit
-    │   │   ├── platform/             # Platform Owner screens (LAP IT)
-    │   │   └── <module>/             # catalog, orders, inventory, delivery, customers, reports, …
-    │   ├── rider/                    # Rider app (/rider/...)
-    │   ├── api/                      # API routes
-    │   │   ├── auth/                 # Better Auth catch-all handler
-    │   │   ├── admin/                # Permission-guarded back-office APIs
-    │   │   └── register/             # Customer sign-up
-    │   ├── unauthorized/             # Shown when a permission check fails
-    │   ├── globals.css               # Global styles + theme tokens
-    │   └── layout.tsx                # Root layout
-    ├── components/                   # Shared components only
-    │   ├── auth/                     # Login/sign-up/reset forms and card
-    │   ├── data-table/               # Reusable TanStack data table
-    │   ├── email/                    # React Email templates
-    │   ├── forms/                    # Form fields (InputField, SelectField, …), FieldShell, FormDialog
-    │   ├── providers/                # App providers (TanStack Query, …)
-    │   ├── ui/                       # shadcn components
-    │   └── page-header.tsx           # Back-office title block
-    ├── constants/                    # Routes, query keys, flags, fixed values
-    ├── context/                      # Prototype localStorage store (legacy — don't extend)
-    ├── docs/                         # Spec, tech stack, checklists, superpowers specs/plans
-    ├── hooks/                        # Shared hooks: createCrudHooks, useFormDialog, use<Entities>
-    ├── lib/                          # Auth, RBAC, http/api client, env, email, utilities
-    ├── prisma/
-    │   ├── generated/                # Prisma client (gitignored)
-    │   ├── helper/                   # The only place with Prisma queries
-    │   ├── migrations/               # Migration history
-    │   ├── schema.prisma             # Full ERD (~60 tables)
-    │   ├── seed.ts / seed-data.ts    # Seed script + reference data (modules, roles, limits)
-    │   └── psgc-import.ts            # Philippine address import
-    ├── public/                       # Logos and images
-    ├── schema/                       # Zod schemas (shared by forms and API)
-    ├── services/                     # Business rules, one file or folder per module
-    ├── tests/
-    │   ├── unit/                     # Vitest
-    │   └── e2e/                      # Playwright
-    ├── types/                        # Shared types (one global folder)
-    ├── proxy.ts                      # Next.js proxy (middleware): optimistic login check per route kind
-    ├── CLAUDE.md                     # Guide for Claude Code (rules, helpers, recipe)
-    └── PROJECT-ARCHITECTURE.md       # Layers, auth, RBAC, data model, migration status
+    ├── app/                                    # Next.js App
+    │   ├── (auth)/                             # Authentication route group: login, sign-up, verify, forgot/reset (customer, internal/, rider/)
+    │   ├── (shop)/                             # Customer storefront route group (no URL prefix)
+    │   │   └── _components/                    # Local components for the storefront
+    │   ├── internal/                           # Back office — real folder → /internal/... (protected)
+    │   │   ├── _components/                    # Local components shared by back-office routes (sidebar, layout)
+    │   │   ├── admin/                          # Users, roles, permissions, actions, branches, settings, audit
+    │   │   ├── platform/                       # Platform Owner screens (LAP IT)
+    │   │   └── <FOLDER_NAME>/                  # Any module route (plural names), with its own _components/
+    │   ├── rider/                              # Rider app — real folder → /rider/... (protected)
+    │   │   └── _components/                    # Local components for the rider app
+    │   ├── api/                                # API routes (we use these instead of Server Actions)
+    │   │   ├── auth/                           # Better Auth catch-all handler
+    │   │   ├── admin/                          # Permission-guarded back-office APIs
+    │   │   └── register/                       # Customer sign-up
+    │   ├── unauthorized/                       # Redirect target when a permission check fails
+    │   ├── globals.css                         # Global styles + theme tokens
+    │   └── layout.tsx                          # Root layout
+    ├── components/                             # Root/global components (used by more than one route)
+    │   ├── auth/                               # Login/sign-up/reset forms and card
+    │   ├── data-table/                         # Data table components
+    │   ├── delivery/                           # Delivery parts shared by back office and rider app
+    │   ├── email/                              # React Email templates
+    │   ├── forms/                              # Custom form components (InputField, SelectField, FormDialog, …)
+    │   ├── providers/                          # Provider components (TanStack Query)
+    │   ├── rbac/                               # Role-Based Access Control components (StaffGuard)
+    │   ├── shopper/                            # Storefront parts shared by (shop), (auth) and internal POS
+    │   ├── ui/                                 # shadcn UI components
+    │   └── page-header.tsx                     # Back-office title block
+    ├── constants/                              # Constant values: routes, query keys, flags, auth rate limits
+    ├── contexts/                               # Custom contexts — prototype localStorage store (legacy, don't extend)
+    ├── docs/                                   # Spec, tech stack, checklists, presenter guide, superpowers specs/plans
+    ├── hooks/                                  # Custom hooks: createCrudHooks, useFormDialog, use<Entities>
+    ├── lib/                                    # Custom libraries/utilities: auth, RBAC, http/api client, env, email
+    ├── prisma/                                 # Prisma related
+    │   ├── generated/                          # Prisma client generated files (gitignored — run pnpm db:generate)
+    │   ├── helper/                             # Prisma helper queries (the only place with Prisma calls)
+    │   ├── migrations/                         # Migration history
+    │   ├── schema.prisma                       # Prisma schema (full ERD, ~60 tables)
+    │   └── seed.ts                             # Seed script (+ seed-data.ts, psgc-data.ts, load-env.ts)
+    ├── public/                                 # Public folder
+    │   └── images/                             # Image assets: logos, photos/
+    ├── schema/                                 # Zod schemas (shared by forms and API)
+    ├── scripts/                                # Custom scripts: e2e-setup.ts, psgc-import.ts
+    ├── services/                               # Business rules + transactions, one file or folder per module
+    ├── tests/                                  # unit/ (Vitest), e2e/ (Playwright)
+    ├── types/                                  # Custom types
+    ├── proxy.ts                                # Next.js proxy (middleware) — optimistic login check per route kind
+    ├── CLAUDE.md                               # Guide for Claude Code (rules, helpers, recipe)
+    └── PROJECT-ARCHITECTURE.md                 # Layers, auth, RBAC, data model, migration status
 ```
+
+**Rules for where files go**
+
+- A component used by one route lives in that route's `_components/` folder (kebab-case file, no leading underscore on the file).
+- A component used by two or more routes moves up to `components/`.
+- One-off scripts go in `scripts/`, not `prisma/`. Images go in `public/images/`.
+
+**Differences from the template (on purpose)**
+
+| Template | Here | Why |
+| --- | --- | --- |
+| `actions/`, `hooks/safe-actions/` | `app/api/` + `services/` + `prisma/helper/` | We use API routes, not Server Actions |
+| `app/(protected)/` | `app/internal/`, `app/rider/` | Supervisor decision (Dec 5): real folders so the URLs show the app |
+| `app/examples/`, `styles/`, `public/fonts`, `public/misc` | not used | Fonts load through `next/font`; no extra styles or examples yet |
 
 ## Coding Patterns & Conventions
 

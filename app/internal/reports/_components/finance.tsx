@@ -9,7 +9,7 @@ import { Delta } from '@/app/internal/_components/reports/ui';
 import { cn } from '@/lib/utils';
 import {
   C, Card, type Ctx, EmptyRow, HBar, Kpi, KpiStrip, Legend, ONLINE, OrderLink, PAY_NAME, PayChip, TableWrap, Td, Th, VsPrev, gatewayFee, gatewayPct, pct,
-} from './_ui';
+} from '@/app/internal/reports/_components/ui';
 
 const PAY_ORDER: PaymentMethod[] = ['gcash', 'cod', 'card', 'pay_at_pickup', 'maya', 'cash'];
 

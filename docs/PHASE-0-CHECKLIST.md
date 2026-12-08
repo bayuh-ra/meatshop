@@ -116,7 +116,7 @@ The 10 tests are:
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit` | no errors |
-| `npx eslint` on the new e2e files, `playwright.config.ts` and `prisma/e2e-setup.ts` | no errors, no warnings |
+| `npx eslint` on the new e2e files, `playwright.config.ts` and `scripts/e2e-setup.ts` | no errors, no warnings |
 | `npx vitest run` | 16 test files, 193 tests, all passed, no warnings |
 | `npx playwright test --list` | 10 tests in 1 file parse |
 | Playwright tests actually run | **not run by the agent** (they need your running server and database). Hannah runs them. |

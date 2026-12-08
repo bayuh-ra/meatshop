@@ -5,7 +5,7 @@ import { exportCsv, getSetting, num } from '@/lib/logic';
 import type { Order } from '@/types';
 import { avg, dayKey, dayLabel, groupBy, stepMinutes } from '@/app/internal/_components/reports/analytics';
 import { Delta } from '@/app/internal/_components/reports/ui';
-import { BarRow, C, Card, type Ctx, Kpi, KpiStrip, pct } from './_ui';
+import { BarRow, C, Card, type Ctx, Kpi, KpiStrip, pct } from '@/app/internal/reports/_components/ui';
 
 const ON_TIME_MINS = 40;
 const HOURS = Array.from({ length: 14 }, (_, i) => 7 + i); // 7a – 8p

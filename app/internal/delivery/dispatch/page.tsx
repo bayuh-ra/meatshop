@@ -11,13 +11,13 @@ import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
 import { AccessDenied } from '@/components/common';
 import { MapView, type MapLine, type MapMarker } from '@/components/map-view';
 import { BRAND } from '@/components/brand';
-import { addAudit, currentUserName, getState, mutate, useStore } from '@/context/store';
+import { addAudit, currentUserName, getState, mutate, useStore } from '@/contexts/store';
 import { assignRider, can, distanceKm, fmtTime, getSetting, num, pesoShort } from '@/lib/logic';
 import type { AppState, Branch, Order, Rider } from '@/types';
 import { deliverBy, orderDistance, ownRiders, rankCandidates, riderJobs, useNow } from '@/components/delivery/helpers';
 import { assignRiderNow, markOrderDelivered, startDelivery } from '@/components/delivery/actions';
-import { ChooseRiderDrawer, rideMins } from '@/app/internal/orders/[id]/_rider';
-import { PAY_SHORT } from '@/app/internal/orders/[id]/_parts';
+import { ChooseRiderDrawer, rideMins } from '@/app/internal/orders/[id]/_components/rider';
+import { PAY_SHORT } from '@/app/internal/orders/[id]/_components/parts';
 import { cn } from '@/lib/utils';
 
 const ICON = { strokeWidth: 1.75 };

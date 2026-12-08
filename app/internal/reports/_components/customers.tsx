@@ -6,7 +6,7 @@ import { cityName, exportCsv, pesoShort } from '@/lib/logic';
 import type { Customer, Order } from '@/types';
 import { DAY, avg, dayKey, groupBy, isSale, netSales, sum } from '@/app/internal/_components/reports/analytics';
 import { Delta } from '@/app/internal/_components/reports/ui';
-import { BarRow, C, Card, type Ctx, EmptyRow, Kpi, KpiStrip, TableWrap, Td, Th, pct } from './_ui';
+import { BarRow, C, Card, type Ctx, EmptyRow, Kpi, KpiStrip, TableWrap, Td, Th, pct } from '@/app/internal/reports/_components/ui';
 
 /** Barangay from the first saved address ("Purok 5, San Miguel, Digos City" → "San Miguel"). */
 function barangay(c: Customer | undefined) {

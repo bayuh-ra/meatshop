@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { addAudit, currentUserName, mutate, useStore } from '@/context/store';
+import { addAudit, currentUserName, mutate, useStore } from '@/contexts/store';
 import { CHANNEL_LABEL, PAYMENT_LABEL, STATUS_LABEL, can, exportCsv, fmtDateTime, isToday, peso } from '@/lib/logic';
 import type { Order, OrderChannel, OrderStatus } from '@/types';
 import { cn } from '@/lib/utils';

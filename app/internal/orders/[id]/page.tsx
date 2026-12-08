@@ -17,7 +17,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
-import { addAudit, addNotification, currentUserName, mutate, useStore } from '@/context/store';
+import { addAudit, addNotification, currentUserName, mutate, useStore } from '@/contexts/store';
 import { liveRiderPos, rankCandidates, useNow, workload } from '@/components/delivery/helpers';
 import { assignRiderNow, markOrderDelivered, startDelivery } from '@/components/delivery/actions';
 import {
@@ -27,13 +27,13 @@ import {
 import type { AppState, Order, OrderItem, OrderStatus, PaymentMethod } from '@/types';
 import { cn } from '@/lib/utils';
 import { moduleOn } from '@/lib/platform';
-import { RejectDialog, cutLabel } from '../_shared';
+import { RejectDialog, cutLabel } from '@/app/internal/orders/_components/shared';
 import { ProductImage } from '@/components/product-image';
 import {
   Banner, BannerActions, BannerLayout, BannerTitle, Card, CardTitle, DarkButton, DarkChip, ICON, LightButton, OSWALD, PAY_LINE, PAY_SHORT, PAY_STATE, PayRow,
   PrepStepper, RedButton, STATUS_PILL, SegmentedProgress, StepPanel, Tag, closingTime, Timeline, clock, darkInput, initials, type TimelineRow,
-} from './_parts';
-import { ChooseRiderDrawer, RiderPickCard, rideMins, riderRows, topPicks } from './_rider';
+} from '@/app/internal/orders/[id]/_components/parts';
+import { ChooseRiderDrawer, RiderPickCard, rideMins, riderRows, topPicks } from '@/app/internal/orders/[id]/_components/rider';
 
 const PICK_LABEL: Record<OrderItem['pickStatus'], { label: string; cls: string }> = {
   pending: { label: 'To pick', cls: 'bg-[#f3ece6] text-[#3d3230]' },

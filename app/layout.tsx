@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, Oswald, Lobster } from 'next/font/google';
 import { Toaster } from 'sonner';
 import './globals.css';
-import { StoreProvider } from '@/context/store';
+import { StoreProvider } from '@/contexts/store';
 import { QueryProvider } from '@/components/providers/query-provider';
 
 // Jovanne's Meat Shop brand fonts:
@@ -15,7 +15,7 @@ const lobster = Lobster({ variable: '--font-lobster', subsets: ['latin'], weight
 export const metadata: Metadata = {
   title: { default: 'Jovanne’s Meat Shop', template: '%s | Jovanne’s Meat Shop' },
   description: 'Premium quality meats from Jovanne’s Meat Shop, Digos City — order online for delivery or pickup.',
-  icons: { icon: '/jovannes-icon.png', apple: '/jovannes-icon.png' },
+  icons: { icon: '/images/jovannes-icon.png', apple: '/images/jovannes-icon.png' },
 };
 
 export const viewport: Viewport = {

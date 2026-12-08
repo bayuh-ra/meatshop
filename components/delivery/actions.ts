@@ -1,7 +1,7 @@
 // Delivery status actions shared by the Order details page, the Dispatch board and the Rider App.
 import { toast } from 'sonner';
 import { applyStatus, assignRider } from '@/lib/logic';
-import { addAudit, currentUserName, mutate } from '@/context/store';
+import { addAudit, currentUserName, mutate } from '@/contexts/store';
 import type { AppState, Order } from '@/types';
 
 /** Assign one of the shop's own riders (Order details suggestions, Choose a rider drawer, Dispatch board). */

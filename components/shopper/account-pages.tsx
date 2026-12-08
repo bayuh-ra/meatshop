@@ -10,7 +10,7 @@ import {
   ShieldCheck, Smartphone, User, Wallet,
 } from 'lucide-react';
 import type { Address, Customer, CustomerNotifyPrefs, SavedPaymentMethod } from '@/types';
-import { mutate, uid } from '@/context/store';
+import { mutate, uid } from '@/contexts/store';
 import { available, nearestBranch, timeAgo } from '@/lib/logic';
 import { cn } from '@/lib/utils';
 import { Container, DIGOS_CENTER, ProductImage, Sheet, useMe, useShop } from './shared';

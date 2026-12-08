@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { PlatformLayout } from '@/app/internal/platform/_components/platform-layout';
 import { Panel, inputClass } from '@/components/common';
-import { mutate, useStore } from '@/context/store';
+import { mutate, useStore } from '@/contexts/store';
 import { LIMITS, addPlatformLog, limitUsage } from '@/lib/platform';
 import type { LimitKey } from '@/types';
 import { cn } from '@/lib/utils';

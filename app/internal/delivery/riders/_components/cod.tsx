@@ -7,7 +7,7 @@ import { CheckCircle2, ChevronDown, ChevronUp, Phone } from 'lucide-react';
 import { fmtTime, peso, pesoShort } from '@/lib/logic';
 import type { AppState, Rider } from '@/types';
 import { cn } from '@/lib/utils';
-import { Avatar, ICON, OSWALD, STATE, areaOf, heldCod, plural, recordRemittance, round2, sameDay, type RiderView } from './_own';
+import { Avatar, ICON, OSWALD, STATE, areaOf, heldCod, plural, recordRemittance, round2, sameDay, type RiderView } from '@/app/internal/delivery/riders/_components/own';
 
 /** Shared master–detail bits (also used by Payout statements). */
 export const selRowCls = (on: boolean) => cn('w-full text-left border-l-[3px] transition-colors', on ? 'bg-[#fdf1f0] border-l-[#c8151d]' : 'border-l-transparent hover:bg-[#faf6f2]');

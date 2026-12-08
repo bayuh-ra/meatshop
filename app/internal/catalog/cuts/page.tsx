@@ -5,12 +5,12 @@ import { toast } from 'sonner';
 import { Check, Clock, Minus, Plus, Slice, Trash2 } from 'lucide-react';
 import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
 import { AccessDenied } from '@/components/common';
-import { addAudit, mutate, uid, useStore } from '@/context/store';
+import { addAudit, mutate, uid, useStore } from '@/contexts/store';
 import { can, cutFeeText } from '@/lib/logic';
 import type { AppState, Category, CutFeeType, CutOption, Product } from '@/types';
 import { topCategories } from '@/app/internal/_components/catalog-shared';
 import { cn } from '@/lib/utils';
-import { CatalogCard, CatalogHeader, CardHeading, GreenToggle, ICON, OSWALD, OutlineButton, RedButton, fieldClass } from '../_ui';
+import { CatalogCard, CatalogHeader, CardHeading, GreenToggle, ICON, OSWALD, OutlineButton, RedButton, fieldClass } from '@/app/internal/catalog/_components/ui';
 
 const CRUMBS = [{ label: 'Catalog' }, { label: 'Products', href: '/internal/catalog/products' }, { label: 'Cuts & prep options' }];
 const MAX_PREP = 60;

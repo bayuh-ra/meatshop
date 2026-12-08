@@ -13,18 +13,18 @@ import {
 import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
 import { AccessDenied } from '@/components/common';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import { addAudit, currentUserName, mutate, useStore } from '@/context/store';
+import { addAudit, currentUserName, mutate, useStore } from '@/contexts/store';
 import {
   applyStatus, available, calcDeliveryFee, can, getPrice, getSetting, num, peso, placeOrder,
 } from '@/lib/logic';
 import type { Address, PaymentMethod, Product } from '@/types';
 import { cn } from '@/lib/utils';
-import { ICON, OSWALD } from '../../catalog/_ui';
+import { ICON, OSWALD } from '@/app/internal/catalog/_components/ui';
 import {
   AddressDialog, ClearDialog, CustomerDialog, DiscountDialog, DoneDialog, GUEST_ID, PayDialog, QtyDialog, Thumb,
   cutLabel, discountAmount, initialsOf, lineAmount, money, priceSuffix, qtyLabel, round2, unitWord, fmtNum,
   type CustomerPick, type Discount, type PayResult, type TicketLine,
-} from './_parts';
+} from '@/app/internal/orders/new/_components/parts';
 
 type Channel = 'walk_in' | 'phone';
 type Fx = 'now' | 'pickup' | 'delivery';

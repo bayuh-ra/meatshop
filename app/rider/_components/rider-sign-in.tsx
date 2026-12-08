@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { ChevronRight, Info } from 'lucide-react';
-import { useStore } from '@/context/store';
+import { useStore } from '@/contexts/store';
 import { branchName } from '@/lib/logic';
 import { BrandIcon, BrandWordmark } from '@/components/brand';
 import { ownRiders } from '@/components/delivery/helpers';

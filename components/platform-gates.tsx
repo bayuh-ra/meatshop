@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Power, UserX, LogIn } from 'lucide-react';
-import { mutate, useStore } from '@/context/store';
+import { mutate, useStore } from '@/contexts/store';
 import { currentUser } from '@/lib/logic';
 import { moduleDef, moduleForPath, moduleOn } from '@/lib/platform';
 import type { ModuleKey } from '@/types';

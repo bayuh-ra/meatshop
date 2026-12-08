@@ -2,7 +2,7 @@
 
 import { PlatformLayout } from '@/app/internal/platform/_components/platform-layout';
 import { EmptyState, Panel } from '@/components/common';
-import { useStore } from '@/context/store';
+import { useStore } from '@/contexts/store';
 import { fmtDateTime } from '@/lib/logic';
 
 export default function PlatformLogPage() {

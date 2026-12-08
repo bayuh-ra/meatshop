@@ -4,17 +4,17 @@ import { useState, useSyncExternalStore } from 'react';
 import { Box, CalendarClock, LineChart, Timer, Users, Wallet } from 'lucide-react';
 import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
 import { AccessDenied } from '@/components/common';
-import { useStore } from '@/context/store';
+import { useStore } from '@/contexts/store';
 import { branchName, can, userBranchIds } from '@/lib/logic';
 import { ExportButtons, outlineButtonClass, useNow } from '@/app/internal/_components/reports/ui';
 import { cn } from '@/lib/utils';
-import { ICON, OSWALD, RANGES, RANGE_LABEL, type Ctx, type Range, Segmented, buildCtx, eyebrow } from './_ui';
-import { SalesTab, salesCsv } from './_sales';
-import { ProductsTab, productsCsv } from './_products';
-import { CustomersTab, customersCsv } from './_customers';
-import { OperationsTab, operationsCsv } from './_operations';
-import { FinanceTab, financeCsv } from './_finance';
-import { ScheduleDialog } from './_schedule';
+import { ICON, OSWALD, RANGES, RANGE_LABEL, type Ctx, type Range, Segmented, buildCtx, eyebrow } from '@/app/internal/reports/_components/ui';
+import { SalesTab, salesCsv } from '@/app/internal/reports/_components/sales';
+import { ProductsTab, productsCsv } from '@/app/internal/reports/_components/products';
+import { CustomersTab, customersCsv } from '@/app/internal/reports/_components/customers';
+import { OperationsTab, operationsCsv } from '@/app/internal/reports/_components/operations';
+import { FinanceTab, financeCsv } from '@/app/internal/reports/_components/finance';
+import { ScheduleDialog } from '@/app/internal/reports/_components/schedule';
 
 type TabKey = 'sales' | 'products' | 'customers' | 'operations' | 'finance';
 const TABS: { key: TabKey; label: string; icon: typeof Box; csv: (ctx: Ctx) => void }[] = [
