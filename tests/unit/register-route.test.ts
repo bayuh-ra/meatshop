@@ -63,7 +63,7 @@ describe("POST /api/register", () => {
   });
 
   it("ignores a userType sent by the client", async () => {
-    await POST(req({ ...validReg, userType: "platform_admin" }), {});
+    await POST(req({ ...validReg, userType: "super_admin" }), {});
     expect(createUserWithPassword).toHaveBeenCalledWith(expect.objectContaining({ userType: "customer" }));
   });
 

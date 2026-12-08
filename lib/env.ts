@@ -15,8 +15,8 @@ const schema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.string().url(),
   // Optional at runtime; the seed script requires them.
-  PLATFORM_ADMIN_EMAIL: optional(z.string().email()),
-  PLATFORM_ADMIN_PASSWORD: optional(z.string().min(12)),
+  SUPER_ADMIN_EMAIL: optional(z.string().email()),
+  SUPER_ADMIN_PASSWORD: optional(z.string().min(12)),
   EMAIL_FROM: z.preprocess(blankToUndefined, z.string().default(DEFAULT_EMAIL_FROM)),
   RESEND_API_KEY: optional(z.string().min(1)),
   // Google sign-in is disabled (code kept). Both flags must be "true" to enable; no socialProviders are configured.

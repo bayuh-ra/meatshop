@@ -4,8 +4,8 @@ import { hasPermission, permissionKey } from "../../lib/rbac/permissions";
 const base = { status: "active" } as const;
 const staff = { ...base, userType: "branch_staff" } as const;
 const customer = { ...base, userType: "customer" } as const;
-const platformAdmin = { ...base, userType: "platform_admin" } as const;
 const superAdmin = { ...base, userType: "super_admin" } as const;
+const admin = { ...base, userType: "admin" } as const;
 const g = new Set(["orders:read", "orders:update"]);
 
 describe("permissionKey", () => {
@@ -19,12 +19,12 @@ describe("hasPermission", () => {
     expect(hasPermission(customer, new Set(["orders:read"]), "orders", "read")).toBe(false));
   it("denies everything to suspended users", () =>
     expect(hasPermission({ ...staff, status: "suspended" }, g, "orders", "read")).toBe(false));
-  it("allows a platform admin any action, including new ones", () =>
-    expect(hasPermission(platformAdmin, new Set(), "orders", "approve")).toBe(true));
-  it("denies a suspended platform admin", () =>
-    expect(hasPermission({ ...platformAdmin, status: "suspended" }, new Set(), "orders", "read")).toBe(false));
-  it("denies super admin the theme module unless granted", () => {
-    expect(hasPermission(superAdmin, new Set(["orders:read"]), "theme", "update")).toBe(false);
-    expect(hasPermission(superAdmin, new Set(["theme:update"]), "theme", "update")).toBe(true);
+  it("allows a super admin any action, including new ones", () =>
+    expect(hasPermission(superAdmin, new Set(), "orders", "approve")).toBe(true));
+  it("denies a suspended super admin", () =>
+    expect(hasPermission({ ...superAdmin, status: "suspended" }, new Set(), "orders", "read")).toBe(false));
+  it("denies admin the theme module unless granted", () => {
+    expect(hasPermission(admin, new Set(["orders:read"]), "theme", "update")).toBe(false);
+    expect(hasPermission(admin, new Set(["theme:update"]), "theme", "update")).toBe(true);
   });
 });

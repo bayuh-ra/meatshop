@@ -11,8 +11,8 @@ datasource db {
 }
 
 enum UserType {
-  platform_admin
   super_admin
+  admin
   branch_staff
   customer
 

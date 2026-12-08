@@ -24,8 +24,8 @@ describe("seed data", () => {
     expect(ACTIONS.map((a) => a.key)).toEqual(["create", "read", "update", "delete"]);
   });
 
-  it("gives Super Admin everything except theme", () => {
-    expect(role("Super Admin")).toMatchObject({ scope: "all_branches", grants: "all_except_theme" });
+  it("gives Admin everything except theme", () => {
+    expect(role("Admin")).toMatchObject({ scope: "all_branches", grants: "all_except_theme" });
   });
 
   it("scopes branch roles to their own branch", () => {
@@ -41,11 +41,11 @@ describe("seed data", () => {
 
 describe("expandGrants", () => {
   it("expands 'all' to every module x action (76 pairs)", () => {
-    expect(pairs("Platform Admin")).toHaveLength(76);
+    expect(pairs("Super Admin")).toHaveLength(76);
   });
 
   it("expands 'all_except_theme' to 72 pairs with no theme", () => {
-    const p = pairs("Super Admin");
+    const p = pairs("Admin");
     expect(p).toHaveLength(72);
     expect(p.some((x) => x.startsWith("theme:"))).toBe(false);
   });

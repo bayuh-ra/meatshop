@@ -149,7 +149,7 @@ test("branch A manager gets 403 creating a user in branch B", async () => {
   });
 
   expect((await api.post("/api/admin/users", { data: body("inB", branchB) })).status()).toBe(403);
-  expect((await api.post("/api/admin/users", { data: body("superByManager", branchA, "super_admin") })).status()).toBe(403);
+  expect((await api.post("/api/admin/users", { data: body("superByManager", branchA, "admin") })).status()).toBe(403);
 
   const own = await api.post("/api/admin/users", { data: body("inA", branchA) });
   expect(own.status()).toBe(201);

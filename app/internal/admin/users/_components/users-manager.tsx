@@ -18,7 +18,7 @@ type Props = {
 };
 
 const OSWALD = { fontFamily: 'var(--font-oswald), Oswald, sans-serif' };
-const TYPE_LABEL: Record<string, string> = { platform_admin: 'Platform admin', super_admin: 'Super admin', branch_staff: 'Branch staff' };
+const TYPE_LABEL: Record<string, string> = { super_admin: 'Super admin', admin: 'Admin', branch_staff: 'Branch staff' };
 const STATUS_CLS: Record<string, string> = {
   active: 'bg-green-100 text-green-800', suspended: 'bg-amber-100 text-amber-800', deactivated: 'bg-gray-200 text-gray-700',
 };
@@ -73,7 +73,7 @@ export function UsersManager({ actor, users, roles, branches, perms }: Props) {
           <tbody>
             {users.map((u) => {
               const self = u.id === actor.id;
-              const locked = u.userType === 'platform_admin';
+              const locked = u.userType === 'super_admin';
               const editable = perms.update && !locked;
               const canChangeStatus = editable && !self;
               return (

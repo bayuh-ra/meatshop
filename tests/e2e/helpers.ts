@@ -36,7 +36,7 @@ export function adminCredentials(): { email: string; password: string } {
   const email = process.env.E2E_ADMIN_EMAIL;
   const password = process.env.E2E_ADMIN_PASSWORD;
   if (!email || !password) {
-    throw new Error("Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD (the seeded platform admin) before running the e2e tests.");
+    throw new Error("Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD (the seeded super admin) before running the e2e tests.");
   }
   return { email, password };
 }

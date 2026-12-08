@@ -35,8 +35,8 @@ export const ACTIONS: { key: ActionKey; name: string }[] = [
 ];
 
 export const DEFAULT_ROLES: { name: string; scope: RoleScopeKey; grants: Grants }[] = [
-  { name: "Platform Admin", scope: "platform", grants: "all" },
-  { name: "Super Admin", scope: "all_branches", grants: "all_except_theme" },
+  { name: "Super Admin", scope: "platform", grants: "all" },
+  { name: "Admin", scope: "all_branches", grants: "all_except_theme" },
   {
     name: "Branch Manager",
     scope: "own_branch",

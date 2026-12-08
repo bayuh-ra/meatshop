@@ -17,7 +17,7 @@ type Props = {
   permissions: { id: string; moduleId: string; actionId: string }[];
   /** Permissions this actor may newly tick. */
   grantableIds: string[];
-  /** Permissions this actor may neither tick nor untick (theme, unless platform admin). */
+  /** Permissions this actor may neither tick nor untick (theme, unless super admin). */
   lockedIds: string[];
   scopes: Values['scope'][];
 };
@@ -88,7 +88,7 @@ export function RoleForm({ role, modules, actions, permissions, grantableIds, lo
 
       <div>
         <h2 className="mb-2 text-xl font-bold uppercase text-[#2a2322]" style={OSWALD}>Permissions</h2>
-        <p className="mb-2 text-sm text-[#5b4f4b]">You can only grant permissions you hold yourself. Only a platform admin can change theme permissions.</p>
+        <p className="mb-2 text-sm text-[#5b4f4b]">You can only grant permissions you hold yourself. Only a super admin can change theme permissions.</p>
         <Controller
           control={control}
           name="permissionIds"

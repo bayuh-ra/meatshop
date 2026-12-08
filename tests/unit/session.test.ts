@@ -131,17 +131,17 @@ describe("can / requirePermission", () => {
     }
   });
 
-  it("denies a super_admin whose role is not all_branches scoped", async () => {
+  it("denies a admin whose role is not all_branches scoped", async () => {
     for (const scope of ["own_branch", "platform"]) {
-      mockSession({ userType: "super_admin", branchId: null, role: { scope } });
+      mockSession({ userType: "admin", branchId: null, role: { scope } });
       expect(await can((await getCurrentUser())!, "orders", "read")).toBe(false);
     }
-    mockSession({ userType: "super_admin", branchId: null, role: { scope: "all_branches" } });
+    mockSession({ userType: "admin", branchId: null, role: { scope: "all_branches" } });
     expect(await can((await getCurrentUser())!, "orders", "read")).toBe(true);
   });
 
-  it("still allows a platform admin regardless of role scope or role", async () => {
-    mockSession({ userType: "platform_admin", roleId: null, branchId: null, role: null });
+  it("still allows a super admin regardless of role scope or role", async () => {
+    mockSession({ userType: "super_admin", roleId: null, branchId: null, role: null });
     expect(await can((await getCurrentUser())!, "orders", "approve")).toBe(true);
   });
 

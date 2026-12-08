@@ -14,14 +14,14 @@ How the production app is put together: the layers, where each kind of code live
 | Topic | Documents say | Repo actually has |
 | --- | --- | --- |
 | Login method | Spec: Google or username + password | Email + password only (TECH-STACK v2). Google code kept, off behind `GOOGLE_SIGNIN_ENABLED` |
-| Phase 1 roles | Spec: Admin, Cashier, Rider | Seeded: Platform Admin, Super Admin, Branch Manager, Order Desk, Butcher / Packer, Rider (+ any custom role an admin creates) |
+| Phase 1 roles | Spec: Admin, Cashier, Rider | Seeded: Super Admin, Admin, Branch Manager, Order Desk, Butcher / Packer, Rider (+ any custom role an admin creates) |
 | Refunds | Spec: through the gateway dashboard | TECH-STACK v2: **refunds go to the customer wallet** (store credit). Not built yet |
 | Stock | Spec: one on-hand number per product | TECH-STACK v2: batches with expiry dates per branch product. Not built yet |
 | Hosting | Spec: any cloud; TECH-STACK: Hostinger managed Node.js | Not deployed yet. Runs locally against the Neon dev database |
 | File storage | Cloudflare R2 (proposed) | Not set up. Product images are still static demo photos |
 | Payments | PayMongo + webhooks + wallet + COD | Tables exist (`Payment`, `PaymentWebhookEvent`, `Wallet…`); no code yet |
 | Module switches | Server-side, LAP IT only | Still the localStorage demo (`lib/platform.ts`, `app/internal/platform/*`). Only `plan_limits` is real |
-| Theme | Platform admin edits colours and logo | Tokens in `app/globals.css`; the `ThemeSetting` table exists but has no screen |
+| Theme | Super admin edits colours and logo | Tokens in `app/globals.css`; the `ThemeSetting` table exists but has no screen |
 | Screens | All modules | Real: auth, Admin access (users, roles, permissions, actions), Branches. Everything else is prototype |
 
 ---
@@ -35,7 +35,7 @@ One Next.js app serves four front ends and one API.
  Shopper  ──────▶│ (shop)/        storefront, no prefix          /login  /sign-up            │
  Staff    ──────▶│ internal/      back office  /internal/...      /internal/login             │
  Rider    ──────▶│ rider/         rider app    /rider/...         /rider/login                │
- LAP IT   ──────▶│ internal/platform/  Platform Owner (prototype)                             │
+ LAP IT   ──────▶│ internal/platform/  Super Admin (prototype)                             │
                  │                                                                          │
                  │ api/auth/[...all]  Better Auth      api/register  customer sign-up       │
                  │ api/admin/*        back-office API (permission-guarded)                   │
@@ -128,7 +128,7 @@ Better Auth, configured in [lib/auth/auth.ts](lib/auth/auth.ts).
 Module (products, orders, branches, users, …)  ×  Action (create, read, update, delete)
         └──────────────▶ Permission ◀── RolePermission ──▶ Role (scope: platform | all_branches | own_branch)
                                                                   ▲
-User (userType: platform_admin | super_admin | branch_staff | customer, roleId, branchId)
+User (userType: super_admin | admin | branch_staff | customer, roleId, branchId)
 ```
 
 - Modules, actions and default roles are reference data in [prisma/seed-data.ts](prisma/seed-data.ts); the seed upserts them.
@@ -138,16 +138,16 @@ User (userType: platform_admin | super_admin | branch_staff | customer, roleId, 
 
 | Level | Sees | Created by |
 | --- | --- | --- |
-| Platform admin (LAP IT) | Everything, including theme and platform settings | Seed (`PLATFORM_ADMIN_EMAIL/PASSWORD`) |
-| Super admin (client owner) | All branches; no theme | Platform admin |
-| Branch staff (manager, order desk, butcher/packer, rider) | Own branch only, only what the role allows | Platform or super admin |
+| Super admin (LAP IT) | Everything, including theme and platform settings | Seed (`SUPER_ADMIN_EMAIL/PASSWORD`) |
+| Admin (client owner) | All branches; no theme | Super admin |
+| Branch staff (manager, order desk, butcher/packer, rider) | Own branch only, only what the role allows | Platform or admin |
 | Customer | Storefront and own data | Self sign-up |
 
 ### 6.3 Rules enforced in services
 
 - **Branch scope:** `canAccessBranch` / `branchWhere` ([lib/rbac/branch.ts](lib/rbac/branch.ts)) limit branch staff to their branch.
 - **Shop-wide master data** (branches, item master) needs an all-branches actor: `actorRank(actor) < SCOPE_RANK.all_branches` → 403.
-- **Grant ceiling:** an actor can only grant permissions they hold and cannot manage a role wider than their own ([services/access/shared.ts](services/access/shared.ts)). `theme` is platform-admin only.
+- **Grant ceiling:** an actor can only grant permissions they hold and cannot manage a role wider than their own ([services/access/shared.ts](services/access/shared.ts)). `theme` is super-admin only.
 - **Plan limits:** `plan_limits` rows (e.g. `branches`) are checked in the service inside the write's transaction, after `lockPlanLimit` (a Postgres advisory lock) so two saves at once queue instead of both passing. No row = no limit.
 - **Module switches** (planned): a module LAP IT switches off is hidden and blocked on the server for everyone. Today this is still the localStorage demo.
 
@@ -233,7 +233,7 @@ The repo began as a localStorage demo (`contexts/store.tsx`, `lib/seed.ts`, `lib
 | Branches | Real |
 | Categories, products, branch products | Next (prototype today) |
 | Inventory, orders, Order Desk, delivery, riders, customers, promotions, reports, support | Prototype |
-| Platform Owner (modules, limits, admins, log) | Prototype UI; `plan_limits` table is real |
+| Super Admin (modules, limits, admins, log) | Prototype UI; `plan_limits` table is real |
 | Storefront `(shop)` and rider app screens | Prototype (logins are real) |
 
 When moving a screen: build the API + service + helper + hooks, replace the store reads, take its path out of any demo module switch in `lib/platform.ts`, and add unit tests for its schema and service rules.

@@ -6,13 +6,13 @@ For Hannah and her supervisor. Do the steps in order. Each step says what you sh
 
 - **Customers** can create an account (`/signup`), sign in (`/signin`), sign out, and reset a forgotten password (`/forgot-password`, `/reset-password`).
 - **Staff** sign in at `/login`. Staff pages (`/dashboard`, `/admin/...` and the other staff areas) need a staff account. A customer who opens them sees a "403 - Staff only" page. Someone not signed in is sent to `/login`.
-- **Administration** screens for platform admins and staff who have the right permissions:
+- **Administration** screens for super admins and staff who have the right permissions:
   - `/admin/users`: add internal users, change their role or branch, suspend, reactivate, deactivate.
   - `/admin/actions`: add and delete actions (what can be done, such as Create or Read).
   - `/admin/permissions`: tick a cell to create a permission (a module plus an action).
   - `/admin/roles` and `/admin/roles/[id]`: add and edit roles and choose their permissions.
 - **The server checks every request.** The admin APIs (`/api/admin/users`, `roles`, `actions`, `permissions`) refuse customers and staff whose role lacks the permission. Staff tied to one branch cannot see or change another branch.
-- **Seed data:** 19 modules, 4 actions, 76 permissions, 6 roles (Platform Admin, Super Admin, Branch Manager, Order Desk, Butcher / Packer, Rider) and 1 platform admin from the environment file.
+- **Seed data:** 19 modules, 4 actions, 76 permissions, 6 roles (Super Admin, Admin, Branch Manager, Order Desk, Butcher / Packer, Rider) and 1 super admin from the environment file.
 - **Limits:** after 5 wrong passwords in 15 minutes the sign-in is blocked (429). Registration is limited to 5 per hour per IP address.
 - **Google sign-in is switched off** (`GOOGLE_SIGNIN_ENABLED=false`).
 - The list of actions the code actually checks is in `docs/ACTIONS-CHECKED.md`.
@@ -51,15 +51,15 @@ Use a private window for customer steps, so staff and customer sessions do not m
 13. While signed in as the customer, open `http://localhost:3100/api/admin/users` in the browser. **Expected:** a short error page or text (`FORBIDDEN`, status 403), not a list of users. Repeat for `/api/admin/roles`, `/api/admin/actions`, `/api/admin/permissions`.
 14. Sign out, then open `/admin/users`. **Expected:** you are sent to `/login`. Open `/api/admin/users`. **Expected:** `UNAUTHENTICATED` (401).
 
-**Platform admin: users, actions, roles, permissions**
+**Super admin: users, actions, roles, permissions**
 
-15. Open `/login` and sign in with the platform admin email and password from `.env.local`. **Expected:** you land on the staff dashboard.
+15. Open `/login` and sign in with the super admin email and password from `.env.local`. **Expected:** you land on the staff dashboard.
 16. Open `/admin/actions`. **Expected:** the 4 system actions (create, read, update, delete) marked "system", with no delete button on them.
 17. Add an action with key `approve` and name `Approve`. **Expected:** it appears in the list. Try key `Bad Key`. **Expected:** an error about lowercase letters, digits and underscores.
 18. Open `/admin/permissions`. **Expected:** a grid of 19 modules by actions, with 76 ticked cells. Tick **Orders / Approve**. **Expected:** the cell stays ticked after the page refreshes.
 19. Open `/admin/roles`. **Expected:** the 6 seeded roles marked "system". Press **Add role**. Name it `Test Counter`, scope **Own branch**, tick **Orders Read** and **Orders Approve**, press **Create role**. **Expected:** you return to the list and see the new role.
 20. Open the `Test Counter` role. Untick **Orders Approve** and save. **Expected:** "Saved." and the permission count drops by 1.
-21. Open the **Platform Admin** role. **Expected:** its name and scope are greyed out. Its permissions can still be edited (do not change them).
+21. Open the **Super Admin** role. **Expected:** its name and scope are greyed out. Its permissions can still be edited (do not change them).
 22. Open `/admin/users`. Press **Add user**. Fill: name `Desk A`, a new email, a temporary password, user type **Branch staff**, role **Order Desk**, branch **E2E Branch A**. Press **Add user**. **Expected:** the user appears in the list. (The password is not emailed.)
 23. Add another: name `Manager A`, role **Branch Manager**, branch **E2E Branch A**. Add a third: name `Desk B`, role **Order Desk**, branch **E2E Branch B**.
 24. Press **Suspend** on `Desk A`. **Expected:** status shows `suspended`. Press **Reactivate**. **Expected:** `active` again.
@@ -69,9 +69,9 @@ Use a private window for customer steps, so staff and customer sessions do not m
 25. Sign out. Sign in at `/login` as `Desk A` (Order Desk). Open `/admin/users`. **Expected:** "You do not have permission to view users." Open `/admin/roles`. **Expected:** "You do not have permission to view roles."
 26. Still as `Desk A`, open `/api/admin/roles` in the browser. **Expected:** `FORBIDDEN` (403).
 27. Sign out. Sign in as `Manager A` (Branch Manager). Open `/admin/users`. **Expected:** only branch A users are listed (`Desk A`, `Manager A`). `Desk B` is not shown. There is no **Add user** button, because the Branch Manager role can only read users.
-28. As the platform admin, give `Manager A` the right to add users: in `/admin/roles` open **Branch Manager**, tick **Users Create**, save. Sign in as `Manager A` again and press **Add user**. **Expected:** the branch is fixed to branch A, and **Super admin** is not offered as a user type.
+28. As the super admin, give `Manager A` the right to add users: in `/admin/roles` open **Branch Manager**, tick **Users Create**, save. Sign in as `Manager A` again and press **Add user**. **Expected:** the branch is fixed to branch A, and **Admin** is not offered as a user type.
 29. As `Manager A`, send a request to add a user to branch B. The screen does not allow it, so this is covered by the automatic test "branch A manager gets 403 creating a user in branch B" (Part C).
-30. As the platform admin, set `Desk A` to **Suspended** while `Desk A` is signed in elsewhere. On the next page load or click in that session **Expected:** `Desk A` is signed out and sent to `/login`.
+30. As the super admin, set `Desk A` to **Suspended** while `Desk A` is signed in elsewhere. On the next page load or click in that session **Expected:** `Desk A` is signed out and sent to `/login`.
 31. Undo step 28 (untick **Users Create** on Branch Manager) so the seeded role is back to normal.
 
 **Rate limit**
@@ -80,11 +80,11 @@ Use a private window for customer steps, so staff and customer sessions do not m
 
 ### Part C. Automatic tests (Playwright)
 
-The app from step A2 must be running. Set the platform admin sign-in for the test window, then run (PowerShell):
+The app from step A2 must be running. Set the super admin sign-in for the test window, then run (PowerShell):
 
 ```
-$env:E2E_ADMIN_EMAIL = "<platform admin email from .env.local>"
-$env:E2E_ADMIN_PASSWORD = "<platform admin password from .env.local>"
+$env:E2E_ADMIN_EMAIL = "<super admin email from .env.local>"
+$env:E2E_ADMIN_PASSWORD = "<super admin password from .env.local>"
 npm run test:e2e
 ```
 
@@ -121,7 +121,7 @@ The 10 tests are:
 | `npx playwright test --list` | 10 tests in 1 file parse |
 | Playwright tests actually run | **not run by the agent** (they need your running server and database). Hannah runs them. |
 
-Seed counts to confirm after the seed has been run: 19 modules, 4 actions, 76 permissions, 6 roles, 1 platform admin. You can see them in `/admin/permissions` (76 ticked cells) and `/admin/roles` (6 roles).
+Seed counts to confirm after the seed has been run: 19 modules, 4 actions, 76 permissions, 6 roles, 1 super admin. You can see them in `/admin/permissions` (76 ticked cells) and `/admin/roles` (6 roles).
 
 ## Known limitations
 

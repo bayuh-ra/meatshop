@@ -14,7 +14,7 @@ A phone-first web platform for ordering fresh meat (beef, pork, chicken — pric
 | Customer storefront | `/` (`app/(shop)`) | Shoppers: browse, order, pay, track the rider | Prototype UI (localStorage demo), moving to the database |
 | Back office | `/internal/...` (`app/internal`) | Staff: Order Desk, catalog, pricing, inventory, riders, settings, reports | Admin access (users, roles, permissions, actions) and Branches are real; the rest is prototype |
 | Rider app | `/rider/...` (`app/rider`) | The shop's own riders: jobs, navigation links, proof of delivery, cash collected | Prototype UI; real rider login |
-| Platform Owner | `/internal/platform/...` | LAP IT only: module on/off, plan limits | Prototype UI (localStorage); real limits live in `plan_limits` |
+| Super Admin | `/internal/platform/...` | LAP IT only: module on/off, plan limits | Prototype UI (localStorage); real limits live in `plan_limits` |
 
 Logins: customer `/login` and `/sign-up`; staff `/internal/login`; rider `/rider/login` (riders cannot sign up — an admin creates them). Wording is **"Login"** and **"Sign up"** — never "sign in" or "register" — and **"Order Desk"**, never "POS".
 
@@ -32,7 +32,7 @@ From the spec and [docs/TECH-STACK.md](docs/TECH-STACK.md) v2 (Dec 2, supervisor
 - **Stock:** per branch product, in **batches with expiry dates**; available stock = non-expired batches, earliest expiry sold first. Every change is a stock movement (never edited directly). Deliveries are received directly (no purchase orders at launch); opening stock by CSV.
 - **Catalog:** one item master (`products`) plus per-branch price and availability (`branch_products`); categories can nest and a product can be in many.
 - **Money and weight** are stored as integers: centavos and grams.
-- **Modules and limits:** a module switched off by LAP IT is hidden and blocked on the server for everyone, including the Super Admin. Off at launch: Purchase Orders, Walk-in orders, Phone orders, Phone OTP. Reaching a plan limit shows "contact LAP IT".
+- **Modules and limits:** a module switched off by LAP IT is hidden and blocked on the server for everyone, including the Admin. Off at launch: Purchase Orders, Walk-in orders, Phone orders, Phone OTP. Reaching a plan limit shows "contact LAP IT".
 - **Receipts:** the shop's existing cashier system issues official receipts; this platform shows order summaries marked "not an official receipt".
 - **Audit log** cannot be edited.
 
@@ -80,12 +80,12 @@ Prerequisites: Node.js **22.x**, **pnpm 10** (`npm install -g pnpm@10.33.2`, onc
 pnpm install                 # installs dependencies and runs prisma generate
 cp .env.example .env.local  # then fill in the values (see Environment Variables)
 pnpm exec prisma migrate deploy   # apply migrations to the database in .env.local
-pnpm exec prisma db seed          # modules, actions, permissions, roles, flags, plan limits, platform admin
+pnpm exec prisma db seed          # modules, actions, permissions, roles, flags, plan limits, super admin
 pnpm psgc:import         # Philippine regions/provinces/cities/barangays (once per database)
 pnpm dev:prod            # http://localhost:3100
 ```
 
-Log in to the back office at `http://localhost:3100/internal/login` with the platform admin from `PLATFORM_ADMIN_EMAIL` / `PLATFORM_ADMIN_PASSWORD`.
+Log in to the back office at `http://localhost:3100/internal/login` with the super admin from `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`.
 
 - The seed **upserts** — it is safe to re-run and does not wipe data. Existing rows (e.g. plan limits an admin changed) are left as they are.
 - `migrate`, `db seed`, `e2e:setup` and the e2e tests all write to **whatever database `.env.local` points at**. Check it before running them. Never point local tools at production.
@@ -102,8 +102,8 @@ DIRECT_URL="postgresql://<user>:<password>@<neon-direct-host>/<db>?sslmode=requi
 BETTER_AUTH_SECRET="<random 32+ char string>"
 BETTER_AUTH_URL="http://localhost:3100"
 
-PLATFORM_ADMIN_EMAIL="<you@example.com>"
-PLATFORM_ADMIN_PASSWORD="<12+ characters>"
+SUPER_ADMIN_EMAIL="<you@example.com>"
+SUPER_ADMIN_PASSWORD="<12+ characters>"
 
 EMAIL_FROM="Meat Shop <no-reply@your-verified-domain>"
 RESEND_API_KEY=""
@@ -118,8 +118,8 @@ NEXT_PUBLIC_GOOGLE_SIGNIN_ENABLED="false"
 | `DIRECT_URL` | yes | Direct (non-pooled) URL; required by Prisma for migrate/db/studio commands |
 | `BETTER_AUTH_SECRET` | yes | 32+ characters; signs sessions and tokens |
 | `BETTER_AUTH_URL` | yes | Base URL of the app; must be `https://` in production |
-| `PLATFORM_ADMIN_EMAIL` | seed only | Email of the platform admin the seed creates |
-| `PLATFORM_ADMIN_PASSWORD` | seed only | 12+ characters; change after first login |
+| `SUPER_ADMIN_EMAIL` | seed only | Email of the super admin the seed creates |
+| `SUPER_ADMIN_PASSWORD` | seed only | 12+ characters; change after first login |
 | `EMAIL_FROM` | no (yes in prod) | Sender for verification and reset emails; must be a real address on a verified domain in production |
 | `RESEND_API_KEY` | no (yes in prod) | Resend key; without it (development/test only) emails are printed to the server console so you can click the links |
 | `GOOGLE_SIGNIN_ENABLED` | no | `true` to allow Google sign-in on the server (off; code kept) |
@@ -192,7 +192,7 @@ Follows the team's Next.js 16 template. Where we differ, it's on purpose — see
     │   ├── internal/                           # Back office — real folder → /internal/... (protected)
     │   │   ├── _components/                    # Local components shared by back-office routes (sidebar, layout)
     │   │   ├── admin/                          # Users, roles, permissions, actions, branches, settings, audit
-    │   │   ├── platform/                       # Platform Owner screens (LAP IT)
+    │   │   ├── platform/                       # Super Admin screens (LAP IT)
     │   │   └── <FOLDER_NAME>/                  # Any module route (plural names), with its own _components/
     │   ├── rider/                              # Rider app — real folder → /rider/... (protected)
     │   │   └── _components/                    # Local components for the rider app

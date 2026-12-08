@@ -32,7 +32,7 @@ export async function getRoleEditorData(actor: SessionUser, roleId: string | nul
     heldPermissionIds(actor),
   ]);
   const themeModuleIds = new Set(modules.filter((m) => m.key === THEME_MODULE).map((m) => m.id));
-  const isPlatform = actor.userType === "platform_admin";
+  const isPlatform = actor.userType === "super_admin";
   // grantable: may be newly ticked. locked: may be neither ticked nor unticked (theme, or not held by the actor).
   const grantableIds = permissions
     .filter((p) => (isPlatform || !themeModuleIds.has(p.moduleId)) && (held === "all" || held.has(p.id)))

@@ -1,4 +1,4 @@
-// Idempotent seed: modules, CRUD actions, permissions, default roles, platform admin,
+// Idempotent seed: modules, CRUD actions, permissions, default roles, super admin,
 // feature flags, plan limits, theme and the Senior Citizen / PWD programs.
 // Run with `npx prisma db seed` (command configured in prisma.config.ts).
 // Must stay the first import: loads .env.local before env/db modules read process.env.
@@ -69,20 +69,20 @@ async function seedReferenceData() {
   return roleIds;
 }
 
-async function seedPlatformAdmin(platformAdminRoleId: string): Promise<"created" | "exists" | "verified" | "skipped"> {
+async function seedSuperAdmin(superAdminRoleId: string): Promise<"created" | "exists" | "verified" | "skipped"> {
   // `env` validates these (valid email, password of at least 12 characters) and
   // throws a clear error before anything is written if they are malformed.
-  const email = env.PLATFORM_ADMIN_EMAIL;
-  const password = env.PLATFORM_ADMIN_PASSWORD;
+  const email = env.SUPER_ADMIN_EMAIL;
+  const password = env.SUPER_ADMIN_PASSWORD;
   if (!email || !password) {
-    console.log("Skipping platform admin: set PLATFORM_ADMIN_EMAIL and PLATFORM_ADMIN_PASSWORD in .env.local to create it.");
+    console.log("Skipping super admin: set SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD in .env.local to create it.");
     return "skipped";
   }
 
   const existing = await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
   if (existing) {
-    // Sign-in now requires a verified email; the seeded platform admin is trusted.
-    if (existing.userType === "platform_admin" && !existing.emailVerified) {
+    // Sign-in now requires a verified email; the seeded super admin is trusted.
+    if (existing.userType === "super_admin" && !existing.emailVerified) {
       await prisma.user.update({ where: { id: existing.id }, data: { emailVerified: true } });
       return "verified";
     }
@@ -92,9 +92,9 @@ async function seedPlatformAdmin(platformAdminRoleId: string): Promise<"created"
   await createUserWithPassword({
     email,
     password,
-    name: "Platform Admin",
-    userType: "platform_admin",
-    roleId: platformAdminRoleId,
+    name: "Super Admin",
+    userType: "super_admin",
+    roleId: superAdminRoleId,
     emailVerified: true,
   });
   return "created";
@@ -121,7 +121,7 @@ async function seedStartingData() {
 
 async function main() {
   const roleIds = await seedReferenceData();
-  const admin = await seedPlatformAdmin(roleIds.get("Platform Admin")!);
+  const admin = await seedSuperAdmin(roleIds.get("Super Admin")!);
   await seedStartingData();
 
   const [modules, actions, permissions, roles, rolePermissions, admins] = await Promise.all([
@@ -130,12 +130,12 @@ async function main() {
     prisma.permission.count(),
     prisma.role.count(),
     prisma.rolePermission.count(),
-    prisma.user.count({ where: { userType: "platform_admin" } }),
+    prisma.user.count({ where: { userType: "super_admin" } }),
   ]);
   const [flags, limits, programs] = await Promise.all([prisma.featureFlag.count(), prisma.planLimit.count(), prisma.specialDiscountProgram.count()]);
   console.log(
     `Seed complete: ${modules} modules, ${actions} actions, ${permissions} permissions, ` +
-      `${roles} roles, ${rolePermissions} role permissions, ${admins} platform admin(s) (admin step: ${admin}), ` +
+      `${roles} roles, ${rolePermissions} role permissions, ${admins} super admin(s) (admin step: ${admin}), ` +
       `${flags} feature flags, ${limits} plan limits, ${programs} special discount programs.`,
   );
 }

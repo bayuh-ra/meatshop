@@ -13,7 +13,7 @@ export type CreateUserInput = {
   roleId?: string | null;
   branchId?: string | null;
   createdById?: string | null;
-  /** Only the seed sets this (the platform admin has no inbox to verify). Everyone else verifies by email. */
+  /** Only the seed sets this (the super admin has no inbox to verify). Everyone else verifies by email. */
   emailVerified?: boolean;
   customer?: { firstName: string; lastName: string; mobile: string };
 };

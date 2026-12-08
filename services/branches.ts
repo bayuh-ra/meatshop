@@ -21,7 +21,7 @@ export async function listBranches(): Promise<BranchRow[]> {
   return findBranches();
 }
 
-// Branches are shared by the whole shop, so only all-branch admins (super admin, platform admin) change them.
+// Branches are shared by the whole shop, so only all-branch admins (admin, super admin) change them.
 function assertCanManageBranches(actor: SessionUser): void {
   if (actorRank(actor) < SCOPE_RANK.all_branches) throw forbidden('Only an all-branches admin can add or edit branches');
 }

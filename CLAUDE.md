@@ -52,7 +52,7 @@ Verification is `pnpm test`, `pnpm exec tsc --noEmit` (ignore errors under `.nex
 
 The repo started as a localStorage **prototype demo** and is being moved page by page to the real database.
 
-- **Prototype/legacy:** [contexts/store.tsx](contexts/store.tsx) (+ `lib/seed.ts`, `lib/logic.ts`, `lib/platform.ts`, `types/index.ts`) keeps a fake shared data set in `localStorage`. Most of `app/(shop)`, `app/rider`, `components/shopper/*`, most `app/internal/*` pages, the sidebar's `perm` strings, and the Platform Owner screens (`app/internal/platform/*`) still read from it. `docs/PRESENTER_GUIDE.md` and `start-demo.bat` belong to this demo.
+- **Prototype/legacy:** [contexts/store.tsx](contexts/store.tsx) (+ `lib/seed.ts`, `lib/logic.ts`, `lib/platform.ts`, `types/index.ts`) keeps a fake shared data set in `localStorage`. Most of `app/(shop)`, `app/rider`, `components/shopper/*`, most `app/internal/*` pages, the sidebar's `perm` strings, and the Super Admin screens (`app/internal/platform/*`) still read from it. `docs/PRESENTER_GUIDE.md` and `start-demo.bat` belong to this demo.
 - **Real (database-backed):** auth, the Admin access screens (`app/internal/admin/{users,roles,permissions,actions}`) and `app/internal/admin/branches`. Move a prototype page by following that pattern — never by extending the store.
 
 ### Request flow / auth
@@ -116,9 +116,9 @@ Server pages authorize before rendering: `const actor = await requireInternal()`
 
 Data-driven: **Module × Action → Permission → Role** (`RolePermission`). Modules and actions are listed in [prisma/seed-data.ts](prisma/seed-data.ts) (`MODULES`, `ACTIONS`, `DEFAULT_ROLES`); the seed upserts them.
 
-- `userType` (`platform_admin`, `super_admin`, `branch_staff`, customer) must match the role's scope (`platform` / `all_branches` / `own_branch`) or `can()` denies.
+- `userType` (`super_admin`, `admin`, `branch_staff`, customer) must match the role's scope (`platform` / `all_branches` / `own_branch`) or `can()` denies.
 - Limit branch staff to their branch with `canAccessBranch` / `branchWhere` ([lib/rbac/branch.ts](lib/rbac/branch.ts)). Shop-wide master data (branches) is all-branch admins only: `actorRank(actor) < SCOPE_RANK.all_branches` → 403.
-- Actors can only grant permissions they hold and cannot manage roles wider than their own ([services/access/shared.ts](services/access/shared.ts)); the `theme` module is platform-admin only.
+- Actors can only grant permissions they hold and cannot manage roles wider than their own ([services/access/shared.ts](services/access/shared.ts)); the `theme` module is super-admin only.
 - Plan limits (`plan_limits` table, e.g. `branches`) are enforced in the service, inside the same transaction as the write, after `lockPlanLimit` so parallel saves queue. No row = no limit.
 
 ### Data tables
@@ -127,7 +127,7 @@ Client-side only for now: `useDataTableClient` ([hooks/use-data-table-client.ts]
 
 ### Database
 
-[prisma/schema.prisma](prisma/schema.prisma) is the full ERD (~60 tables, idempotency keys). Ids are `uuid(7)` strings; business codes (e.g. branch `code`) are separate unique columns. No soft deletes — records that others refer to get a status instead (a branch is set to `closed`, never deleted). The client is generated into `prisma/generated` (gitignored; import types from there, not `@prisma/client`). The app connects with `DATABASE_URL` (pooled); migrations use `DIRECT_URL` (`prisma.config.ts` requires it only for migrate/db/studio). Schema changes go through `prisma migrate` (files in `prisma/migrations/`), not `db push`. The seed creates modules, actions, permissions, roles, feature flags, plan limits and the platform admin from `PLATFORM_ADMIN_EMAIL/PASSWORD`.
+[prisma/schema.prisma](prisma/schema.prisma) is the full ERD (~60 tables, idempotency keys). Ids are `uuid(7)` strings; business codes (e.g. branch `code`) are separate unique columns. No soft deletes — records that others refer to get a status instead (a branch is set to `closed`, never deleted). The client is generated into `prisma/generated` (gitignored; import types from there, not `@prisma/client`). The app connects with `DATABASE_URL` (pooled); migrations use `DIRECT_URL` (`prisma.config.ts` requires it only for migrate/db/studio). Schema changes go through `prisma migrate` (files in `prisma/migrations/`), not `db push`. The seed creates modules, actions, permissions, roles, feature flags, plan limits and the super admin from `SUPER_ADMIN_EMAIL/PASSWORD`.
 
 ## Conventions
 
@@ -215,7 +215,7 @@ Mirror **Branches** end to end; touching fewer of these usually means something 
 - Passwords go through Better Auth (stored on the `Account` row), never on `User`. User creation helpers are in `lib/auth/create-user.ts`.
 - Some `.next/dev/types` tsc errors are stale generated files — ignore them.
 - On Windows the running dev server locks files: stop it before `git mv` of folders. Don't switch git branches while it runs (both project folders share one `.git`).
-- Platform Owner screens and module switches (`app/internal/platform/*`, `lib/platform.ts`) are still the localStorage demo — changes there save only in that browser.
+- Super Admin screens and module switches (`app/internal/platform/*`, `lib/platform.ts`) are still the localStorage demo — changes there save only in that browser.
 - Test emails/data go to the Neon dev DB; e2e tests create `e2e-...@example.test` users and `E2E*` roles and leave some rows behind.
 - Test locally, not on Vercel's free tier (CPU limits).
 

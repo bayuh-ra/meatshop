@@ -18,7 +18,7 @@ type Props = {
   user?: EditableUser;
   roles: RoleOption[];
   branches: BranchOption[];
-  /** A branch manager cannot add super admins or pick another branch. */
+  /** A branch manager cannot add admins or pick another branch. */
   branchLocked: boolean;
   /** Own account: only the name may change. */
   self?: boolean;
@@ -55,7 +55,7 @@ function CreateForm({ roles, branches, branchLocked, onDone }: Omit<Props, 'user
     },
   });
   const userType = useWatch({ control, name: 'userType' });
-  const roleScope = userType === 'super_admin' ? 'all_branches' : 'own_branch';
+  const roleScope = userType === 'admin' ? 'all_branches' : 'own_branch';
 
   const onSubmit = async (values: CreateValues) => {
     setFormError('');
@@ -84,7 +84,7 @@ function CreateForm({ roles, branches, branchLocked, onDone }: Omit<Props, 'user
       <FormField label="User type" error={errors.userType?.message}>
         <select {...register('userType')} className={inputCls}>
           <option value="branch_staff">Branch staff</option>
-          {!branchLocked && <option value="super_admin">Super admin (all branches)</option>}
+          {!branchLocked && <option value="admin">Admin (all branches)</option>}
         </select>
       </FormField>
       <FormField label="Role" error={errors.roleId?.message}>
@@ -114,7 +114,7 @@ function EditForm({ user, roles, branches, branchLocked, self, onDone }: Props &
     resolver: zodResolver(updateInternalUserSchema),
     defaultValues: { name: user.name, roleId: user.roleId ?? undefined, branchId: user.branchId ?? undefined },
   });
-  const roleScope = user.userType === 'super_admin' ? 'all_branches' : 'own_branch';
+  const roleScope = user.userType === 'admin' ? 'all_branches' : 'own_branch';
 
   const onSubmit = async (values: UpdateValues) => {
     setFormError('');

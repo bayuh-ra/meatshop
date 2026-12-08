@@ -19,14 +19,14 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')
 const user = (o: Partial<SessionUser>): SessionUser => ({
   id: 'actor',
   email: 'a@x.com',
-  userType: 'super_admin',
+  userType: 'admin',
   status: 'active',
   roleId: 'r-sa',
   branchId: null,
   roleScope: 'all_branches',
   ...o,
 });
-const superAdmin = user({});
+const admin = user({});
 const managerA = user({ userType: 'branch_staff', roleScope: 'own_branch', roleId: 'r-mgr', branchId: id(99) });
 const base = { code: 'DGS-1', name: 'Digos branch', phone: '082-553-1001' };
 const p2002 = Object.assign(new Error('dup'), { code: 'P2002' });
@@ -78,7 +78,7 @@ describe('branch schemas', () => {
 
 describe('createBranch', () => {
   it('saves empty optional fields as null', async () => {
-    await expect(createBranch(superAdmin, branchSchema.parse(base))).resolves.toEqual({ id: id(1) });
+    await expect(createBranch(admin, branchSchema.parse(base))).resolves.toEqual({ id: id(1) });
     expect(prisma.branch.create.mock.calls[0][0].data).toMatchObject({
       code: 'DGS-1',
       email: null,
@@ -88,27 +88,27 @@ describe('createBranch', () => {
   });
   it('blocks a new open branch at the plan limit', async () => {
     openCount(1);
-    const err = await expectHttp(createBranch(superAdmin, branchSchema.parse(base)), 409, 'PLAN_LIMIT');
+    const err = await expectHttp(createBranch(admin, branchSchema.parse(base)), 409, 'PLAN_LIMIT');
     expect(err.message).toBe('Plan limit reached: 1 branch(es). Ask the platform owner to raise it.');
     expect(prisma.branch.create).not.toHaveBeenCalled();
   });
   it('locks the plan limit before counting, so two saves at once cannot both pass', async () => {
-    await createBranch(superAdmin, branchSchema.parse(base));
+    await createBranch(admin, branchSchema.parse(base));
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     expect(prisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(prisma.branch.count.mock.invocationCallOrder[0]);
   });
   it('has no limit when the plan has no branches row', async () => {
     limit(null);
     openCount(5);
-    await expect(createBranch(superAdmin, branchSchema.parse(base))).resolves.toEqual({ id: id(1) });
+    await expect(createBranch(admin, branchSchema.parse(base))).resolves.toEqual({ id: id(1) });
   });
   it('allows adding a closed branch at the limit (closed ones do not count)', async () => {
     openCount(1);
-    await expect(createBranch(superAdmin, branchSchema.parse({ ...base, status: 'closed' }))).resolves.toEqual({ id: id(1) });
+    await expect(createBranch(admin, branchSchema.parse({ ...base, status: 'closed' }))).resolves.toEqual({ id: id(1) });
   });
   it('reports a duplicate code on the code field', async () => {
     prisma.branch.create.mockRejectedValue(p2002);
-    const err = await expectHttp(createBranch(superAdmin, branchSchema.parse(base)), 409, 'DUPLICATE');
+    const err = await expectHttp(createBranch(admin, branchSchema.parse(base)), 409, 'DUPLICATE');
     expect(err.fields).toEqual({ code: ['Already exists'] });
   });
   it('refuses branch staff', async () => {
@@ -124,21 +124,21 @@ describe('updateBranch', () => {
   it('blocks re-opening a closed branch at the limit', async () => {
     prisma.branch.findUnique.mockResolvedValue({ id: id(1), status: 'closed' });
     openCount(1);
-    await expectHttp(updateBranch(superAdmin, id(1), { status: 'active' }), 409, 'PLAN_LIMIT');
+    await expectHttp(updateBranch(admin, id(1), { status: 'active' }), 409, 'PLAN_LIMIT');
     expect(prisma.branch.update).not.toHaveBeenCalled();
   });
   it('lets an open branch be edited at the limit', async () => {
     prisma.branch.findUnique.mockResolvedValue({ id: id(1), status: 'active' });
     openCount(1);
-    await expect(updateBranch(superAdmin, id(1), { name: 'New' })).resolves.toEqual({ id: id(1) });
+    await expect(updateBranch(admin, id(1), { name: 'New' })).resolves.toEqual({ id: id(1) });
   });
   it('clears an optional field when the edit sends null', async () => {
     prisma.branch.findUnique.mockResolvedValue({ id: id(1), status: 'active' });
-    await updateBranch(superAdmin, id(1), { email: null });
+    await updateBranch(admin, id(1), { email: null });
     expect(prisma.branch.update.mock.calls[0][0].data).toEqual({ email: null });
   });
   it('returns 404 for an unknown branch', async () => {
     prisma.branch.findUnique.mockResolvedValue(null);
-    await expectHttp(updateBranch(superAdmin, id(2), { name: 'X' }), 404);
+    await expectHttp(updateBranch(admin, id(2), { name: 'X' }), 404);
   });
 });

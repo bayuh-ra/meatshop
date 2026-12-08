@@ -16,8 +16,8 @@ const loadGranted = cache(async (roleId: string): Promise<ReadonlySet<string>> =
 // Role scope must match the user type, so a branch staff member cannot gain
 // global permissions by being assigned an all-branches or platform role.
 function scopeMatches(user: SessionUser): boolean {
-  if (user.userType === "platform_admin") return true;
-  if (user.userType === "super_admin") return user.roleScope === "all_branches";
+  if (user.userType === "super_admin") return true;
+  if (user.userType === "admin") return user.roleScope === "all_branches";
   if (user.userType === "branch_staff") return user.roleScope === "own_branch";
   return false;
 }

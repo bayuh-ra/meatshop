@@ -3,8 +3,8 @@ import { emailSchema, passwordSchema } from "./auth";
 
 const nameSchema = z.string().trim().min(1, "Required").max(100);
 
-// Platform admins can never be created through the API, so only these two types are accepted.
-export const internalUserTypeSchema = z.enum(["super_admin", "branch_staff"]);
+// Super admins can never be created through the API, so only these two types are accepted.
+export const internalUserTypeSchema = z.enum(["admin", "branch_staff"]);
 
 export const createInternalUserSchema = z
   .object({

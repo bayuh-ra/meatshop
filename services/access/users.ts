@@ -10,15 +10,15 @@ import { findBranchById, findBranchOptions, findInternalUsers, findUserForUpdate
 import { HttpError } from "../../lib/http";
 import { heldPermissionIds } from "./shared";
 
-const INTERNAL_TYPES: UserType[] = ["platform_admin", "super_admin", "branch_staff"];
+const INTERNAL_TYPES: UserType[] = ["super_admin", "admin", "branch_staff"];
 
 // platform > all_branches > own_branch
 const SCOPE_RANK: Record<RoleScope, number> = { platform: 3, all_branches: 2, own_branch: 1 };
 // The role scope each assignable user type must carry, so can() never sees a mismatched user.
-const SCOPE_FOR_TYPE: Partial<Record<UserType, RoleScope>> = { super_admin: "all_branches", branch_staff: "own_branch" };
+const SCOPE_FOR_TYPE: Partial<Record<UserType, RoleScope>> = { admin: "all_branches", branch_staff: "own_branch" };
 
 function actorRank(actor: SessionUser): number {
-  if (actor.userType === "platform_admin") return SCOPE_RANK.platform;
+  if (actor.userType === "super_admin") return SCOPE_RANK.platform;
   return actor.roleScope ? SCOPE_RANK[actor.roleScope] : 0;
 }
 
@@ -99,7 +99,7 @@ export function updateInternalUser(actor: SessionUser, id: string, input: Update
 async function applyUpdate(actor: SessionUser, id: string, input: UpdateInternalUserInput | { status: UserStatus }, opts: UpdateOpts): Promise<{ id: string }> {
   const target = await findUserForUpdate(id);
   if (!target || target.userType === "customer") throw new HttpError(404, "NOT_FOUND", "User not found");
-  if (target.userType === "platform_admin") throw forbidden("Platform admins cannot be changed here");
+  if (target.userType === "super_admin") throw forbidden("Super admins cannot be changed here");
 
   if (actor.userType === "branch_staff") {
     if (target.userType !== "branch_staff" || !actor.branchId || target.branchId !== actor.branchId) throw forbidden();

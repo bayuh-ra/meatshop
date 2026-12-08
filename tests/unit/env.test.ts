@@ -6,8 +6,8 @@ const valid = {
   DIRECT_URL: "postgresql://user:pass@localhost:5432/db",
   BETTER_AUTH_SECRET: "a".repeat(32),
   BETTER_AUTH_URL: "http://localhost:3100",
-  PLATFORM_ADMIN_EMAIL: "admin@example.com",
-  PLATFORM_ADMIN_PASSWORD: "a-long-password-123",
+  SUPER_ADMIN_EMAIL: "admin@example.com",
+  SUPER_ADMIN_PASSWORD: "a-long-password-123",
   EMAIL_FROM: "Meat Shop <no-reply@localhost>",
   RESEND_API_KEY: "re_test",
 };
@@ -28,12 +28,12 @@ describe("parseEnv", () => {
   it("defaults EMAIL_FROM", () => {
     expect(parseEnv({ ...valid, EMAIL_FROM: undefined }).EMAIL_FROM).toBe("Meat Shop <no-reply@localhost>");
   });
-  it("allows platform admin credentials to be absent at runtime", () => {
-    const env = parseEnv({ ...valid, PLATFORM_ADMIN_EMAIL: undefined, PLATFORM_ADMIN_PASSWORD: undefined });
-    expect(env.PLATFORM_ADMIN_EMAIL).toBeUndefined();
+  it("allows super admin credentials to be absent at runtime", () => {
+    const env = parseEnv({ ...valid, SUPER_ADMIN_EMAIL: undefined, SUPER_ADMIN_PASSWORD: undefined });
+    expect(env.SUPER_ADMIN_EMAIL).toBeUndefined();
   });
-  it("rejects a PLATFORM_ADMIN_PASSWORD shorter than 12 characters", () => {
-    expect(() => parseEnv({ ...valid, PLATFORM_ADMIN_PASSWORD: "short" })).toThrow();
+  it("rejects a SUPER_ADMIN_PASSWORD shorter than 12 characters", () => {
+    expect(() => parseEnv({ ...valid, SUPER_ADMIN_PASSWORD: "short" })).toThrow();
   });
 });
 
