@@ -1,5 +1,6 @@
 'use client';
 
+import { requiresBranch } from '@/app/internal/_components/requires-branch';
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Banknote, Bike, Download, Plus, ReceiptText } from 'lucide-react';
 import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
@@ -17,7 +18,7 @@ const TAB_KEYS: TabKey[] = ['riders', 'cod', 'payouts'];
 const noopSubscribe = () => () => {};
 const urlParam = (name: string) => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get(name));
 
-export default function RidersPage() {
+function RidersPage() {
   const s = useStore();
   const now = useNow(60_000);
   // ?tab= and ?rider= are read only after hydration so the server render matches the first client render (same as Inventory).
@@ -156,3 +157,5 @@ function KpiCell({ label, value, color, action, className }: { label: string; va
     </div>
   );
 }
+
+export default requiresBranch(RidersPage, 'Riders', 'Delivery');

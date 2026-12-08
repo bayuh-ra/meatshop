@@ -3,6 +3,7 @@
 // Dispatch board: live map of the shop, riders and delivery orders, plus the Orders / Riders panel.
 // Times follow the cold-chain rule: the clock starts when the order is packed (marked ready) and the
 // limit is the order's maxDeliveryMins (or the "meatMaxDeliveryMins" setting). Ride times use ~25 km/h.
+import { requiresBranch } from '@/app/internal/_components/requires-branch';
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, Phone, Route, Search, Snowflake, Zap } from 'lucide-react';
@@ -170,7 +171,7 @@ function buildBoard(s: AppState, branch: Branch, now: number) {
 }
 
 // ---------------- Page ----------------
-export default function DispatchPage() {
+function DispatchPage() {
   const s = useStore();
   const now = useNow(15_000);
   const [tab, setTab] = useState<'orders' | 'riders'>('orders');
@@ -559,3 +560,5 @@ function RiderRow({ x, max }: { x: RiderInfo; max: number }) {
     </li>
   );
 }
+
+export default requiresBranch(DispatchPage, 'Dispatch', 'Delivery');

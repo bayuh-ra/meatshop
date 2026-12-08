@@ -208,7 +208,7 @@ function ListDialog({ s, list, isNew, canEdit, onClose }: { s: AppState; list: P
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Field label="Name" className="col-span-2"><input className={inputClass} value={f.name} disabled={!canEdit} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Payday Promo Digos" /></Field>
           <Field label="Scope">
-            <select className={selectClass} value={f.scope} disabled={!canEdit} onChange={(e) => { const sc = e.target.value as PriceList['scope']; setF((x) => ({ ...x, scope: sc, scopeId: sc === 'city' ? s.cities[0].id : sc === 'branch' ? s.session.branchId : undefined })); }}>
+            <select className={selectClass} value={f.scope} disabled={!canEdit} onChange={(e) => { const sc = e.target.value as PriceList['scope']; setF((x) => ({ ...x, scope: sc, scopeId: sc === 'city' ? s.cities[0]?.id : sc === 'branch' ? s.session.branchId : undefined })); }}>
               <option value="global">Global</option><option value="city">City</option><option value="branch">Branch</option><option value="channel">Channel</option>
             </select>
           </Field>

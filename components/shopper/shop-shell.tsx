@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Check, ChevronDown, CircleUser, House, Info, LayoutGrid, MapPin, ReceiptText, Search, ShoppingCart, Store, TriangleAlert, Truck, User } from 'lucide-react';
-import type { AppNotification, Fulfillment } from '@/types';
+import type { AppNotification, Branch, Fulfillment } from '@/types';
 import { mutate, useStore } from '@/contexts/store';
 import { distanceKm, findZone, getSetting, nearestBranch, OPEN_STATUSES, pesoShort } from '@/lib/logic';
 import { cn } from '@/lib/utils';
@@ -54,7 +54,35 @@ const TABS = [
   { href: '/account', label: 'Account', icon: User, match: (p: string) => p.startsWith('/account') || p.startsWith('/help') || p.startsWith('/login') || p.startsWith('/sign-up') },
 ];
 
+// Customer login, sign-up and password pages use real accounts, so they stay open with no shop data.
+const AUTH_PATHS = ['/login', '/sign-up', '/forgot-password', '/reset-password', '/email-verified'];
+
+// Stand-in used only while the demo store has no branch, so the auth pages can still render the shell.
+const NO_BRANCH: Branch = {
+  id: '', code: '', name: '', cityId: '', address: '', phone: '', email: '', lat: 0, lng: 0, hours: '', status: 'closed',
+  services: { delivery: false, pickup: false, walkIn: false, phone: false, picker: false }, pickupInstructions: '',
+};
+
 export function ShopShell({ children }: { children: React.ReactNode }) {
+  const s = useStore();
+  const pathname = usePathname() ?? '/';
+  const isAuthPage = AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  // The demo data was removed; until branches come from the database there is no shop to show.
+  if (s.branches.length === 0 && !isAuthPage) return <ShopNotReady />;
+  return <ShopShellContent>{children}</ShopShellContent>;
+}
+
+function ShopNotReady() {
+  return (
+    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-center">
+      <BrandLogo className="h-24 w-auto" />
+      <h1 className="text-xl font-semibold text-foreground">The online shop is not open yet</h1>
+      <p className="max-w-sm text-sm text-muted-foreground">Products, branches and delivery areas will appear here once they are set up.</p>
+    </main>
+  );
+}
+
+function ShopShellContent({ children }: { children: React.ReactNode }) {
   const s = useStore();
   const router = useRouter();
   const pathname = usePathname() ?? '/';
@@ -78,7 +106,7 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
   const autoBranch = nearestBranch(s, address, 'delivery');
   const pickupBranch = nearestBranch(s, address, 'pickup');
   const override = s.branches.find((b) => b.id === prefs.branchOverride && b.status === 'active');
-  const branch = override ?? autoBranch ?? pickupBranch ?? s.branches[0];
+  const branch = override ?? autoBranch ?? pickupBranch ?? s.branches[0] ?? NO_BRANCH;
   const deliveryPaused = getSetting(s, 'deliveryPaused', branch.id) === true;
   const inZone = !!findZone(s, branch, address);
   const deliveryOk = branch.services.delivery && !deliveryPaused && inZone;
@@ -266,8 +294,8 @@ function SiteHeader({ ctx, pathname, cartCount }: { ctx: ShopCtx; pathname: stri
   ];
   return (
     <>
-      {/* Top strip (tablet / desktop; scrolls away) */}
-      <div className="hidden md:block bg-[#1d1716] text-white/75 text-xs">
+      {/* Top strip (tablet / desktop; scrolls away). Hidden while there is no branch to show hours and phone for. */}
+      <div className={cn('hidden bg-[#1d1716] text-white/75 text-xs', branch.id && 'md:block')}>
         <Container className={cn(WIDE, 'h-9 flex items-center justify-between gap-4')}>
           <p className="flex items-center gap-2 min-w-0">
             <Truck className="w-4 h-4 shrink-0" /> <span className="truncate">Delivering across {city} · Open daily, {branch.hours}</span>

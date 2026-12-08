@@ -52,7 +52,7 @@ Verification is `pnpm test`, `pnpm exec tsc --noEmit` (ignore errors under `.nex
 
 The repo started as a localStorage **prototype demo** and is being moved page by page to the real database.
 
-- **Prototype/legacy:** [contexts/store.tsx](contexts/store.tsx) (+ `lib/seed.ts`, `lib/logic.ts`, `lib/platform.ts`, `types/index.ts`) keeps a fake shared data set in `localStorage`. Most of `app/(shop)`, `app/rider`, `components/shopper/*`, most `app/internal/*` pages, the sidebar's `perm` strings, and the Super Admin screens (`app/internal/platform/*`) still read from it. `docs/PRESENTER_GUIDE.md` and `start-demo.bat` belong to this demo.
+- **Prototype/legacy:** [contexts/store.tsx](contexts/store.tsx) (+ `lib/seed.ts`, `lib/logic.ts`, `lib/platform.ts`, `types/index.ts`) keeps a shared data set in `localStorage`. **Its demo records were removed (Dec 8)**: it now starts empty except the demo login, roles, settings and platform switches, so un-migrated screens show empty states (shop pages show "not open yet", delivery pages "No branch data yet" via `requiresBranch`). Never add fake records back — move the module to the database instead. Most of `app/(shop)`, `app/rider`, `components/shopper/*`, most `app/internal/*` pages, the sidebar's `perm` strings, and the Super Admin screens (`app/internal/platform/*`) still read from it. `docs/PRESENTER_GUIDE.md` and `start-demo.bat` belong to the old demo and are out of date.
 - **Real (database-backed):** auth, the Admin access screens (`app/internal/admin/{users,roles,permissions,actions}`) and `app/internal/admin/branches`. Move a prototype page by following that pattern — never by extending the store.
 
 ### Request flow / auth

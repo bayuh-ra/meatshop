@@ -224,7 +224,7 @@ Reference implementation: **Branches** — `schema/branch.ts` → `app/api/admin
 
 ## 10. Prototype → real migration
 
-The repo began as a localStorage demo (`contexts/store.tsx`, `lib/seed.ts`, `lib/logic.ts`, `types/index.ts`). Screens are moved to the database one module at a time, **master data first**, never by extending the store.
+The repo began as a localStorage demo (`contexts/store.tsx`, `lib/seed.ts`, `lib/logic.ts`, `types/index.ts`). Its fake records were removed on Dec 8, so screens not yet on the database show empty states; only the demo login, roles, settings and platform switches remain in it. Screens are moved to the database one module at a time, **master data first**, never by extending the store.
 
 | Area | Status |
 | --- | --- |

@@ -1,5 +1,6 @@
 'use client';
 
+import { requiresBranch } from '@/app/internal/_components/requires-branch';
 import { useEffect, useRef, useState } from 'react';
 import { Calculator, CirclePause, Clock, Lightbulb, Minus, Pencil, Play, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -67,7 +68,7 @@ const PAUSE_REASONS = [
   { label: 'System issue', msg: 'Delivery is paused while we fix a system issue. Pickup is available.' },
 ];
 
-export default function ZonesPage() {
+function ZonesPage() {
   const s = useStore();
   const now = useNow(60_000);
   const [edit, setEdit] = useState<DeliveryZone | undefined>();
@@ -617,3 +618,5 @@ function PauseDialog({ open, initial, onClose, onConfirm }: { open: boolean; ini
     </Dialog>
   );
 }
+
+export default requiresBranch(ZonesPage, 'Zones & fees', 'Delivery');
