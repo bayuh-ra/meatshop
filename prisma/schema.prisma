@@ -86,6 +86,8 @@ model User {
   specialDiscountProgramHistoryChangedBy SpecialDiscountProgramHistory[] @relation("SpecialDiscountProgramHistory_changedBy")
   specialDiscountApplicationsReviewedBy  SpecialDiscountApplication[]    @relation("SpecialDiscountApplication_reviewedBy")
   inventoryMovements                     InventoryMovement[]             @relation("InventoryMovement_user")
+  suppliersCreated                       Supplier[]                      @relation("Supplier_createdBy")
+  suppliersUpdated                       Supplier[]                      @relation("Supplier_updatedBy")
   receivingsReceivedBy                   Receiving[]                     @relation("Receiving_receivedBy")
   receivingsApprovedBy                   Receiving[]                     @relation("Receiving_approvedBy")
   stockCountsCountedBy                   StockCount[]                    @relation("StockCount_countedBy")
@@ -1322,18 +1324,39 @@ model InventoryMovement {
 }
 
 model Supplier {
-  id            String   @id @default(uuid(7)) @db.Uuid
+  id            String         @id @default(uuid(7)) @db.Uuid
+  code          String         @unique @default(dbgenerated("next_supplier_code()"))
   name          String
-  contactPerson String?  @map("contact_person")
-  phone         String?
-  email         String?
   terms         String?
-  leadDays      Int?     @map("lead_days")
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  accountNo     String?        @map("account_no")
+  tin           String?
+  contactPerson String?        @map("contact_person")
+  phone         String?
+  fax           String?
+  email         String?
+  address       String?
+  note          String?
+  status        SupplierStatus @default(active)
+  leadDays      Int?           @map("lead_days")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdById   String?        @map("created_by_id") @db.Uuid
+  updatedById   String?        @map("updated_by_id") @db.Uuid
+
+  createdBy User? @relation("Supplier_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("Supplier_updatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   receivings Receiving[] @relation("Receiving_supplier")
 
+  @@index([name])
   @@map("suppliers")
+}
+
+enum SupplierStatus {
+  active
+  inactive
+
+  @@map("supplier_status")
 }
 
 model Receiving {

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard, ClipboardList, PlusCircle, CalendarCheck, Package, Tags, Warehouse, Truck, MapPinned, Bike,
+  LayoutDashboard, ClipboardList, PlusCircle, CalendarCheck, Package, Tags, Warehouse, Truck, Factory, MapPinned, Bike,
   Users, TicketPercent, MessagesSquare, BarChart3, Building2, ShieldCheck, Settings, ScrollText, Smartphone, Navigation, Image as ImageIcon, Menu, X,
 } from 'lucide-react';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -41,6 +41,7 @@ export const navModules: NavModule[] = [
       { label: 'Products', href: '/internal/catalog/products', icon: I(Package), perm: 'catalog.view', also: ['/internal/catalog/categories', '/internal/catalog/cuts', '/internal/catalog/import'] },
       { label: 'Price Lists', href: '/internal/catalog/pricing', icon: I(Tags), perm: 'pricing.view' },
       { label: 'Inventory', href: '/internal/inventory', icon: I(Warehouse), perm: 'inventory.view' },
+      { label: 'Suppliers', href: '/internal/suppliers', icon: I(Factory), perm: 'inventory.view' },
       { label: 'Purchasing', href: '/internal/purchasing', icon: I(Truck), perm: 'inventory.view' },
     ],
   },

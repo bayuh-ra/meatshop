@@ -22,7 +22,7 @@ How the production app is put together: the layers, where each kind of code live
 | Payments | PayMongo + webhooks + wallet + COD | Tables exist (`Payment`, `PaymentWebhookEvent`, `Wallet…`); no code yet |
 | Module switches | Server-side, LAP IT only | Still the localStorage demo (`lib/platform.ts`, `app/internal/platform/*`). Only `plan_limits` is real |
 | Theme | Super admin edits colours and logo | Tokens in `app/globals.css`; the `ThemeSetting` table exists but has no screen |
-| Screens | All modules | Real: auth, Admin access (users, roles, permissions, actions), Branches. Everything else is prototype |
+| Screens | All modules | Real: auth, Admin access (users, roles, permissions, actions), Branches, Suppliers. Everything else is prototype |
 
 ---
 
@@ -231,6 +231,7 @@ The repo began as a localStorage demo (`contexts/store.tsx`, `lib/seed.ts`, `lib
 | Login, sign-up, verify, reset (customer, staff, rider) | Real |
 | Users, roles, permissions, actions | Real |
 | Branches | Real |
+| Suppliers | Real |
 | Categories, products, branch products | Next (prototype today) |
 | Inventory, orders, Order Desk, delivery, riders, customers, promotions, reports, support | Prototype |
 | Super Admin (modules, limits, admins, log) | Prototype UI; `plan_limits` table is real |

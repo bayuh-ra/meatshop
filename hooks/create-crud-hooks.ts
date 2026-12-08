@@ -18,7 +18,7 @@ type Options = {
  * List, add, edit and delete hooks for one API resource.
  * Usage: export const { useList: useBranches, useCreate: useCreateBranch } = createCrudHooks<BranchRow, BranchValues>({...})
  */
-export function createCrudHooks<Row, CreateValues, UpdateValues = CreateValues>({ queryKey, url, listField, alsoRefresh = [] }: Options) {
+export function createCrudHooks<Row, CreateValues, UpdateValues = CreateValues, CreateResult extends { id: string } = { id: string }>({ queryKey, url, listField, alsoRefresh = [] }: Options) {
   function useRefresh() {
     const qc = useQueryClient();
     return () => Promise.all([queryKey, ...alsoRefresh].map((key) => qc.invalidateQueries({ queryKey: key })));
@@ -37,7 +37,7 @@ export function createCrudHooks<Row, CreateValues, UpdateValues = CreateValues>(
     useCreate() {
       const refresh = useRefresh();
       return useMutation({
-        mutationFn: (values: CreateValues) => apiFetch<{ id: string }>(url, { method: 'POST', body: values }),
+        mutationFn: (values: CreateValues) => apiFetch<CreateResult>(url, { method: 'POST', body: values }),
         onSuccess: refresh,
       });
     },

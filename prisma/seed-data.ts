@@ -11,6 +11,7 @@ export const MODULES: { key: string; name: string }[] = [
   { key: "special_discounts", name: "Special discounts" },
   { key: "categories", name: "Categories" },
   { key: "inventory", name: "Inventory" },
+  { key: "suppliers", name: "Suppliers" },
   { key: "orders", name: "Orders" },
   { key: "refunds", name: "Refunds" },
   { key: "wallet", name: "Wallet" },
@@ -43,6 +44,7 @@ export const DEFAULT_ROLES: { name: string; scope: RoleScopeKey; grants: Grants 
     grants: {
       branch_products: ["create", "read", "update", "delete"],
       inventory: ["create", "read", "update"],
+      suppliers: ["read"],
       orders: ["read", "update"],
       refunds: ["create", "read"],
       discounts: ["create", "read", "update"],
