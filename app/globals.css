@@ -73,6 +73,10 @@
   --border: #e5e7eb;
   --input: #e5e7eb;
   --ring: #c8151d;
+  /* Brand colours for page titles (back office). Change here, not in components. */
+  --brand-ink: var(--color-brand-charcoal);
+  --brand-accent: var(--color-brand-copper);
+  --brand-muted: #5b4f4b;
 }
 
 @theme inline {
@@ -98,6 +102,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-muted: var(--brand-muted);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
