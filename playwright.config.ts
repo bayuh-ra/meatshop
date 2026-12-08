@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 // The e2e tests run against a server you start yourself:
-//   npm run dev:prod      (port 3100, uses the Neon dev database)
+//   pnpm dev:prod      (port 3100, uses the Neon dev database)
 // No webServer is configured on purpose, so nothing here ever starts a server.
 export default defineConfig({
   testDir: "tests/e2e",

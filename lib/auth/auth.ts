@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
+import { AUTH_RATE_LIMIT_RULES } from "../../constants/auth";
 import { env } from "../env";
 import PasswordReset from "../../components/email/password-reset";
 import { prisma } from "../db";
@@ -51,11 +52,7 @@ export const auth = betterAuth({
   rateLimit: {
     enabled: true,
     storage: "database",
-    customRules: {
-      "/login/email": { window: 900, max: 5 },
-      "/request-password-reset": { window: 3600, max: 3 },
-      "/send-verification-email": { window: 3600, max: 3 },
-    },
+    customRules: AUTH_RATE_LIMIT_RULES,
   },
   user: {
     modelName: "user",

@@ -4,38 +4,38 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Production build of the Meat Shop delivery and ordering platform (client: Jovanne's Meat Shop, built by LAP I.T. Solutions). Specs and decisions live in `docs/` (`TECH-STACK.md`, `PHASE-0-CHECKLIST.md`, `superpowers/specs|plans/`). Node 22.x.
+Production build of the Meat Shop delivery and ordering platform (client: Jovanne's Meat Shop, built by LAP I.T. Solutions). Specs and decisions live in `docs/` (`TECH-STACK.md`, `PHASE-0-CHECKLIST.md`, `superpowers/specs|plans/`). Node 22.x. Read [PROJECT-ARCHITECTURE.md](PROJECT-ARCHITECTURE.md) for layer boundaries, the data model, business rules and what is still prototype.
 
 > **REMINDER — shared helpers first.** Before writing any hook, dialog, page header or list screen, check [Shared CRUD helpers](#shared-crud-helpers--use-these-dont-copy) below and use them. Do not copy repeated code (`useQuery`/`useMutation` boilerplate, `Dialog` + title markup, open/edit state, the Oswald title block) from another module. If the same code shows up a second time, turn it into a small shared helper and list it in that section. **No hex colours in components** — use theme tokens (see Conventions → Styling).
 
 ## Commands
 
-Package manager is **npm**.
+Package manager is **pnpm** (`packageManager` in `package.json`; installs are strict — you can only import packages listed in `package.json`).
 
 ```bash
-npm run dev            # next dev (port 3000)
-npm run dev:prod       # next dev -p 3100 (what e2e and .claude/launch.json use)
-npm run build          # next build
-npm run start          # serves the production build
-npm run lint           # eslint
-npm run format -- <paths>   # prettier --write on the given files
+pnpm dev            # next dev (port 3000)
+pnpm dev:prod       # next dev -p 3100 (what e2e and .claude/launch.json use)
+pnpm build          # next build
+pnpm start          # serves the production build
+pnpm lint           # eslint
+pnpm format <paths>   # prettier --write on the given files
 
-npm test               # vitest run (tests/unit/**/*.test.ts)
-npx vitest run tests/unit/branches.test.ts   # one test file
-npx vitest run -t "name"                     # one test by name
-npm run test:e2e       # Playwright; needs a server already running on :3100 (no webServer configured)
-npm run e2e:setup      # creates the two E2E test branches in the DB named by .env.local
+pnpm test               # vitest run (tests/unit/**/*.test.ts)
+pnpm exec vitest run tests/unit/branches.test.ts   # one test file
+pnpm exec vitest run -t "name"                     # one test by name
+pnpm test:e2e       # Playwright; needs a server already running on :3100 (no webServer configured)
+pnpm e2e:setup      # creates the two E2E test branches in the DB named by .env.local
 
-npm run db:generate    # prisma generate (also runs on postinstall)
-npm run db:validate    # prisma validate
-npx prisma migrate dev # new migration from schema.prisma — touches the real dev DB, ask first
-npx prisma db seed     # tsx prisma/seed.ts — upserts reference data, safe to re-run
-npm run psgc:import    # imports Philippine address data
+pnpm db:generate    # prisma generate (also runs on postinstall)
+pnpm db:validate    # prisma validate
+pnpm exec prisma migrate dev # new migration from schema.prisma — touches the real dev DB, ask first
+pnpm exec prisma db seed     # tsx prisma/seed.ts — upserts reference data, safe to re-run
+pnpm psgc:import    # imports Philippine address data
 ```
 
 Env: copy `.env.example` to `.env.local`. [lib/env.ts](lib/env.ts) validates it with Zod (extra rules when `NODE_ENV=production`). Seed, e2e and `migrate` all write to whatever database `.env.local` points at (the Neon dev DB) — check it before running them.
 
-Verification is `npm test`, `npx tsc --noEmit` (ignore errors under `.next/`), `npm run lint`, and driving the affected page on port 3100. **Do not run `next build` or delete `.next` while the 3100 dev server is running** — stop it first.
+Verification is `pnpm test`, `pnpm exec tsc --noEmit` (ignore errors under `.next/`), `pnpm lint`, and driving the affected page on port 3100. **Do not run `next build` or delete `.next` while the 3100 dev server is running** — stop it first.
 
 ## Architecture
 
@@ -126,7 +126,7 @@ Client-side only for now: `useDataTableClient` ([hooks/use-data-table-client.ts]
 
 ## Conventions
 
-Prettier ([.prettierrc](.prettierrc)): semicolons, single quotes (double quotes in JSX), 140 print width, trailing commas. Format the files you touch with `npm run format -- <paths>`; don't reformat the whole repo inside an unrelated change.
+Prettier ([.prettierrc](.prettierrc)): semicolons, single quotes (double quotes in JSX), 140 print width, trailing commas. Format the files you touch with `pnpm format <paths>`; don't reformat the whole repo inside an unrelated change.
 
 Folders:
 
@@ -146,7 +146,7 @@ Naming:
 
 **Comments are short and plain** — one line, a few everyday words, saying why rather than what. Skip the comment when the name already says it. Use `//!` for a warning and `//TODO:` for a todo.
 
-Add shadcn primitives with `npx shadcn@latest add <component>` rather than writing them by hand.
+Add shadcn primitives with `pnpm dlx shadcn@latest add <component>` rather than writing them by hand.
 
 **Styling: no hex colours in components.** Colours come from the theme in [app/globals.css](app/globals.css), so a new client theme is a one-file change:
 
@@ -192,8 +192,8 @@ Rules for helpers (keeps them easy to follow):
 
 Mirror **Branches** end to end; touching fewer of these usually means something is unguarded.
 
-1. **Model** — add to `prisma/schema.prisma`, then `npx prisma migrate dev --name <change>` (ask first — it changes the dev DB).
-2. **Permission** — add the module to `MODULES` in `prisma/seed-data.ts` and grant it in `DEFAULT_ROLES`; run `npx prisma db seed` (upserts, keeps data).
+1. **Model** — add to `prisma/schema.prisma`, then `pnpm exec prisma migrate dev --name <change>` (ask first — it changes the dev DB).
+2. **Permission** — add the module to `MODULES` in `prisma/seed-data.ts` and grant it in `DEFAULT_ROLES`; run `pnpm exec prisma db seed` (upserts, keeps data).
 3. **Schema** — `schema/<entity>.ts` with `<entity>Schema` + `update<Entity>Schema` and their types; row type in `types/<entity>.ts`.
 4. **Prisma helper** — `prisma/helper/<entity>.ts`.
 5. **Service** — `services/<entity>.ts` with the rules (scope, limits, duplicates → `HttpError`).
@@ -230,4 +230,4 @@ The plugin is enabled at user scope and its bootstrap claims skills are mandator
 
 - **Use** `brainstorming` and `writing-plans` before any new module or non-trivial feature (the CRUD recipe spans ~10 files), `systematic-debugging` before proposing any bug fix, `test-driven-development` for service and schema rules (Vitest exists), and `receiving-code-review` / `dispatching-parallel-agents` as they come up.
 - **Skip** `using-git-worktrees` (worktrees contend over the single shared Neon dev DB, the generated Prisma client and the 3100 dev server) and per-task commits — commit only when the user approves.
-- **Adapt** `verification-before-completion` — evidence before claiming success: `npm test`, `npx tsc --noEmit`, `npm run lint`, and driving the affected page on 3100. Report failures with their output.
+- **Adapt** `verification-before-completion` — evidence before claiming success: `pnpm test`, `pnpm exec tsc --noEmit`, `pnpm lint`, and driving the affected page on 3100. Report failures with their output.
