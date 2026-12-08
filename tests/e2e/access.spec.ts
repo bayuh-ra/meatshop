@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import {
   BASE_URL, PASSWORD, STAMP, adminCredentials, createRole, createStaff, findTestBranchIds, newApi, newUiContext,
-  permissionId, randomIp, registerCustomerApi, roleIdByName, signInApi, signInStaffUi, signedInAdminApi, uniqueEmail,
+  permissionId, randomIp, registerCustomerApi, roleIdByName, loginApi, loginStaffUi, signedInAdminApi, uniqueEmail,
 } from "./helpers";
 
 // Run against `npm run dev:prod` (port 3100, Neon dev database). See docs/PHASE-0-CHECKLIST.md.
@@ -123,7 +123,7 @@ test("customer gets 401/403 from GET and POST /api/admin/users (and the other ad
 test("Order Desk user gets 403 from POST /api/admin/roles", async ({ browser }) => {
   const desk = await staff("orderdesk", orderDeskRoleId, branchA);
   const api = await newApi();
-  await signInApi(api, desk.email, desk.password);
+  await loginApi(api, desk.email, desk.password);
 
   expect((await api.post("/api/admin/roles", { data: { name: "Nope", scope: "own_branch", permissionIds: [] } })).status()).toBe(403);
   expect((await api.get("/api/admin/roles")).status()).toBe(403);
@@ -132,7 +132,7 @@ test("Order Desk user gets 403 from POST /api/admin/roles", async ({ browser }) 
   await api.dispose();
 
   const context = await newUiContext(browser);
-  const page = await signInStaffUi(context, desk.email, desk.password);
+  const page = await loginStaffUi(context, desk.email, desk.password);
   await page.goto("/internal/admin/users");
   await expect(page.getByText("You do not have permission to view users.")).toBeVisible();
   await context.close();
@@ -142,7 +142,7 @@ test("branch A manager gets 403 creating a user in branch B", async () => {
   const manager = await staff("managerA", managerRoleId, branchA);
   const staffB = await staff("staffB", orderDeskRoleId, branchB);
   const api = await newApi();
-  await signInApi(api, manager.email, manager.password);
+  await loginApi(api, manager.email, manager.password);
 
   const body = (label: string, branchId: string, userType = "branch_staff") => ({
     email: uniqueEmail(label), name: `E2E ${label}`, password: PASSWORD, userType, roleId: orderDeskRoleId, branchId,
@@ -167,7 +167,7 @@ test("branch A manager gets 403 creating a user in branch B", async () => {
 test("suspended user is signed out on the next request", async () => {
   const user = await staff("suspendme", managerRoleId, branchA);
   const api = await newApi();
-  await signInApi(api, user.email, user.password);
+  await loginApi(api, user.email, user.password);
   expect((await api.get("/api/admin/users")).status()).toBe(200);
 
   expect((await admin.patch(`/api/admin/users/${user.id}`, { data: { status: "suspended" } })).status()).toBe(200);
@@ -178,7 +178,7 @@ test("suspended user is signed out on the next request", async () => {
   expect((await api.get("/api/admin/users")).status()).toBe(401);
 
   expect((await admin.patch(`/api/admin/users/${user.id}`, { data: { status: "active" } })).status()).toBe(200);
-  await signInApi(api, user.email, user.password);
+  await loginApi(api, user.email, user.password);
   expect((await api.get("/api/admin/users")).status()).toBe(200);
   await api.dispose();
 });
@@ -212,7 +212,7 @@ test("forgot password answers the same for known and unknown emails", async () =
 test("admin creates an action, a permission, a role and a user in the screens", async ({ browser }) => {
   const { email, password } = adminCredentials();
   const context = await newUiContext(browser);
-  const page = await signInStaffUi(context, email, password);
+  const page = await loginStaffUi(context, email, password);
   const key = `e2e_${STAMP}`;
   const actionName = `E2E ${STAMP}`;
   const roleName = `E2E Role ${STAMP}`;
@@ -255,7 +255,7 @@ test("admin creates an action, a permission, a role and a user in the screens", 
 
   // The new user can sign in but holds none of the user or role permissions.
   const api = await newApi();
-  await signInApi(api, userEmail, PASSWORD);
+  await loginApi(api, userEmail, PASSWORD);
   expect((await api.get("/api/admin/users")).status()).toBe(403);
   expect((await api.get("/api/admin/roles")).status()).toBe(403);
   await api.dispose();

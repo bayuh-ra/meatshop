@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { authClient } from '@/lib/auth-client';
-import { VERIFIED_CALLBACK } from '@/constants/auth';
 import { landingFor } from '@/constants/routes';
 import { loginSchema, type LoginInput } from '@/schema/auth';
 import { FormError, FormField, PasswordField, SubmitButton, inputCls } from '../forms/fields';
@@ -16,7 +15,7 @@ const FORGOT: Record<Variant, string> = { customer: '/forgot-password', staff: '
 const LABEL: Record<Variant, string> = { customer: 'Login', staff: 'Staff login', rider: 'Rider login' };
 
 /** Shared by the customer /login, staff /internal/login and rider /rider/login pages. */
-export function SignInForm({ variant = 'customer', next = '/' }: { variant?: Variant; next?: string }) {
+export function LoginForm({ variant = 'customer', next = '/' }: { variant?: Variant; next?: string }) {
   const router = useRouter();
   const [formError, setFormError] = useState('');
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginInput>({
@@ -26,8 +25,9 @@ export function SignInForm({ variant = 'customer', next = '/' }: { variant?: Var
 
   const onSubmit = async (values: LoginInput) => {
     setFormError('');
-    // callbackURL is where the fresh verification link lands if the email is not verified yet.
-    const res = await authClient.signIn.email({ email: values.email, password: values.password, callbackURL: VERIFIED_CALLBACK });
+    // No callbackURL: Better Auth would send the browser there after a successful login. The verification
+    // link sent to unconfirmed users gets its landing page in lib/auth/verification-email.ts instead.
+    const res = await authClient.signIn.email({ email: values.email, password: values.password });
     if (res.error) {
       const code = (res.error as { code?: string }).code;
       setFormError(

@@ -1,6 +1,6 @@
 'use client';
 
-// Customer website sign-in / sign-up: real email + password via Better Auth (SignInForm / SignUpForm).
+// Customer website sign-in / sign-up: real email + password via Better Auth (LoginForm / SignUpForm).
 // Google sign-in is DISABLED behind googleSignInEnabled (code kept). The Complete Profile step below is still the demo localStorage flow.
 
 import { useEffect, useState } from 'react';
@@ -15,11 +15,11 @@ import { Cleavers } from '@/components/shopper/cleavers';
 import { safeNext } from '@/components/shopper/require-auth';
 import { Container, DIGOS_CENTER, PrimaryButton, useShop } from './shared';
 import { PinPicker, type Pin } from './pin-picker';
-import { SignInForm } from '@/components/auth/sign-in-form';
+import { LoginForm } from '@/components/auth/login-form';
 import { SignUpForm } from '@/components/auth/sign-up-form';
 import { googleSignInEnabled } from '@/constants/flags';
 
-export function signInShopper(id: string) {
+export function loginShopper(id: string) {
   mutate((d) => {
     d.session.shopperId = id;
     d.session.shopperSignedIn = true;
@@ -77,7 +77,7 @@ function OrDivider() {
 }
 
 /** Google sign-in (demo chooser). Existing complete accounts sign in; new or unfinished ones go to Complete Profile. */
-function useGoogleSignIn(next: string) {
+function useGoogleLogin(next: string) {
   const { s, replace } = useShop();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
@@ -99,7 +99,7 @@ function useGoogleSignIn(next: string) {
         });
       });
     }
-    signInShopper(id);
+    loginShopper(id);
     replace(c?.profileComplete ? next : withNext('/sign-up/profile', next));
   };
   const chooser = open ? <GoogleChooser s={s} error={error} onPick={pick} onClose={() => { setOpen(false); setError(''); }} /> : null;
@@ -115,15 +115,15 @@ function useLeaveIfSignedIn(next: string) {
 }
 
 // ====================== SIGN IN ======================
-export function SignInScreen() {
+export function LoginScreen() {
   const next = useNext('/');
   const leaving = useLeaveIfSignedIn(next);
-  const { openGoogle, chooser } = useGoogleSignIn(next);
+  const { openGoogle, chooser } = useGoogleLogin(next);
   if (leaving) return null;
   return (
     <AuthLayout title="Login" sub="Welcome back to Jovanne’s Meat Shop">
       {googleSignInEnabled && (<><GoogleButton onClick={openGoogle} /><OrDivider /></>)}
-      <SignInForm variant="customer" next={next} />
+      <LoginForm variant="customer" next={next} />
       <p className="text-sm text-gray-700 text-center mt-6">New to Jovanne’s? <Link href={withNext('/sign-up', next)} className="font-semibold text-[#c8151d] hover:underline">Create an account</Link></p>
       {googleSignInEnabled && chooser}
     </AuthLayout>
@@ -134,7 +134,7 @@ export function SignInScreen() {
 export function SignUpScreen() {
   const next = useNext('/');
   const leaving = useLeaveIfSignedIn(next);
-  const { openGoogle, chooser } = useGoogleSignIn(next);
+  const { openGoogle, chooser } = useGoogleLogin(next);
   if (leaving) return null;
   return (
     <AuthLayout title="Create your account" sub="Order fresh meat for delivery or pickup in a few clicks.">
@@ -160,7 +160,7 @@ export function CompleteProfileScreen() {
   if (complete) return null;
   return (
     <AuthLayout title="Complete your profile" sub={shopper?.googleEmail ? `Google account: ${shopper.googleEmail}` : 'Create your Jovanne’s Meat Shop account'}>
-      <ProfileForm key={shopper?.id ?? 'new'} s={s} customer={shopper} mode="complete" onSaved={(id) => { signInShopper(id); replace(next); }} />
+      <ProfileForm key={shopper?.id ?? 'new'} s={s} customer={shopper} mode="complete" onSaved={(id) => { loginShopper(id); replace(next); }} />
       {shopper ? (
         <button onClick={signOut} className="mt-4 w-full min-h-11 text-sm text-gray-600 hover:text-[#c8151d]">Cancel and sign out</button>
       ) : (

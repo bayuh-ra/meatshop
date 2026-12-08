@@ -1,13 +1,13 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { SignInScreen } from '@/components/shopper/auth-screens';
+import { LoginScreen } from '@/components/shopper/auth-screens';
 
 export const metadata: Metadata = { title: 'Login' };
 
-export default function SignInPage() {
+export default function LoginPage() {
   return (
     <Suspense>
-      <SignInScreen />
+      <LoginScreen />
     </Suspense>
   );
 }

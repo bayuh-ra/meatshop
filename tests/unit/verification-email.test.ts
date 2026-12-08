@@ -35,6 +35,21 @@ describe("sendVerificationEmailFor", () => {
     expect(msg.react.props.url).toBe(url);
   });
 
+  it("points a link that lands on the shop home at the Email confirmed page", async () => {
+    // Login no longer sends a callbackURL, so Better Auth builds the link with callbackURL=/.
+    prisma.user.findUnique.mockResolvedValue({ userType: "customer" });
+    await sendVerificationEmailFor({ user, url: "http://localhost:3100/api/auth/verify-email?token=t&callbackURL=%2F" });
+    const link = new URL(sendEmail.mock.calls[0][0].react.props.url);
+    expect(link.searchParams.get("callbackURL")).toBe("/email-verified");
+    expect(link.searchParams.get("token")).toBe("t");
+  });
+
+  it("adds the Email confirmed page when the link has no landing page", async () => {
+    prisma.user.findUnique.mockResolvedValue({ userType: "customer" });
+    await sendVerificationEmailFor({ user, url: "http://localhost:3100/api/auth/verify-email?token=t" });
+    expect(new URL(sendEmail.mock.calls[0][0].react.props.url).searchParams.get("callbackURL")).toBe("/email-verified");
+  });
+
   it("never throws when sending fails", async () => {
     prisma.user.findUnique.mockResolvedValue({ userType: "customer" });
     sendEmail.mockRejectedValue(new Error("smtp"));

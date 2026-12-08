@@ -47,10 +47,10 @@ export function useRider() {
 
 // Demo sign-in state: per browser tab. A real site would use a server session.
 const SIGNED_OUT_KEY = 'jovannes-rider-signed-out';
-const SignInCtx = createContext<{ signIn: (riderId: string) => void } | null>(null);
-export function useRiderSignIn() {
-  const c = useContext(SignInCtx);
-  if (!c) throw new Error('useRiderSignIn must be used inside RiderShell');
+const LoginCtx = createContext<{ logIn: (riderId: string) => void } | null>(null);
+export function useRiderLogin() {
+  const c = useContext(LoginCtx);
+  if (!c) throw new Error('useRiderLogin must be used inside RiderShell');
   return c;
 }
 function readSignedOut() {
@@ -85,7 +85,7 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
   const riders = ownRiders(s);
   const riderId = riders.some((r) => r.id === s.session.riderId) ? s.session.riderId : riders[0]?.id;
   const r = s.riders.find((x) => x.id === riderId);
-  const isSignIn = path.startsWith('/rider/switch');
+  const isLogin = path.startsWith('/rider/switch');
   const deliveryOn = moduleOn(s, 'delivery');
   const live = !!r && !signedOut && deliveryOn;
 
@@ -128,10 +128,10 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
 
   // Signed out: send every rider page to the sign-in page.
   useEffect(() => {
-    if (deliveryOn && (signedOut || !r) && !isSignIn) router.replace('/rider/switch');
-  }, [deliveryOn, signedOut, r, isSignIn, router]);
+    if (deliveryOn && (signedOut || !r) && !isLogin) router.replace('/rider/switch');
+  }, [deliveryOn, signedOut, r, isLogin, router]);
 
-  const signIn = (id: string) => {
+  const logIn = (id: string) => {
     mutate((d) => { d.session.riderId = id; });
     seenRef.current = {};
     writeSignedOut(false);
@@ -147,8 +147,8 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (isSignIn) {
-    return <SignInCtx.Provider value={{ signIn }}><div className="flex min-h-dvh flex-1 flex-col bg-[#f5f1ec]">{children}</div></SignInCtx.Provider>;
+  if (isLogin) {
+    return <LoginCtx.Provider value={{ logIn }}><div className="flex min-h-dvh flex-1 flex-col bg-[#f5f1ec]">{children}</div></LoginCtx.Provider>;
   }
   if (!r || signedOut) return <div className="min-h-dvh flex-1 bg-[#f5f1ec]" />;
 

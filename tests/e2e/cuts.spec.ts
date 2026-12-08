@@ -44,12 +44,12 @@ test.afterAll(async () => {
   for (const id of [catA, catB]) if (id) await admin.delete(`/api/admin/categories/${id}`);
 });
 
-/** A page signed in as the test admin. Signs in through the context's own requests, so its cookie is shared. */
+/** A page logged in as the test admin. Logs in through the context's own requests, so its cookie is shared. */
 async function signedInPage(browser: import("@playwright/test").Browser) {
   const { email, password } = adminCredentials();
   const context = await newUiContext(browser);
   const res = await context.request.post("/api/auth/sign-in/email", { data: { email, password }, headers: { origin: BASE_URL } });
-  expect(res.status(), "sign-in").toBe(200);
+  expect(res.status(), "login").toBe(200);
   return context.newPage();
 }
 

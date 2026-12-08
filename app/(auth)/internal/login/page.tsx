@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { SignInForm } from '@/components/auth/sign-in-form';
+import { LoginForm } from '@/components/auth/login-form';
 import { AuthCard } from '@/components/auth/auth-card';
 
 export const metadata: Metadata = { title: 'Staff login' };
@@ -8,7 +8,7 @@ export default async function StaffSignInPage({ searchParams }: { searchParams: 
   const { next } = await searchParams;
   return (
     <AuthCard title="Staff login" sub="For Jovanne’s Meat Shop staff accounts.">
-      <SignInForm variant="staff" next={next} />
+      <LoginForm variant="staff" next={next} />
     </AuthCard>
   );
 }

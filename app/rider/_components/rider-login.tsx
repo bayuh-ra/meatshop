@@ -6,7 +6,7 @@ import { useStore } from '@/contexts/store';
 import { branchName } from '@/lib/logic';
 import { BrandIcon, BrandWordmark } from '@/components/brand';
 import { ownRiders } from '@/components/delivery/helpers';
-import { useRiderSignIn } from './rider-shell';
+import { useRiderLogin } from './rider-shell';
 import { HEADING, card, initials } from './ui';
 import { cn } from '@/lib/utils';
 
@@ -18,10 +18,10 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 };
 
 /** Demo sign-in: pick one of the shop's own riders. */
-export function RiderSignIn() {
+export function RiderLogin() {
   const s = useStore();
   const router = useRouter();
-  const { signIn } = useRiderSignIn();
+  const { logIn } = useRiderLogin();
   const riders = ownRiders(s);
 
   return (
@@ -44,7 +44,7 @@ export function RiderSignIn() {
               const current = r.id === s.session.riderId;
               return (
                 <li key={r.id}>
-                  <button type="button" onClick={() => { signIn(r.id); router.replace('/rider'); }}
+                  <button type="button" onClick={() => { logIn(r.id); router.replace('/rider'); }}
                     className={cn('flex min-h-16 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors hover:border-[#c8151d] hover:bg-red-50/40',
                       current ? 'border-[#c8151d]/50 bg-red-50/30' : 'border-stone-200 bg-white')}>
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#2a2322] text-sm font-bold text-white">{initials(r.name)}</span>

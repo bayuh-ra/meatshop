@@ -27,7 +27,7 @@ export function newUiContext(browser: Browser, ip: string = randomIp()): Promise
   return browser.newContext({ baseURL: BASE_URL, extraHTTPHeaders: { "x-forwarded-for": ip } });
 }
 
-export async function signInApi(api: APIRequestContext, email: string, password: string) {
+export async function loginApi(api: APIRequestContext, email: string, password: string) {
   const res = await api.post("/api/auth/sign-in/email", { data: { email, password } });
   expect(res.status(), `sign-in as ${email}`).toBe(200);
 }
@@ -44,7 +44,7 @@ export function adminCredentials(): { email: string; password: string } {
 export async function signedInAdminApi(): Promise<APIRequestContext> {
   const { email, password } = adminCredentials();
   const api = await newApi();
-  await signInApi(api, email, password);
+  await loginApi(api, email, password);
   return api;
 }
 
@@ -100,7 +100,7 @@ export async function createStaff(
   return { id: ((await res.json()) as { id: string }).id, email, password: PASSWORD };
 }
 
-export async function signInStaffUi(context: BrowserContext, email: string, password: string) {
+export async function loginStaffUi(context: BrowserContext, email: string, password: string) {
   const page = await context.newPage();
   await page.goto("/internal/login");
   await page.locator('input[name="email"]').fill(email);
@@ -118,7 +118,7 @@ export async function findTestBranchIds(browser: Browser): Promise<{ a: string; 
   const { email, password } = adminCredentials();
   const context = await newUiContext(browser);
   try {
-    const page = await signInStaffUi(context, email, password);
+    const page = await loginStaffUi(context, email, password);
     await page.goto("/internal/admin/users");
     await page.getByRole("button", { name: "Add user" }).click();
     const options = await page.locator('select[name="branchId"] option').evaluateAll((els) =>
