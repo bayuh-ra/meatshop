@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Gauge, ToggleRight, SlidersHorizontal, UserCog, ScrollText, LogOut, KeySquare } from 'lucide-react';
-import { useStore } from '@/contexts/store';
+import { Gauge, ToggleRight, SlidersHorizontal, UserCog, ScrollText, LogOut, KeySquare, ShieldCheck, UserRound } from 'lucide-react';
+import { initialsOf, useIdentity } from '@/components/rbac/identity';
 import { authClient } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
 import { LOGIN } from '@/constants/routes';
@@ -15,6 +15,7 @@ const NAV = [
   { href: '/platform/permissions', label: 'Super Admin Access', icon: KeySquare },
   { href: '/platform/limits', label: 'Plan Limits', icon: SlidersHorizontal },
   { href: '/platform/admins', label: 'Client Admins', icon: UserCog },
+  { href: '/platform/super-admins', label: 'Super Admins', icon: ShieldCheck },
   { href: '/platform/log', label: 'Change Log', icon: ScrollText },
 ];
 
@@ -24,7 +25,8 @@ const NAV = [
  * Desktop: left sidebar. Phone/tablet: top bar with scrollable tabs.
  */
 export function PlatformLayout({ title, children }: { title: string; children: React.ReactNode }) {
-  const s = useStore();
+  const me = useIdentity();
+  const myName = me?.name ?? '';
   const path = usePathname() ?? '';
   const router = useRouter();
 
@@ -56,7 +58,13 @@ export function PlatformLayout({ title, children }: { title: string; children: R
           })}
         </nav>
         <div className="p-3 border-t border-white/10">
-          <p className="px-3 text-xs text-slate-400 mb-2">Logged in as <span className="text-slate-200">{s.platform.ownerName}</span></p>
+          <Link href="/platform/profile" className={cn('flex items-center gap-3 px-3 py-2 rounded-lg mb-1 transition-colors', path === '/platform/profile' ? 'bg-white/10' : 'hover:bg-white/5')}>
+            <span className="w-9 h-9 rounded-full bg-[#c8151d] text-white flex items-center justify-center text-xs font-bold shrink-0">{initialsOf(myName)}</span>
+            <span className="min-w-0 leading-tight">
+              <span className="block text-sm text-white truncate">{myName}</span>
+              <span className="block text-[11px] text-slate-400 truncate">{me?.username ? `@${me.username} · ` : ''}My profile</span>
+            </span>
+          </Link>
           <button type="button" onClick={signOut} className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-left hover:bg-white/5 hover:text-white">
             <LogOut className="w-4 h-4" /> Sign out
           </button>
@@ -70,7 +78,12 @@ export function PlatformLayout({ title, children }: { title: string; children: R
             <Image src="/images/lap-logo.png" alt="LAP" width={100} height={71} className="h-7 w-7 object-contain" />
             <p className="text-white font-bold text-sm">Platform Owner</p>
           </div>
-          <button type="button" onClick={signOut} className="flex items-center gap-1.5 text-xs hover:text-white"><LogOut className="w-4 h-4" /> Sign out</button>
+          <div className="flex items-center gap-3">
+            <Link href="/platform/profile" aria-label="My profile" className="flex items-center gap-1.5 text-xs hover:text-white">
+              <span className="w-7 h-7 rounded-full bg-[#c8151d] text-white flex items-center justify-center text-[10px] font-bold">{initialsOf(myName) || <UserRound className="w-4 h-4" />}</span>
+            </Link>
+            <button type="button" onClick={signOut} className="flex items-center gap-1.5 text-xs hover:text-white"><LogOut className="w-4 h-4" /> Sign out</button>
+          </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2">
           {NAV.map((n) => (

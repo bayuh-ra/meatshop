@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  changePasswordSchema,
   emailSchema,
   forgotPasswordSchema,
   loginSchema,
@@ -71,4 +72,15 @@ describe("auth schemas", () => {
       resetPasswordSchema.safeParse({ token: "t", password: "Correct-horse-9", confirmPassword: "different" }).success,
     ).toBe(false);
   });
+});
+
+describe("changePasswordSchema", () => {
+  const ok = { currentPassword: "old-pass-1", newPassword: "New-pass-123", confirmPassword: "New-pass-123" };
+  it("accepts a matching new password", () => expect(changePasswordSchema.safeParse(ok).success).toBe(true));
+  it("refuses a mismatched confirmation", () =>
+    expect(changePasswordSchema.safeParse({ ...ok, confirmPassword: "other-pass-1" }).success).toBe(false));
+  it("refuses a short new password", () =>
+    expect(changePasswordSchema.safeParse({ ...ok, newPassword: "short", confirmPassword: "short" }).success).toBe(false));
+  it("refuses reusing the current password", () =>
+    expect(changePasswordSchema.safeParse({ ...ok, newPassword: "old-pass-1", confirmPassword: "old-pass-1" }).success).toBe(false));
 });

@@ -54,3 +54,12 @@ export function findBranchById(id: string) {
 export function findBranchOptions(onlyId?: string | null) {
   return prisma.branch.findMany({ where: { ...(onlyId ? { id: onlyId } : {}) }, select: { id: true, name: true }, orderBy: { name: "asc" } });
 }
+
+/** Name, username and role name for the header of the logged-in person. */
+export async function findIdentity(id: string, fallbackName: string) {
+  const row = await prisma.user.findUnique({
+    where: { id },
+    select: { name: true, username: true, role: { select: { name: true } } },
+  });
+  return { name: row?.name ?? fallbackName, username: row?.username ?? null, roleName: row?.role?.name ?? "" };
+}

@@ -10,7 +10,8 @@ import { findBranchById, findBranchOptions, findInternalUsers, findUserForUpdate
 import { HttpError } from "../../lib/http";
 import { heldPermissionIds } from "./shared";
 
-const INTERNAL_TYPES: UserType[] = ["super_admin", "admin", "branch_staff"];
+// The shop's own staff. LAP IT's super_admin accounts live in /platform, never in the shop's Users.
+const INTERNAL_TYPES: UserType[] = ["admin", "branch_staff"];
 
 // platform > all_branches > own_branch
 const SCOPE_RANK: Record<RoleScope, number> = { platform: 3, all_branches: 2, own_branch: 1 };

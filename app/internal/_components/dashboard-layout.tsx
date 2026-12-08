@@ -9,7 +9,8 @@ import { authClient } from '@/lib/auth-client';
 import { MobileNav, Sidebar } from './sidebar';
 import { ClientGate } from '@/components/platform-gates';
 import { mutate, resetDemo, useStore } from '@/contexts/store';
-import { currentRole, currentUser, timeAgo, userBranchIds, playAlert } from '@/lib/logic';
+import { timeAgo, userBranchIds, playAlert } from '@/lib/logic';
+import { initialsOf, useIdentity } from '@/components/rbac/identity';
 import { LOGIN } from '@/constants/routes';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -71,8 +72,9 @@ function NewOrderWatcher() {
 function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean }) {
   const router = useRouter();
   const s = useStore();
-  const user = currentUser(s);
-  const role = currentRole(s);
+  // Header name and role come from the real login. The demo store still drives branches and notifications.
+  const me = useIdentity();
+  const myName = me?.name ?? '';
   const branchIds = userBranchIds(s);
   const branches = s.branches.filter((b) => branchIds.includes(b.id));
   const branch = s.branches.find((b) => b.id === s.session.branchId);
@@ -80,7 +82,7 @@ function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean 
   const unread = staffNotifs.filter((n) => !n.read).length;
   const [open, setOpen] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
-  const initials = user.name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  const initials = initialsOf(myName);
   const last = crumbs[crumbs.length - 1];
 
   // Keep the selected branch inside the user's scope when switching "view as".
@@ -189,8 +191,8 @@ function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean 
             <DropdownMenuTrigger asChild>
               <button className="flex items-center gap-3 rounded-xl pl-1 sm:pl-2 py-1 hover:bg-black/5 transition-colors outline-none" aria-label="User menu">
                 <div className="text-right hidden lg:block">
-                  <p className="text-[15px] font-semibold text-[#1d1716] leading-tight">{user.name}</p>
-                  <p className="text-xs text-gray-500 leading-tight">{role.name}</p>
+                  <p className="text-[15px] font-semibold text-[#1d1716] leading-tight">{myName}</p>
+                  <p className="text-xs text-gray-500 leading-tight">{me?.roleName}</p>
                 </div>
                 <div className="w-10 h-10 md:w-11 md:h-11 rounded-full bg-[#2a2322] text-white flex items-center justify-center text-sm md:text-base font-bold" style={{ fontFamily: 'var(--font-oswald)' }}>
                   {initials}
@@ -198,16 +200,10 @@ function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean 
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-1rem)]">
-              <DropdownMenuLabel>View as (RBAC demo)</DropdownMenuLabel>
-              {s.staff.filter((u) => u.status === 'active' || u.status === 'suspended').map((u) => (
-                <DropdownMenuItem key={u.id} onClick={() => { mutate((d) => { d.session.staffUserId = u.id; }); toast.success(`Now viewing as ${u.name}`, { description: s.roles.find((r) => r.id === u.roleId)?.name }); }}>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm">{u.name}</p>
-                    <p className="text-xs text-gray-500">{s.roles.find((r) => r.id === u.roleId)?.name}{u.status === 'suspended' ? ' · suspended' : ''}</p>
-                  </div>
-                  {u.id === user.id && <span className="text-[#c8151d]">●</span>}
-                </DropdownMenuItem>
-              ))}
+              <DropdownMenuLabel>
+                <p className="text-sm text-[#1d1716]">{myName}</p>
+                <p className="text-xs font-normal text-gray-500">{me?.roleName}</p>
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => { resetDemo(); toast.success('Demo data reset'); }}>
                 <RotateCcw className="w-4 h-4" /> Reset demo data

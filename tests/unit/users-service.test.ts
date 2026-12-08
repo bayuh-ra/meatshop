@@ -69,6 +69,11 @@ describe("listInternalUsers", () => {
     expect(where.branchId).toBeUndefined();
     expect(where.userType.in).not.toContain("customer");
   });
+  it("never lists LAP IT platform accounts (super_admin) in the shop's Users", async () => {
+    await listInternalUsers(admin);
+    const where = prisma.user.findMany.mock.calls[0][0].where;
+    expect(where.userType.in).not.toContain("super_admin");
+  });
 });
 
 describe("createInternalUser", () => {
