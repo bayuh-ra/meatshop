@@ -40,9 +40,12 @@ export function findCutByName(name: string, exceptId: string | null, db: Db) {
   });
 }
 
-/** Of these ids, the ones that are existing top-level categories. */
+/**
+ * Of these ids, the ones that are existing top-level categories. They stay locked (FOR SHARE) until the
+ * transaction ends, so a category can't be moved under a parent while a cut is being offered on it.
+ */
 export async function findTopLevelCategoryIds(ids: string[], db: Db): Promise<string[]> {
-  const rows = await db.category.findMany({ where: { id: { in: ids }, parentId: null }, select: { id: true } });
+  const rows = await db.$queryRaw<{ id: string }[]>`SELECT id FROM categories WHERE id = ANY(${ids}::uuid[]) AND parent_id IS NULL FOR SHARE`;
   return rows.map((r) => r.id);
 }
 
@@ -65,7 +68,7 @@ export function lockCutNames(db: Db) {
   return db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('cut_options'))`;
 }
 
-/** Holds the cut row until the transaction ends (delete: count orders, then delete, with nothing in between). */
+/** Holds the cut row until the transaction ends (delete: count orders then delete; update: fee rule checked against the row it changes). */
 export function lockCutRow(id: string, db: Db) {
   return db.$executeRaw`SELECT id FROM cut_options WHERE id = ${id}::uuid FOR UPDATE`;
 }

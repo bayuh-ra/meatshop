@@ -22,6 +22,7 @@ const { prisma, h, storage, calls } = vi.hoisted(() => {
       deleteCategoryRow: vi.fn(),
       setSortOrder: vi.fn(),
       lockGroup: vi.fn(),
+      lockCategoryRow: vi.fn(),
       track,
     },
     storage: { catalogPhotoUrl: vi.fn((k: string | null) => (k ? `https://cdn/${k}` : null)), deleteCatalogPhoto: vi.fn() },
@@ -72,6 +73,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   calls.length = 0;
   h.lockGroup.mockImplementation(h.track('lockGroup'));
+  h.lockCategoryRow.mockImplementation(h.track('lockCategoryRow'));
   h.findSiblings.mockImplementation(h.track('findSiblings', () => []));
   h.findSiblingByName.mockResolvedValue(null);
   h.slugExists.mockResolvedValue(false);
@@ -131,6 +133,12 @@ describe('createCategory', () => {
 });
 
 describe('updateCategory', () => {
+  it('update locks the category row before reading it', async () => {
+    h.findCategoryById.mockImplementation(h.track('findCategoryById', () => row({})));
+    await updateCategory(actor, 'x', { name: 'Pork' });
+    expect(calls.indexOf('lockCategoryRow')).toBeGreaterThanOrEqual(0);
+    expect(calls.indexOf('lockCategoryRow')).toBeLessThan(calls.indexOf('findCategoryById'));
+  });
   it('update of a missing category is 404', async () => {
     h.findCategoryById.mockResolvedValue(null);
     expect((await failure(updateCategory(actor, 'nope', { name: 'B' }))).status).toBe(404);

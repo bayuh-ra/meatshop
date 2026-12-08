@@ -155,6 +155,11 @@ describe('updateCut', () => {
     await updateCut(actor, 'x', upd({ fee: 30, prepMins: 0 }));
     expect(h.updateCutRow).toHaveBeenCalledWith('x', { feeCents: 3000, prepMins: 0, updatedById: 'actor' }, 'tx');
   });
+  it('update locks the row before reading it', async () => {
+    await updateCut(actor, 'x', upd({ fee: 30 }));
+    expect(calls.indexOf('lockCutRow')).toBeGreaterThanOrEqual(0);
+    expect(calls.indexOf('lockCutRow')).toBeLessThan(calls.indexOf('findCutById'));
+  });
   it('update merges fee rules with the stored row (amount 0 on per_kg)', async () => {
     const err = await failure(updateCut(actor, 'x', upd({ fee: 0 })));
     expect(err.fields).toEqual({ fee: ['Enter the add-on amount, or choose Free'] });

@@ -15,6 +15,7 @@ import {
   findSiblingByName,
   findSiblings,
   insertCategory,
+  lockCategoryRow,
   lockGroup,
   setSortOrder,
   slugExists,
@@ -118,6 +119,8 @@ export function createCategory(actor: SessionUser, input: CategoryInput): Promis
 
 export async function updateCategory(actor: SessionUser, id: string, input: UpdateCategoryInput): Promise<{ id: string }> {
   const oldPhoto = await prisma.$transaction(async (tx) => {
+    // Lock first: a cut save holds its categories FOR SHARE, so the cut count below can't go stale.
+    await lockCategoryRow(id, tx);
     const cur = await findCategoryById(id, tx);
     if (!cur) throw notFound('Category');
 

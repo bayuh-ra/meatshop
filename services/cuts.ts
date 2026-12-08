@@ -83,6 +83,8 @@ export function createCut(actor: SessionUser, input: CutInput): Promise<{ id: st
 
 export function updateCut(actor: SessionUser, id: string, input: UpdateCutInput): Promise<{ id: string }> {
   return prisma.$transaction(async (tx) => {
+    // Lock first, so the fee rule below is checked against the row this save changes.
+    await lockCutRow(id, tx);
     const cur = await findCutById(id, tx);
     if (!cur) throw notFound('Cut option');
     const data: Record<string, unknown> = {};

@@ -77,6 +77,11 @@ export function deleteCategoryRow(id: string, db: Db) {
 }
 
 /** Queues sort-changing writes on one group behind each other until the transaction ends. */
+/** Holds the category row until the transaction ends (a parent change counts its cuts with nothing in between). */
+export function lockCategoryRow(id: string, db: Db) {
+  return db.$executeRaw`SELECT id FROM categories WHERE id = ${id}::uuid FOR UPDATE`;
+}
+
 export function lockGroup(parentId: string | null, db: Db) {
   return db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'categories:' + (parentId ?? 'root')}))`;
 }
