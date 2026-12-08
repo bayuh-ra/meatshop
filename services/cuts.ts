@@ -39,8 +39,10 @@ export async function listCuts(): Promise<CutRow[]> {
 
 async function assertUniqueName(name: string, selfId: string | null, tx: Tx): Promise<void> {
   await lockCutNames(tx);
-  if (await findCutByName(name, selfId, tx)) {
-    const message = `A cut named ${name} already exists`;
+  const taken = await findCutByName(name, selfId, tx);
+  if (taken) {
+    // Quote the saved name ("Sliced"), not what was typed ("sliced").
+    const message = `A cut named ${taken.name} already exists`;
     throw new HttpError(409, 'DUPLICATE', message, { name: [message] });
   }
 }

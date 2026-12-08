@@ -36,7 +36,7 @@ export function findCutById(id: string, db: Db = prisma) {
 export function findCutByName(name: string, exceptId: string | null, db: Db) {
   return db.cutOption.findFirst({
     where: { name: { equals: name, mode: 'insensitive' }, ...(exceptId ? { NOT: { id: exceptId } } : {}) },
-    select: { id: true },
+    select: { id: true, name: true },
   });
 }
 

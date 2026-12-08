@@ -132,12 +132,12 @@ describe('createCut', () => {
     expect(calls.indexOf('lockCutNames')).toBeGreaterThanOrEqual(0);
     expect(calls.indexOf('lockCutNames')).toBeLessThan(calls.indexOf('findCutByName'));
   });
-  it('duplicate name is 409', async () => {
-    h.findCutByName.mockResolvedValue({ id: 'other' });
+  it('duplicate name is 409 and quotes the saved name', async () => {
+    h.findCutByName.mockResolvedValue({ id: 'other', name: 'Sliced' });
     const err = await failure(createCut(actor, input({ name: 'sliced' })));
     expect(err.status).toBe(409);
-    expect(err.message).toBe('A cut named sliced already exists');
-    expect(err.fields).toEqual({ name: ['A cut named sliced already exists'] });
+    expect(err.message).toBe('A cut named Sliced already exists');
+    expect(err.fields).toEqual({ name: ['A cut named Sliced already exists'] });
   });
   it('rejects a subcategory or unknown category', async () => {
     h.findTopLevelCategoryIds.mockResolvedValue([C1]);

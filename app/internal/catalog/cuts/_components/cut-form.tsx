@@ -215,7 +215,7 @@ export function CutForm({ target, tops, perms, onSaved, onCancel, onDelete }: Pr
                       onBlur={field.onBlur}
                       className="min-w-0 flex-1 bg-transparent px-1.5 text-[17px] font-semibold text-foreground outline-none placeholder:text-muted-foreground"
                     />
-                    <span className="text-sm text-muted-foreground">{feeType === 'per_piece' ? '/pc' : '/kg'}</span>
+                    {feeType !== 'free' && <span className="text-sm text-muted-foreground">{feeType === 'per_piece' ? '/pc' : '/kg'}</span>}
                   </label>
                 )}
               />
