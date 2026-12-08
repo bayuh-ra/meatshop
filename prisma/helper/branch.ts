@@ -1,16 +1,24 @@
 // Database queries for branches. Rules (who may do what, plan limit) live in services/branches.ts.
-import type { Prisma } from "../generated/client";
-import { prisma } from "../../lib/db";
+import type { Prisma } from '../generated/client';
+import { prisma } from '../../lib/db';
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
 const ROW = {
-  id: true, code: true, name: true, phone: true, email: true, openingHours: true,
-  status: true, deliveryEnabled: true, pickupEnabled: true, pickupInstructions: true,
+  id: true,
+  code: true,
+  name: true,
+  phone: true,
+  email: true,
+  openingHours: true,
+  status: true,
+  deliveryEnabled: true,
+  pickupEnabled: true,
+  pickupInstructions: true,
 } as const;
 
 export function findBranches() {
-  return prisma.branch.findMany({ select: ROW, orderBy: [{ code: "asc" }] });
+  return prisma.branch.findMany({ select: ROW, orderBy: [{ code: 'asc' }] });
 }
 
 export function findBranchById(id: string, db: Db = prisma) {
@@ -19,7 +27,7 @@ export function findBranchById(id: string, db: Db = prisma) {
 
 /** Branches that count toward the plan limit (every status except closed). */
 export function countOpenBranches(db: Db = prisma) {
-  return db.branch.count({ where: { status: { not: "closed" } } });
+  return db.branch.count({ where: { status: { not: 'closed' } } });
 }
 
 /**
@@ -27,7 +35,7 @@ export function countOpenBranches(db: Db = prisma) {
  * Use before "count, then insert" so two saves at once cannot both pass a limit check.
  */
 export function lockPlanLimit(key: string, db: Db) {
-  return db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"plan_limit:" + key}))`;
+  return db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'plan_limit:' + key}))`;
 }
 
 export function findPlanLimit(key: string, db: Db = prisma) {

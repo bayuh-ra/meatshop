@@ -1,4 +1,4 @@
-export type BranchStatus = "active" | "paused" | "closed";
+export type BranchStatus = 'active' | 'paused' | 'closed';
 
 export type BranchRow = {
   id: string;
