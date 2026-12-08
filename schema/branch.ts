@@ -1,13 +1,7 @@
 import { z } from 'zod';
+import { clearable, optionalText } from './text';
 
 // Branch master data. Used by the Branches form (zodResolver) and the branches API (parse).
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .optional()
-    .transform((v) => (v ? v : undefined));
 
 export const branchStatusSchema = z.enum(['active', 'paused', 'closed']);
 
@@ -38,15 +32,6 @@ export const branchSchema = z.object({
   deliveryEnabled: z.boolean().default(false),
   pickupEnabled: z.boolean().default(false),
 });
-
-// In an edit, an emptied optional field means "clear it": "" becomes null.
-const clearable = (max: number, inner?: z.ZodString) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .transform((v) => (v ? v : null))
-    .pipe((inner ?? z.string()).nullable());
 
 export const updateBranchSchema = z
   .object({

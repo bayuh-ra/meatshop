@@ -1,14 +1,8 @@
 import { z } from 'zod';
+import { clearable, optionalText } from './text';
 
 // Supplier master data. Used by the Suppliers form (zodResolver) and the suppliers API (parse).
 // `code` is server-generated and is deliberately not a field here.
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .optional()
-    .transform((v) => (v ? v : undefined));
 
 export const supplierStatusSchema = z.enum(['active', 'inactive']);
 
@@ -35,15 +29,6 @@ export const supplierSchema = z.object({
   ...fields,
   status: supplierStatusSchema.default('active'),
 });
-
-// In an edit, an emptied optional field means "clear it": "" becomes null.
-const clearable = (max: number, inner?: z.ZodString) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .transform((v) => (v ? v : null))
-    .pipe((inner ?? z.string()).nullable());
 
 export const updateSupplierSchema = z
   .object({

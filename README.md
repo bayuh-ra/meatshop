@@ -12,7 +12,7 @@ A phone-first web platform for ordering fresh meat (beef, pork, chicken — pric
 | App | URL | Who | Status |
 |---|---|---|---|
 | Customer storefront | `/` (`app/(shop)`) | Shoppers: browse, order, pay, track the rider | Prototype UI, demo data removed: shows "not open yet" until products and branches move to the database |
-| Back office | `/internal/...` (`app/internal`) | Staff: Order Desk, catalog, pricing, inventory, riders, settings, reports | Admin access (users, roles, permissions, actions), Branches and Suppliers are real; the rest is prototype |
+| Back office | `/internal/...` (`app/internal`) | Staff: Order Desk, catalog, pricing, inventory, riders, settings, reports | Admin access (users, roles, permissions, actions), Branches, Suppliers and Categories are real; the rest is prototype |
 | Rider app | `/rider/...` (`app/rider`) | The shop's own riders: jobs, navigation links, proof of delivery, cash collected | Prototype UI; real rider login |
 | Super Admin | `/internal/platform/...` | LAP IT only: module on/off, plan limits | Prototype UI (localStorage); real limits live in `plan_limits` |
 
@@ -110,6 +110,13 @@ RESEND_API_KEY=""
 
 GOOGLE_SIGNIN_ENABLED="false"
 NEXT_PUBLIC_GOOGLE_SIGNIN_ENABLED="false"
+
+# Neon Object Storage (category/product photos, bucket "catalog-images"). Filled in by `neon deploy`;
+# the hosting provider needs the same four values before a deploy.
+AWS_ACCESS_KEY_ID=""
+AWS_SECRET_ACCESS_KEY=""
+AWS_ENDPOINT_URL_S3=""
+AWS_REGION=""
 ```
 
 | Variable | Required | Description |

@@ -6,4 +6,5 @@ export const queryKeys = {
   users: ['access', 'users'] as const,
   branches: ['admin', 'branches'] as const,
   suppliers: ['admin', 'suppliers'] as const,
+  categories: ['admin', 'categories'] as const,
 };

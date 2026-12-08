@@ -88,6 +88,8 @@ model User {
   inventoryMovements                     InventoryMovement[]             @relation("InventoryMovement_user")
   suppliersCreated                       Supplier[]                      @relation("Supplier_createdBy")
   suppliersUpdated                       Supplier[]                      @relation("Supplier_updatedBy")
+  categoriesCreated                      Category[]                      @relation("Category_createdBy")
+  categoriesUpdated                      Category[]                      @relation("Category_updatedBy")
   receivingsReceivedBy                   Receiving[]                     @relation("Receiving_receivedBy")
   receivingsApprovedBy                   Receiving[]                     @relation("Receiving_approvedBy")
   stockCountsCountedBy                   StockCount[]                    @relation("StockCount_countedBy")
@@ -1044,15 +1046,25 @@ model ProductImage {
 }
 
 model Category {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  parentId  String?  @map("parent_id") @db.Uuid
-  name      String
-  slug      String   @unique
-  sortOrder Int      @map("sort_order")
-  imageKey  String?  @map("image_key")
-  isActive  Boolean  @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  id                String         @id @default(uuid(7)) @db.Uuid
+  code              String         @unique @default(dbgenerated("next_category_code()"))
+  parentId          String?        @map("parent_id") @db.Uuid
+  name              String
+  slug              String         @unique
+  sortOrder         Int            @map("sort_order")
+  /// Lowercase #rrggbb (check constraint categories_color_hex). null for subcategories.
+  color             String?        @db.VarChar(7)
+  description       String?
+  imageKey          String?        @map("image_key")
+  isActive          Boolean        @default(true) @map("is_active")
+  coldChainRequired Boolean        @default(false) @map("cold_chain_required")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  createdById       String?        @map("created_by_id") @db.Uuid
+  updatedById       String?        @map("updated_by_id") @db.Uuid
+
+  createdBy User? @relation("Category_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("Category_updatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   parent                           Category?                        @relation("Category_parent", fields: [parentId], references: [id])
   children                         Category[]                       @relation("Category_parent")

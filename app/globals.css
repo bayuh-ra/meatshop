@@ -420,3 +420,9 @@ input, textarea, select {
 @keyframes rider-pulse { 0% { transform: scale(1); opacity: .8 } 100% { transform: scale(2.6); opacity: 0 } }
 .rider-pulse { animation: rider-pulse 1.6s ease-out infinite; }
 @media print { aside, header, .no-print { display: none !important; } main { margin: 0 !important; padding: 0 !important; } }
+
+/* Category colour picker (react-colorful): fill the editor column. */
+.category-color-picker.react-colorful {
+  width: 100%;
+  height: 160px;
+}
