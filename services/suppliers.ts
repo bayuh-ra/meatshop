@@ -1,5 +1,6 @@
 // Supplier master list. Access is gated by the route's requirePermission; suppliers are not branch-scoped.
 import type { SessionUser } from '../lib/auth/session';
+import { actorLabel } from '../lib/actor-label';
 import type { SupplierInput, UpdateSupplierInput } from '../schema/supplier';
 import type { SupplierRow } from '../types/supplier';
 import { findSupplierById, findSuppliers, insertSupplier, updateSupplierRow } from '../prisma/helper/supplier';
@@ -11,8 +12,8 @@ export async function listSuppliers(): Promise<SupplierRow[]> {
     ...r,
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
-    createdByName: createdBy?.name ?? null,
-    updatedByName: updatedBy?.name ?? null,
+    createdByName: actorLabel(createdBy),
+    updatedByName: actorLabel(updatedBy),
   }));
 }
 

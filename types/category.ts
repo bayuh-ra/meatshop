@@ -20,6 +20,7 @@ export type CategoryRow = {
   childCount: number;
   createdAt: string;
   updatedAt: string;
+  /** "Role · Name" (lib/actor-label.ts); null when the user was deleted. */
   createdByName: string | null;
   updatedByName: string | null;
 };

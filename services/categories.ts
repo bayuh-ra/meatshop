@@ -2,6 +2,7 @@
 // Sort numbers run 1..n with no gaps inside each group (top-level, or one parent's subcategories).
 // Every write that changes a group's numbers first takes that group's advisory lock (lockGroup).
 import type { SessionUser } from '../lib/auth/session';
+import { actorLabel } from '../lib/actor-label';
 import { prisma } from '../lib/db';
 import { HttpError } from '../lib/http';
 import { catalogPhotoUrl, deleteCatalogPhoto } from '../lib/storage';
@@ -47,8 +48,8 @@ export async function listCategories(): Promise<CategoryRow[]> {
     childCount: _count.children,
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
-    createdByName: createdBy?.name ?? null,
-    updatedByName: updatedBy?.name ?? null,
+    createdByName: actorLabel(createdBy),
+    updatedByName: actorLabel(updatedBy),
   }));
 }
 

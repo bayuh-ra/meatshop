@@ -314,7 +314,7 @@ describe('listCategories', () => {
         coldChainRequired: true,
         createdAt: new Date('2026-12-09T01:00:00Z'),
         updatedAt: new Date('2026-12-09T02:00:00Z'),
-        createdBy: { name: 'Hannah' },
+        createdBy: { name: 'Hannah', role: { name: 'Super Admin' } },
         updatedBy: null,
         _count: { children: 2 },
       },
@@ -337,7 +337,7 @@ describe('listCategories', () => {
       childCount: 2,
       createdAt: '2026-12-09T01:00:00.000Z',
       updatedAt: '2026-12-09T02:00:00.000Z',
-      createdByName: 'Hannah',
+      createdByName: 'Super Admin · Hannah',
       updatedByName: null,
     });
   });

@@ -1,6 +1,7 @@
 // Database queries for categories. Rules (sort numbering, parents, delete checks) live in services/categories.ts.
 import type { Prisma } from '../generated/client';
 import { prisma } from '../../lib/db';
+import { ACTOR_SELECT } from '../../lib/actor-label';
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
@@ -19,8 +20,8 @@ const ROW = {
   createdAt: true,
   updatedAt: true,
   parent: { select: { name: true } },
-  createdBy: { select: { name: true } },
-  updatedBy: { select: { name: true } },
+  createdBy: ACTOR_SELECT,
+  updatedBy: ACTOR_SELECT,
   _count: { select: { children: true } },
 } as const;
 

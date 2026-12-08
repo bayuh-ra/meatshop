@@ -1,6 +1,7 @@
 // Database queries for suppliers. The service in services/suppliers.ts shapes the data.
 import type { Prisma } from '../generated/client';
 import { prisma } from '../../lib/db';
+import { ACTOR_SELECT } from '../../lib/actor-label';
 
 const ROW = {
   id: true,
@@ -18,8 +19,8 @@ const ROW = {
   status: true,
   createdAt: true,
   updatedAt: true,
-  createdBy: { select: { name: true } },
-  updatedBy: { select: { name: true } },
+  createdBy: ACTOR_SELECT,
+  updatedBy: ACTOR_SELECT,
 } as const;
 
 export function findSuppliers() {

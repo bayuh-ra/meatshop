@@ -74,3 +74,22 @@ describe('listSuppliers', () => {
     expect(row).not.toHaveProperty('createdBy');
   });
 });
+
+describe('listSuppliers', () => {
+  it('list shows who created and modified as "Role · Name"', async () => {
+    prisma.supplier.findMany.mockResolvedValue([
+      {
+        id: 'x',
+        code: 'SUP-0001',
+        name: 'A',
+        createdAt: new Date('2026-12-09T01:00:00Z'),
+        updatedAt: new Date('2026-12-09T02:00:00Z'),
+        createdBy: { name: 'Bea', role: { name: 'Super Admin' } },
+        updatedBy: { name: 'Lito', role: null },
+      },
+    ]);
+    const [r] = await listSuppliers();
+    expect(r).toMatchObject({ createdByName: 'Super Admin · Bea', updatedByName: 'Lito' });
+    expect(prisma.supplier.findMany.mock.calls[0][0].select.createdBy).toEqual({ select: { name: true, role: { select: { name: true } } } });
+  });
+});
