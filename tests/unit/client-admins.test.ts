@@ -11,7 +11,7 @@ import { forceLogOutClientAdmin, listClientAdmins, setClientAdminStatus } from "
 import { clientAdminStatusSchema } from "../../schema/platform";
 
 const ID = "11111111-1111-4111-8111-111111111111";
-const target = (o = {}) => ({ id: ID, userType: "admin", status: "active", roleId: "r", branchId: null, role: { scope: "all_branches" }, ...o });
+const target = (o = {}) => ({ id: ID, userType: "admin", status: "active", roleId: "r", branchId: null, role: { scope: "all_branches" }, suspendedByPlatform: false, ...o });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -33,13 +33,23 @@ describe("listClientAdmins", () => {
 describe("setClientAdminStatus", () => {
   it("suspends an active admin and ends their sessions in the same step", async () => {
     await setClientAdminStatus(ID, "suspended");
-    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: expect.objectContaining({ id: ID, status: "active" }), data: { status: "suspended" } });
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: expect.objectContaining({ id: ID, status: "active" }), data: { status: "suspended", suspendedByPlatform: true } });
     expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: ID } });
+  });
+  it("locks an account the shop had already suspended", async () => {
+    prisma.user.findUnique.mockResolvedValue(target({ status: "suspended" }));
+    await setClientAdminStatus(ID, "suspended");
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: expect.objectContaining({ status: "suspended", suspendedByPlatform: false }), data: { status: "suspended", suspendedByPlatform: true } });
+  });
+  it("does nothing when LAP IT already suspended it", async () => {
+    prisma.user.findUnique.mockResolvedValue(target({ status: "suspended", suspendedByPlatform: true }));
+    await setClientAdminStatus(ID, "suspended");
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
   });
   it("reactivates a suspended admin without touching sessions", async () => {
     prisma.user.findUnique.mockResolvedValue(target({ status: "suspended" }));
     await setClientAdminStatus(ID, "active");
-    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: expect.objectContaining({ status: "suspended" }), data: { status: "active" } });
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: expect.objectContaining({ status: "suspended" }), data: { status: "active", suspendedByPlatform: false } });
     expect(prisma.session.deleteMany).not.toHaveBeenCalled();
   });
   it("answers 404 for a user that is not a shop admin", async () => {

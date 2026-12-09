@@ -23,7 +23,7 @@ const ME = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const OTHER = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const ROLE = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const me: SessionUser = { id: ME, email: "me@lap.ph", userType: "super_admin", status: "active", roleId: ROLE, branchId: null, roleScope: "platform" };
-const target = (o = {}) => ({ id: OTHER, userType: "super_admin", status: "active", roleId: ROLE, branchId: null, role: { scope: "platform" }, ...o });
+const target = (o = {}) => ({ id: OTHER, userType: "super_admin", status: "active", roleId: ROLE, branchId: null, role: { scope: "platform" }, suspendedByPlatform: false, ...o });
 const input = { email: "new@lap.ph", username: "lap.ana", name: "Ana Reyes", password: "Correct-horse-9" };
 
 beforeEach(() => {
@@ -69,7 +69,7 @@ describe("createSuperAdmin", () => {
 describe("setSuperAdminStatus", () => {
   it("suspends another super admin and ends their sessions", async () => {
     await setSuperAdminStatus(me, OTHER, "suspended");
-    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: expect.objectContaining({ id: OTHER, status: "active" }), data: { status: "suspended" } });
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: expect.objectContaining({ id: OTHER, status: "active" }), data: { status: "suspended", suspendedByPlatform: true } });
     expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: OTHER } });
   });
   it("never lets you change your own status", async () => {

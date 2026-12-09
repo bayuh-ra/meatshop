@@ -1,11 +1,11 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import {
   BASE_URL, PASSWORD, STAMP, adminCredentials, createRole, createStaff, findTestBranchIds, newApi, newUiContext,
-  permissionId, randomIp, registerCustomerApi, roleIdByName, loginApi, loginStaffUi, signedInAdminApi, uniqueEmail, uniqueUsername,
+  markEmailVerified, permissionId, randomIp, registerCustomerApi, roleIdByName, loginApi, loginStaffUi, signedInAdminApi, uniqueEmail, uniqueUsername,
 } from "./helpers";
 
-// Run against `npm run dev:prod` (port 3100, Neon dev database). See docs/PHASE-0-CHECKLIST.md.
-// Needs E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD and the two test branches from `npm run e2e:setup`.
+// Run with `pnpm test:e2e:testdb` against `pnpm dev:testdb` (port 3101, Neon "test" branch), never production.
+// Needs the E2E_* values in .env.test.local and the shop admin + two test branches from `pnpm e2e:setup`.
 
 let admin: APIRequestContext;
 let branchA: string;
@@ -37,7 +37,7 @@ async function staff(label: string, roleId: string, branchId: string) {
   return s;
 }
 
-test("customer can sign up, log out, log in", async ({ browser }) => {
+test("customer signs up, must confirm their email, then logs in and out", async ({ browser }) => {
   const context = await newUiContext(browser);
   const page = await context.newPage();
   const email = uniqueEmail("signup");
@@ -52,32 +52,46 @@ test("customer can sign up, log out, log in", async ({ browser }) => {
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.locator('input[name="confirmPassword"]').fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL((u) => u.pathname === "/");
 
+  // No session yet: the page asks them to confirm their email.
+  await expect(page.getByText("Check your email")).toBeVisible();
   const session = async () => (await (await page.request.get("/api/auth/get-session")).json()) as { user?: { email: string } } | null;
+  expect(await session()).toBeNull();
+
+  const login = async () => {
+    await page.goto("/login");
+    await page.locator('input[name="username"]').fill(username);
+    await page.locator('input[name="password"]').fill(PASSWORD);
+    await page.getByRole("button", { name: "Login", exact: true }).click();
+  };
+
+  // Logging in before confirming is refused.
+  await login();
+  await expect(page.getByText("Please confirm your email first.", { exact: false })).toBeVisible();
+  expect(await session()).toBeNull();
+
+  // After confirming (the link in the email), login works.
+  await markEmailVerified(email);
+  await login();
+  await page.waitForURL((u) => u.pathname === "/");
   expect((await session())?.user?.email).toBe(email);
 
   const out = await page.request.post("/api/auth/sign-out", { headers: { origin: BASE_URL }, data: {} });
   expect(out.ok()).toBe(true);
   expect(await session()).toBeNull();
-
-  await page.goto("/login");
-  await page.locator('input[name="username"]').fill(username);
-  await page.locator('input[name="password"]').fill(PASSWORD);
-  await page.getByRole("button", { name: "Login", exact: true }).click();
-  await page.waitForURL((u) => u.pathname === "/");
-  expect((await session())?.user?.email).toBe(email);
   await context.close();
 });
 
 test("customer is kept out of /internal/dashboard and /internal/admin/users", async ({ browser }) => {
   const context = await newUiContext(browser);
-  await registerCustomerApi(context.request);
+  const customer = await registerCustomerApi(context.request);
+  await loginApi(context.request, customer.username, customer.password);
   const page = await context.newPage();
 
   for (const path of ["/internal/dashboard", "/internal/admin/users"]) {
     await page.goto(path);
-    await expect(page.getByText("Staff only")).toBeVisible();
+    await expect(page).toHaveURL(/\/unauthorized$/);
+    await expect(page.getByRole("heading", { name: "403 – No access" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Add user" })).toHaveCount(0);
   }
   await context.close();
@@ -112,7 +126,8 @@ test("customer gets 401/403 from GET and POST /api/admin/users (and the other ad
   await anon.dispose();
 
   const api = await newApi();
-  await registerCustomerApi(api);
+  const customer = await registerCustomerApi(api);
+  await loginApi(api, customer.username, customer.password);
   expect((await api.get("/api/admin/users")).status()).toBeGreaterThanOrEqual(401);
   expect((await api.post("/api/admin/users", { data: {} })).status()).toBeGreaterThanOrEqual(401);
   for (const path of ["users", "roles", "actions", "permissions"]) {
@@ -136,7 +151,8 @@ test("Order Desk user gets 403 from POST /api/admin/roles", async ({ browser }) 
   const context = await newUiContext(browser);
   const page = await loginStaffUi(context, desk.username, desk.password);
   await page.goto("/internal/admin/users");
-  await expect(page.getByText("You do not have permission to view users.")).toBeVisible();
+  await expect(page).toHaveURL(/\/unauthorized$/);
+  await expect(page.getByRole("heading", { name: "403 – No access" })).toBeVisible();
   await context.close();
 });
 
@@ -146,9 +162,13 @@ test("branch A manager gets 403 creating a user in branch B", async () => {
   const api = await newApi();
   await loginApi(api, manager.username, manager.password);
 
+  // The manager may only hand out roles whose permissions they hold themselves, so they assign their own role.
   const body = (label: string, branchId: string, userType = "branch_staff") => ({
-    email: uniqueEmail(label), username: uniqueUsername(label), name: `E2E ${label}`, password: PASSWORD, userType, roleId: orderDeskRoleId, branchId,
+    email: uniqueEmail(label), username: uniqueUsername(label), name: `E2E ${label}`, password: PASSWORD, userType, roleId: managerRoleId, branchId,
   });
+
+  // A role with permissions the manager lacks (Order Desk) is refused even in their own branch.
+  expect((await api.post("/api/admin/users", { data: { ...body("escalate", branchA), roleId: orderDeskRoleId } })).status()).toBe(403);
 
   expect((await api.post("/api/admin/users", { data: body("inB", branchB) })).status()).toBe(403);
   expect((await api.post("/api/admin/users", { data: body("superByManager", branchA, "admin") })).status()).toBe(403);
@@ -231,14 +251,19 @@ test("admin creates an action, a permission, a role and a user in the screens", 
   // 2. Permission: Orders + the new action
   await page.goto("/internal/admin/permissions");
   const cell = page.getByRole("checkbox", { name: `Orders ${actionName}`, exact: true });
-  await cell.check();
+  // The box ticks once the server has saved the permission, so click and wait instead of check().
+  await cell.click();
   await expect(cell).toBeChecked();
 
   // 3. Role with that permission
   await page.goto("/internal/admin/roles/new");
   await page.locator('input[name="name"]').fill(roleName);
   await page.locator('select[name="scope"]').selectOption("own_branch");
-  await page.getByRole("checkbox", { name: `Orders ${actionName}`, exact: true }).check();
+  // The shop's Admin role holds every non-theme permission, so the one made in step 2 can be granted at once.
+  const newPermission = page.getByRole("checkbox", { name: `Orders ${actionName}`, exact: true });
+  await expect(newPermission).toBeEnabled();
+  await newPermission.check();
+  await page.getByRole("checkbox", { name: "Orders Read", exact: true }).check();
   await page.getByRole("button", { name: "Create role" }).click();
   await page.waitForURL((u) => u.pathname === "/internal/admin/roles");
   await expect(page.getByText(roleName)).toBeVisible();
@@ -257,7 +282,8 @@ test("admin creates an action, a permission, a role and a user in the screens", 
   await expect(page.getByText(userEmail)).toBeVisible();
   await context.close();
 
-  // The new user can log in but holds none of the user or role permissions.
+  // After confirming their email, the new user can log in but holds none of the user or role permissions.
+  await markEmailVerified(userEmail);
   const api = await newApi();
   await loginApi(api, userName, PASSWORD);
   expect((await api.get("/api/admin/users")).status()).toBe(403);

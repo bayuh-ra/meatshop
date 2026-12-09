@@ -7,6 +7,8 @@ import { UserForm, type BranchOption, type RoleOption } from './user-form';
 
 type Row = {
   id: string; email: string; name: string; userType: string; status: 'active' | 'suspended' | 'deactivated';
+  /** Suspended from /platform: only LAP IT can change the status. */
+  suspendedByPlatform: boolean;
   roleId: string | null; branchId: string | null; role: { name: string } | null; branch: { name: string } | null;
 };
 type Props = {
@@ -75,7 +77,7 @@ export function UsersManager({ actor, users, roles, branches, perms }: Props) {
               const self = u.id === actor.id;
               const locked = u.userType === 'super_admin';
               const editable = perms.update && !locked;
-              const canChangeStatus = editable && !self;
+              const canChangeStatus = editable && !self && !u.suspendedByPlatform;
               return (
                 <tr key={u.id} className="border-t border-[#efe7df]">
                   <td className="px-3 py-2 font-medium text-[#2a2322]">{u.name}{self && <span className="ml-1 text-xs text-[#5b4f4b]">(you)</span>}</td>
@@ -83,13 +85,15 @@ export function UsersManager({ actor, users, roles, branches, perms }: Props) {
                   <td className="px-3 py-2">{TYPE_LABEL[u.userType] ?? u.userType}</td>
                   <td className="px-3 py-2">{u.role?.name ?? '—'}</td>
                   <td className="px-3 py-2">{u.branch?.name ?? (u.userType === 'branch_staff' ? '—' : 'All branches')}</td>
-                  <td className="px-3 py-2"><span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_CLS[u.status]}`}>{u.status}</span></td>
+                  <td className="px-3 py-2"><span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_CLS[u.status]}`}>{u.status}</span>
+                    {u.suspendedByPlatform && <span className="block text-[11px] text-[#a3111a] mt-0.5">by LAP IT</span>}
+                  </td>
                   <td className="px-3 py-2">
                     <div className="flex justify-end gap-2">
                       {editable && <button type="button" className={btn} onClick={() => setDrawer({ mode: 'edit', user: u })} aria-label={`Edit ${u.name}`}><Pencil className="w-4 h-4" /></button>}
                       {canChangeStatus && u.status === 'active' && <button type="button" className={btn} disabled={busy === u.id} onClick={() => changeStatus(u, 'suspended')}>Suspend</button>}
                       {canChangeStatus && u.status !== 'active' && (u.status === 'suspended' || perms.delete) && <button type="button" className={btn} disabled={busy === u.id} onClick={() => changeStatus(u, 'active')}>Reactivate</button>}
-                      {perms.delete && !locked && !self && u.status !== 'deactivated' && <button type="button" className={`${btn} text-[#a3111a]`} disabled={busy === u.id} onClick={() => changeStatus(u, 'deactivated')}>Deactivate</button>}
+                      {perms.delete && !locked && !self && !u.suspendedByPlatform && u.status !== 'deactivated' && <button type="button" className={`${btn} text-[#a3111a]`} disabled={busy === u.id} onClick={() => changeStatus(u, 'deactivated')}>Deactivate</button>}
                     </div>
                   </td>
                 </tr>

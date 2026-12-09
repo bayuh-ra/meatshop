@@ -9,6 +9,7 @@ const USER_SELECT = {
   name: true,
   userType: true,
   status: true,
+  suspendedByPlatform: true,
   roleId: true,
   branchId: true,
   createdAt: true,
@@ -23,7 +24,7 @@ export function findInternalUsers(types: UserType[], branchFilter: Prisma.UserWh
 export function findUserForUpdate(id: string) {
   return prisma.user.findUnique({
     where: { id },
-    select: { id: true, userType: true, status: true, roleId: true, branchId: true, role: { select: { scope: true } } },
+    select: { id: true, userType: true, status: true, suspendedByPlatform: true, roleId: true, branchId: true, role: { select: { scope: true } } },
   });
 }
 
@@ -34,8 +35,8 @@ export function findUserForUpdate(id: string) {
  */
 export function updateUserIfUnchanged(
   id: string,
-  expected: { userType: UserType; branchId: string | null; status: UserStatus; roleId: string | null },
-  data: { name?: string; roleId?: string; branchId?: string; status?: UserStatus },
+  expected: { userType: UserType; branchId: string | null; status: UserStatus; roleId: string | null; suspendedByPlatform: boolean },
+  data: { name?: string; roleId?: string; branchId?: string; status?: UserStatus; suspendedByPlatform?: boolean },
   endSessions: boolean,
   onConflict: () => Error,
 ) {

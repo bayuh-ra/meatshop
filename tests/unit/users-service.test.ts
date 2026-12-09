@@ -31,7 +31,7 @@ const admin = user({ id: "sa", userType: "admin", branchId: null, roleScope: "al
 const platform = user({ id: "pa", userType: "super_admin", branchId: null, roleScope: null });
 
 const base = { email: "s@x.com", username: "sam.cruz", name: "Sam", password: "Correct-horse-9", userType: "branch_staff" as const, roleId: ROLE, branchId: A };
-const target = (o = {}) => ({ id: "t1", userType: "branch_staff", status: "active", roleId: ROLE, branchId: A, role: { scope: "own_branch" }, ...o });
+const target = (o = {}) => ({ id: "t1", userType: "branch_staff", status: "active", roleId: ROLE, branchId: A, role: { scope: "own_branch" }, suspendedByPlatform: false, ...o });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -156,8 +156,15 @@ describe("updateInternalUser", () => {
   });
   it("updates and ends sessions when suspending", async () => {
     await updateInternalUser(managerA, "t1", { status: "suspended" });
-    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: { id: "t1", userType: "branch_staff", branchId: A, status: "active", roleId: ROLE }, data: { status: "suspended" } });
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: { id: "t1", userType: "branch_staff", branchId: A, status: "active", roleId: ROLE, suspendedByPlatform: false }, data: { status: "suspended" } });
     expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: "t1" } });
+  });
+  it("refuses any status change on an account LAP IT suspended, but allows a name change", async () => {
+    prisma.user.findUnique.mockResolvedValue(target({ userType: "admin", branchId: null, role: { scope: "all_branches" }, status: "suspended", suspendedByPlatform: true }));
+    await expect(updateInternalUser(admin, "t1", { status: "active" })).rejects.toMatchObject({ status: 403, message: expect.stringContaining("LAP IT") });
+    await expect(deactivateInternalUser(admin, "t1")).rejects.toMatchObject({ status: 403 });
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
+    await expect(updateInternalUser(admin, "t1", { name: "New" })).resolves.toEqual({ id: "t1" });
   });
   it("does not end sessions for a name change", async () => {
     await updateInternalUser(managerA, "t1", { name: "New" });

@@ -106,6 +106,10 @@ async function applyUpdate(actor: SessionUser, id: string, input: UpdateInternal
   if (actor.userType === "branch_staff") {
     if (target.userType !== "branch_staff" || !actor.branchId || target.branchId !== actor.branchId) throw forbidden();
   }
+  // An account LAP IT suspended stays locked: only /platform can reactivate (or otherwise re-status) it.
+  if (input.status !== undefined && target.suspendedByPlatform) {
+    throw forbidden("Suspended by LAP IT. Only LAP IT can change this account's status.");
+  }
   if (input.status === "deactivated" && !opts.allowDeactivate) throw forbidden("Use the delete action to deactivate a user");
   // Any status change on a deactivated user (not only to active) needs users:delete, so
   // deactivated -> suspended -> active cannot bypass it.
@@ -141,7 +145,7 @@ async function applyUpdate(actor: SessionUser, id: string, input: UpdateInternal
   // ending sessions makes a suspension apply at once.
   await updateUserIfUnchanged(
     id,
-    { userType: target.userType, branchId: target.branchId, status: target.status, roleId: target.roleId },
+    { userType: target.userType, branchId: target.branchId, status: target.status, roleId: target.roleId, suspendedByPlatform: target.suspendedByPlatform },
     data,
     endsSessions,
     () => new HttpError(409, "CONFLICT", "The user changed while you were editing. Reload and try again."),

@@ -57,6 +57,8 @@ model User {
   roleId        String?    @map("role_id") @db.Uuid
   branchId      String?    @map("branch_id") @db.Uuid
   status        UserStatus
+  /// Set when LAP IT suspends the account from /platform; only LAP IT can then change its status.
+  suspendedByPlatform Boolean @default(false) @map("suspended_by_platform")
   createdById   String?    @map("created_by") @db.Uuid
   lastLoginAt   DateTime?  @map("last_login_at") @db.Timestamptz
   createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz

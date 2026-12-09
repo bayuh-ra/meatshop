@@ -1,3 +1,4 @@
+import pg from "pg";
 import { expect, request as pwRequest, type APIRequestContext, type Browser, type BrowserContext } from "@playwright/test";
 
 export const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
@@ -17,6 +18,25 @@ export const uniqueUsername = (label: string) =>
 export function randomIp(): string {
   const n = () => 1 + Math.floor(Math.random() * 253);
   return `10.${n()}.${n()}.${n()}`;
+}
+
+/**
+ * Accounts must confirm their email before they can log in. Tests cannot open the email, so this
+ * marks it confirmed directly in the database. Runs only through `pnpm test:e2e:testdb`
+ * (DATABASE_URL = the Neon test branch) and refuses the production endpoint.
+ */
+export async function markEmailVerified(email: string): Promise<void> {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is not set. Run the e2e tests with `pnpm test:e2e:testdb`.");
+  if (url.includes("ep-misty-credit-biqqi1z6")) throw new Error("Refusing to change the production database.");
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    const r = await client.query("update users set email_verified = true where email = $1", [email.trim().toLowerCase()]);
+    expect(r.rowCount, `verify ${email}`).toBe(1);
+  } finally {
+    await client.end();
+  }
 }
 
 const headers = (ip: string) => ({ "x-forwarded-for": ip, origin: BASE_URL });
@@ -63,6 +83,7 @@ export async function signedInAdminApi(): Promise<APIRequestContext> {
   return api;
 }
 
+/** Registers a customer through the API and confirms their email, so they can log in. No session yet. */
 export async function registerCustomerApi(api: APIRequestContext, label = "customer") {
   const email = uniqueEmail(label);
   const username = uniqueUsername(label);
@@ -70,6 +91,7 @@ export async function registerCustomerApi(api: APIRequestContext, label = "custo
     data: { email, username, password: PASSWORD, confirmPassword: PASSWORD, firstName: "E2E", lastName: "Customer", mobile: "09171234567" },
   });
   expect(res.status(), "register").toBe(201);
+  await markEmailVerified(email);
   return { email, username, password: PASSWORD };
 }
 
@@ -114,7 +136,9 @@ export async function createStaff(
     data: { email, username, name: `E2E ${input.label}`, password: PASSWORD, userType: "branch_staff", roleId: input.roleId, branchId: input.branchId },
   });
   expect(res.status(), `create staff ${input.label}`).toBe(201);
-  return { id: ((await res.json()) as { id: string }).id, email, username, password: PASSWORD };
+  const { id } = (await res.json()) as { id: string };
+  await markEmailVerified(email);
+  return { id, email, username, password: PASSWORD };
 }
 
 export async function loginStaffUi(context: BrowserContext, username: string, password: string) {
