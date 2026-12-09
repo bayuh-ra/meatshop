@@ -246,6 +246,8 @@ test("admin creates an action, a permission, a role and a user in the screens", 
   await page.locator('input[name="key"]').fill(key);
   await page.locator('input[name="name"]').fill(actionName);
   await page.getByRole("button", { name: "Add action" }).click();
+  // Earlier runs leave E2E actions behind, so the new one may be on a later page: search for it.
+  await page.getByPlaceholder("Search actions").fill(key);
   await expect(page.getByText(key, { exact: true })).toBeVisible();
 
   // 2. Permission: Orders + the new action

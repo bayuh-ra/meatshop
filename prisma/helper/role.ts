@@ -41,6 +41,11 @@ export function countRoleUsers(id: string) {
   return prisma.role.findUnique({ where: { id }, select: { _count: { select: { users: true } } } });
 }
 
+/** Whether a role is a system role, and its scope. */
+export function findRoleKind(id: string) {
+  return prisma.role.findUnique({ where: { id }, select: { isSystem: true, scope: true } });
+}
+
 /** Permission ids granted to a role. */
 export function findRolePermissionIds(roleId: string) {
   return prisma.rolePermission.findMany({ where: { roleId }, select: { permissionId: true } });

@@ -1,6 +1,7 @@
 import type { RoleScope } from "../../prisma/generated/enums";
 import type { SessionUser } from "../../lib/auth/session";
-import { findRolePermissionIds } from "../../prisma/helper/role";
+import { findRoleKind, findRolePermissionIds } from "../../prisma/helper/role";
+import { findPermissionIdsExceptModule } from "../../prisma/helper/permission";
 import { HttpError } from "../../lib/http";
 
 // platform > all_branches > own_branch
@@ -12,6 +13,8 @@ export function actorRank(actor: SessionUser): number {
 }
 
 export const THEME_MODULE = "theme";
+// Needed to open and change the role screens, so the Admin role always keeps them.
+export const ROLES_MODULE = "roles";
 
 export const forbidden = (message = "Not allowed") => new HttpError(403, "FORBIDDEN", message);
 export const notFound = (what: string) => new HttpError(404, "NOT_FOUND", `${what} not found`);
@@ -34,10 +37,25 @@ export function assertCanWriteGlobalAccess(actor: SessionUser): void {
   if (actorRank(actor) < SCOPE_RANK.all_branches) throw forbidden("Only an all-branches admin can change roles, actions and permissions");
 }
 
-// Ids of the permissions the actor holds themselves (a super admin holds all).
+// The shop's own Admin role is the seeded system role covering all branches.
+export function isShopAdmin(role: { isSystem: boolean; scope: RoleScope }): boolean {
+  return role.isSystem && role.scope === "all_branches";
+}
+
+async function isShopAdminRole(roleId: string): Promise<boolean> {
+  const role = await findRoleKind(roleId);
+  return !!role && isShopAdmin(role);
+}
+
+// Ids of the permissions the actor holds themselves. A super admin holds all; the shop's Admin role
+// holds every non-theme permission, including ones added after the seed, so new permissions can be granted.
 export async function heldPermissionIds(actor: SessionUser): Promise<Set<string> | "all"> {
   if (actor.userType === "super_admin") return "all";
   if (!actor.roleId) return new Set();
+  if (actor.roleScope === "all_branches" && (await isShopAdminRole(actor.roleId))) {
+    const rows = await findPermissionIdsExceptModule(THEME_MODULE);
+    return new Set(rows.map((r) => r.id));
+  }
   const rows = await findRolePermissionIds(actor.roleId);
   return new Set(rows.map((r) => r.permissionId));
 }

@@ -7,7 +7,7 @@ export function findModuleOptions() {
 }
 
 export function findModuleById(id: string) {
-  return prisma.module.findUnique({ where: { id }, select: { id: true } });
+  return prisma.module.findUnique({ where: { id }, select: { id: true, key: true } });
 }
 
 export function findPermissions() {
@@ -33,6 +33,23 @@ export function findPermissionForDelete(id: string) {
 
 export function insertPermission(data: { moduleId: string; actionId: string; description: string | null }) {
   return prisma.permission.create({ data, select: { id: true } });
+}
+
+/** Ids of every permission outside the given module. */
+export function findPermissionIdsExceptModule(moduleKey: string) {
+  return prisma.permission.findMany({ where: { module: { key: { not: moduleKey } } }, select: { id: true } });
+}
+
+/** Creates the permission and grants it to the shop's system Admin role(s), in one transaction. */
+export function insertPermissionForShopAdmins(data: { moduleId: string; actionId: string; description: string | null }, grantedById: string) {
+  return prisma.$transaction(async (tx) => {
+    const row = await tx.permission.create({ data, select: { id: true } });
+    const roles = await tx.role.findMany({ where: { isSystem: true, scope: "all_branches" }, select: { id: true } });
+    if (roles.length > 0) {
+      await tx.rolePermission.createMany({ data: roles.map((r) => ({ roleId: r.id, permissionId: row.id, grantedById })), skipDuplicates: true });
+    }
+    return row;
+  });
 }
 
 /** Removes the permission and every role grant of it in one transaction. */

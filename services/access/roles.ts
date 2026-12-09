@@ -5,7 +5,7 @@ import { findActionOptions } from "../../prisma/helper/action";
 import { findModuleOptions, findPermissionCells, findPermissionModules } from "../../prisma/helper/permission";
 import { countRoleUsers, findRoleForDelete, findRoleForEditor, findRoleForUpdate, findRoles, insertRoleWithGrants, removeUnusedCustomRole, updateRoleWithGrants } from "../../prisma/helper/role";
 import { HttpError } from "../../lib/http";
-import { actorRank, assertCanTouchTheme, assertCanWriteGlobalAccess, forbidden, heldPermissionIds, invalid, isUniqueViolation, notFound, SCOPE_RANK, THEME_MODULE } from "./shared";
+import { actorRank, assertCanTouchTheme, assertCanWriteGlobalAccess, forbidden, heldPermissionIds, invalid, isShopAdmin, isUniqueViolation, notFound, ROLES_MODULE, SCOPE_RANK, THEME_MODULE } from "./shared";
 
 const SCOPES = Object.keys(SCOPE_RANK) as RoleScope[];
 const duplicateName = () => new HttpError(409, "DUPLICATE", "A role with this name already exists", { name: ["Already exists"] });
@@ -37,7 +37,11 @@ export async function getRoleEditorData(actor: SessionUser, roleId: string | nul
   const grantableIds = permissions
     .filter((p) => (isPlatform || !themeModuleIds.has(p.moduleId)) && (held === "all" || held.has(p.id)))
     .map((p) => p.id);
-  const lockedIds = isPlatform ? [] : permissions.filter((p) => themeModuleIds.has(p.moduleId) || (held !== "all" && !held.has(p.id))).map((p) => p.id);
+  const rolesModuleIds = new Set(modules.filter((m) => m.key === ROLES_MODULE).map((m) => m.id));
+  const keepsRoles = !!role && isShopAdmin(role);
+  const lockedIds = permissions
+    .filter((p) => (!isPlatform && (themeModuleIds.has(p.moduleId) || (held !== "all" && !held.has(p.id)))) || (keepsRoles && rolesModuleIds.has(p.moduleId)))
+    .map((p) => p.id);
   const scopes = SCOPES.filter((s) => SCOPE_RANK[s] <= actorRank(actor));
 
   return {
@@ -47,13 +51,17 @@ export async function getRoleEditorData(actor: SessionUser, roleId: string | nul
 }
 
 // Looks the ids up and checks the actor may grant the ones being added and revoke the ones being removed.
-async function assertPermissionChange(actor: SessionUser, added: string[], removed: string[]): Promise<void> {
+// keepsRoles: the role is the shop's Admin role, which may never lose a Roles permission (it would lock everyone out).
+async function assertPermissionChange(actor: SessionUser, added: string[], removed: string[], keepsRoles = false): Promise<void> {
   const ids = [...added, ...removed];
   if (ids.length === 0) return;
   const rows = await findPermissionModules(ids);
   const byId = new Map(rows.map((r) => [r.id, r.module.key]));
   if (added.some((x) => !byId.has(x))) throw invalid("permissionIds", "One or more permissions do not exist");
   for (const x of ids) assertCanTouchTheme(actor, byId.get(x) ?? "");
+  if (keepsRoles && removed.some((x) => byId.get(x) === ROLES_MODULE)) {
+    throw forbidden("The Admin role must keep its Roles permissions, or nobody could manage roles");
+  }
   // Granting and revoking both need the actor to hold the permission, so peers cannot strip grants they do not control.
   const held = await heldPermissionIds(actor);
   if (held !== "all" && ids.some((x) => !held.has(x))) throw forbidden("You can only grant or remove permissions you hold yourself");
@@ -90,7 +98,7 @@ export async function updateRole(actor: SessionUser, id: string, input: UpdateRo
   const wanted = input.permissionIds ? new Set(input.permissionIds) : current;
   const added = [...wanted].filter((x) => !current.has(x));
   const removed = [...current].filter((x) => !wanted.has(x));
-  await assertPermissionChange(actor, added, removed);
+  await assertPermissionChange(actor, added, removed, isShopAdmin(role));
 
   const data: { name?: string; description?: string | null; scope?: RoleScope } = {};
   if (input.name !== undefined) data.name = input.name;

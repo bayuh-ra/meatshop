@@ -13,7 +13,7 @@ vi.mock("../../lib/db", () => ({ prisma }));
 import { actionSchema, permissionSchema, roleSchema, systemRoleEditSchema, updateRoleSchema } from "../../schema/access";
 import { createAction, deleteAction } from "../../services/access/actions";
 import { createPermission, deletePermission } from "../../services/access/permissions";
-import { createRole, deleteRole, updateRole } from "../../services/access/roles";
+import { createRole, deleteRole, getRoleEditorData, updateRole } from "../../services/access/roles";
 import type { SessionUser } from "../../lib/auth/session";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -226,5 +226,100 @@ describe("global lists need an all-branches actor", () => {
     expect(prisma.permission.create).not.toHaveBeenCalled();
     expect(prisma.permission.delete).not.toHaveBeenCalled();
     expect(prisma.role.findUnique).not.toHaveBeenCalled();
+  });
+});
+
+describe("the shop's system Admin role holds every non-theme permission", () => {
+  // The actor's own role is the seeded Admin role (system, all branches); any other role is a plain custom one.
+  const actorRoleIs = (role: { isSystem: boolean; scope: string }) =>
+    prisma.role.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) =>
+      where.id === "r-sa" || where.id === "r-mgr" ? role : roleRow(),
+    );
+
+  it("lets it grant a permission created after the seed", async () => {
+    actorRoleIs({ isSystem: true, scope: "all_branches" });
+    prisma.permission.findMany.mockResolvedValue([{ id: PERM_X, module: { key: "orders" } }]);
+    await updateRole(admin, MANAGER, { permissionIds: [PERM_X] });
+    expect(prisma.rolePermission.createMany).toHaveBeenCalled();
+  });
+  it("shows that permission as tickable in the role editor", async () => {
+    actorRoleIs({ isSystem: true, scope: "all_branches" });
+    prisma.module.findMany.mockResolvedValue([{ id: ORDERS, key: "orders", name: "Orders" }]);
+    prisma.action.findMany.mockResolvedValue([]);
+    prisma.permission.findMany.mockResolvedValue([{ id: PERM_X, moduleId: ORDERS, actionId: APPROVE }]);
+    const data = await getRoleEditorData(admin, null);
+    expect(data.grantableIds).toContain(PERM_X);
+    expect(data.lockedIds).not.toContain(PERM_X);
+  });
+  it("still keeps theme permissions for super admins", async () => {
+    actorRoleIs({ isSystem: true, scope: "all_branches" });
+    prisma.permission.findMany.mockResolvedValue([{ id: THEME_UPDATE, module: { key: "theme" } }]);
+    await expect(updateRole(admin, MANAGER, { permissionIds: [THEME_UPDATE] })).rejects.toMatchObject({ status: 403 });
+  });
+  it("does not extend to a system branch role (Branch Manager)", async () => {
+    actorRoleIs({ isSystem: true, scope: "own_branch" });
+    prisma.permission.findMany.mockResolvedValue([{ id: PERM_X, module: { key: "orders" } }]);
+    await expect(updateRole(managerA, MANAGER, { permissionIds: [PERM_X] })).rejects.toMatchObject({ status: 403 });
+    expect(prisma.rolePermission.createMany).not.toHaveBeenCalled();
+  });
+  it("does not extend to a custom all-branches role", async () => {
+    actorRoleIs({ isSystem: false, scope: "all_branches" });
+    prisma.permission.findMany.mockResolvedValue([{ id: PERM_X, module: { key: "orders" } }]);
+    await expect(updateRole(admin, MANAGER, { permissionIds: [PERM_X] })).rejects.toMatchObject({ status: 403 });
+  });
+  it("gets each new permission granted to it when the permission is created", async () => {
+    prisma.module.findUnique.mockResolvedValue({ id: ORDERS, key: "orders" });
+    prisma.role.findMany.mockResolvedValue([{ id: "r-sa" }]);
+    await createPermission(admin, { moduleId: ORDERS, actionId: APPROVE });
+    expect(prisma.rolePermission.createMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: [{ roleId: "r-sa", permissionId: PERM_X, grantedById: "actor" }] }),
+    );
+  });
+  it("is not given new theme permissions automatically", async () => {
+    prisma.module.findUnique.mockResolvedValue({ id: ORDERS, key: "theme" });
+    prisma.role.findMany.mockResolvedValue([{ id: "r-sa" }]);
+    await createPermission(superAdmin, { moduleId: ORDERS, actionId: APPROVE });
+    expect(prisma.rolePermission.createMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("the Admin role cannot lock itself out of the role screens", () => {
+  const ROLES_UPDATE = id(21);
+  const ROLES_MOD = id(22);
+  const adminRole = (perms: string[]) => ({
+    id: "r-sa", name: "Admin", description: null, scope: "all_branches", isSystem: true,
+    rolePermissions: perms.map((permissionId) => ({ permissionId })), _count: { users: 1 },
+  });
+
+  it("refuses to remove a Roles permission from the Admin role", async () => {
+    prisma.role.findUnique.mockResolvedValue(adminRole([ROLES_UPDATE]));
+    prisma.permission.findMany.mockResolvedValue([{ id: ROLES_UPDATE, module: { key: "roles" } }]);
+    await expect(updateRole(admin, "r-sa", { permissionIds: [] })).rejects.toMatchObject({ status: 403 });
+    expect(prisma.rolePermission.deleteMany).not.toHaveBeenCalled();
+  });
+  it("still lets other permissions be removed from the Admin role", async () => {
+    prisma.role.findUnique.mockResolvedValue(adminRole([ORDERS_READ]));
+    prisma.permission.findMany.mockResolvedValue([{ id: ORDERS_READ, module: { key: "orders" } }]);
+    await updateRole(admin, "r-sa", { permissionIds: [] });
+    expect(prisma.rolePermission.deleteMany).toHaveBeenCalled();
+  });
+  it("still lets a Roles permission be removed from another role", async () => {
+    prisma.role.findUnique.mockResolvedValue(roleRow({ rolePermissions: [{ permissionId: ROLES_UPDATE }] }));
+    prisma.permission.findMany.mockResolvedValue([{ id: ROLES_UPDATE, module: { key: "roles" } }]);
+    await updateRole(superAdmin, MANAGER, { permissionIds: [] });
+    expect(prisma.rolePermission.deleteMany).toHaveBeenCalled();
+  });
+  it("shows the Admin role's Roles boxes as locked in the editor", async () => {
+    prisma.role.findUnique.mockResolvedValue(adminRole([ROLES_UPDATE]));
+    prisma.module.findMany.mockResolvedValue([{ id: ROLES_MOD, key: "roles", name: "Roles" }]);
+    prisma.action.findMany.mockResolvedValue([]);
+    prisma.permission.findMany.mockResolvedValue([{ id: ROLES_UPDATE, moduleId: ROLES_MOD, actionId: READ }]);
+    const data = await getRoleEditorData(admin, "r-sa");
+    expect(data.lockedIds).toContain(ROLES_UPDATE);
+  });
+  it("refuses to delete a Roles permission", async () => {
+    prisma.permission.findUnique.mockResolvedValue({ id: ROLES_UPDATE, module: { key: "roles" }, rolePermissions: [] });
+    await expect(deletePermission(admin, ROLES_UPDATE)).rejects.toMatchObject({ status: 409 });
+    expect(prisma.permission.delete).not.toHaveBeenCalled();
   });
 });
