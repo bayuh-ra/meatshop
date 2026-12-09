@@ -14,7 +14,7 @@ vi.mock("../../lib/db", () => ({
 // React.cache is per-request in Next; in unit tests make it a passthrough so each call reloads.
 vi.mock("react", async (orig) => ({ ...(await orig<typeof import("react")>()), cache: <T>(fn: T) => fn }));
 
-import { getCurrentUser, requireCustomer, requireInternal, requireUser } from "../../lib/auth/session";
+import { getCurrentUser, requireCustomer, requireInternal, requirePlatform, requireUser } from "../../lib/auth/session";
 import { can, requirePermission } from "../../lib/rbac/can";
 
 const row = (o: Record<string, unknown> = {}) => ({
@@ -131,17 +131,17 @@ describe("can / requirePermission", () => {
     }
   });
 
-  it("denies a super_admin whose role is not all_branches scoped", async () => {
+  it("denies a admin whose role is not all_branches scoped", async () => {
     for (const scope of ["own_branch", "platform"]) {
-      mockSession({ userType: "super_admin", branchId: null, role: { scope } });
+      mockSession({ userType: "admin", branchId: null, role: { scope } });
       expect(await can((await getCurrentUser())!, "orders", "read")).toBe(false);
     }
-    mockSession({ userType: "super_admin", branchId: null, role: { scope: "all_branches" } });
+    mockSession({ userType: "admin", branchId: null, role: { scope: "all_branches" } });
     expect(await can((await getCurrentUser())!, "orders", "read")).toBe(true);
   });
 
-  it("still allows a platform admin regardless of role scope or role", async () => {
-    mockSession({ userType: "platform_admin", roleId: null, branchId: null, role: null });
+  it("still allows a super admin regardless of role scope or role", async () => {
+    mockSession({ userType: "super_admin", roleId: null, branchId: null, role: null });
     expect(await can((await getCurrentUser())!, "orders", "approve")).toBe(true);
   });
 
@@ -151,5 +151,22 @@ describe("can / requirePermission", () => {
     await expect(requirePermission("orders", "read")).resolves.toMatchObject({ id: "u1" });
     getSession.mockResolvedValue(null);
     await expect(requirePermission("orders", "read")).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("keeps the LAP IT platform account out of the shop's staff area and admin APIs", async () => {
+    mockSession({ userType: "super_admin", roleId: null, branchId: null, role: null });
+    await expect(requireInternal()).rejects.toMatchObject({ status: 403, code: "PLATFORM_ACCOUNT" });
+    await expect(requirePermission("users", "create")).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("requirePlatform lets in only the LAP IT platform account", async () => {
+    mockSession({ userType: "super_admin", roleId: null, branchId: null, role: null });
+    await expect(requirePlatform()).resolves.toMatchObject({ userType: "super_admin" });
+    mockSession({ userType: "admin", role: { scope: "all_branches" } });
+    await expect(requirePlatform()).rejects.toMatchObject({ status: 403 });
+    mockSession(customerRow);
+    await expect(requirePlatform()).rejects.toMatchObject({ status: 403 });
+    getSession.mockResolvedValue(null);
+    await expect(requirePlatform()).rejects.toMatchObject({ status: 401 });
   });
 });

@@ -9,7 +9,7 @@
   - Rider App
 - **Stack and design:** the same stack and design as the LAP CRM (Tailwind 4, shadcn/ui).
 - **Starting the demo:** run `npm install` once, then double-click `start-demo.bat`. It opens http://localhost:3100/login.
-- **Presenting:** `PRESENTER_GUIDE.md` has the demo script and the demo accounts.
+- **Presenting:** `docs/PRESENTER_GUIDE.md` has the demo script and the demo accounts.
 - **Latest spec:** `docs/Meat-Shop-Platform-Specification-v6.docx`. The code has **not** been updated to this spec yet.
 
 ## Spec decisions since the demo (all in the v6 document)
@@ -19,8 +19,8 @@
    - 1 branch, around Digos City.
    - Budget: PHP 500,000.
 2. **Websites only:** no iOS or Android apps. The Customer App and Rider App are phone-friendly websites. Every screen for every user must work on phones and tablets.
-3. **Platform Owner (LAP IT Solutions):**
-   - A new role above the Super Admin.
+3. **Super Admin (LAP IT Solutions):**
+   - A new role above the Admin.
    - Switches modules on or off.
    - Sets plan limits: branches, cities, staff, riders, products and the SMS allowance.
 4. **Modules OFF at launch:** Purchase Orders, Walk-in orders, Phone orders and Phone OTP.

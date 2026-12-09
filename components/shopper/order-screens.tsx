@@ -4,12 +4,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Bike, Camera, Check, ChevronRight, CircleX, Download, Flag, MessageCircle, Phone, PhoneOff, Share2, Star, Store } from 'lucide-react';
 import type { Conversation, Order, OrderItem } from '@/types';
-import { mutate, uid } from '@/context/store';
+import { mutate, uid } from '@/contexts/store';
 import {
   cutFeeText, fmtDateTime, fmtTime, getSetting, lineTotal, num, OPEN_STATUSES, PAYMENT_LABEL, peso, riderPosition, setOrderStatus, STATUS_LABEL,
 } from '@/lib/logic';
 import { moduleOn } from '@/lib/platform';
-import { useTick } from '@/context/store';
+import { useTick } from '@/contexts/store';
 import { StatusBadge } from '@/components/common';
 import { MapView } from '@/components/map-view';
 import { cn } from '@/lib/utils';

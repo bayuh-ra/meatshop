@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Info, Undo2 } from 'lucide-react';
-import { useStore } from '@/context/store';
+import { useStore } from '@/contexts/store';
 import { pesoShort } from '@/lib/logic';
 import { tripEarnings } from '@/components/delivery/helpers';
 import { NOTE, hasStep, isAccepted } from './flow';

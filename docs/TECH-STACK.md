@@ -21,7 +21,7 @@
 | Forms | React Hook Form + `zodResolver` (@hookform/resolvers), same Zod schema on client and server | Required |
 | Email templates | React Email | Required |
 | Email sending | Resend (alternative: Hostinger mailbox SMTP through Nodemailer) | Proposed |
-| Login | Email + password only, through Better Auth with the Prisma adapter | Required (method) / Proposed (library) |
+| Login | Username + password only (staff and customers), through Better Auth with the Prisma adapter and its `username` plugin. Email is only for verification and password reset | Required (method) / Proposed (library) |
 | Password hashing | Argon2id (`@node-rs/argon2`) | Required (bcrypt or argon2) |
 | Authorization | Own tables: Module, Action, Permission, Role, RolePermission + one `can()` helper | Required |
 | File storage | S3-compatible object storage: Cloudflare R2 | Required (object storage) / Proposed (R2) |
@@ -45,7 +45,7 @@ There are no iOS or Android apps. The storefront, staff screens and rider portal
 | Database | Cloudflare D1 (SQLite) | PostgreSQL on Neon |
 | ORM | Drizzle | Prisma |
 | Files | Cloudflare R2 | Object storage, still proposed as R2 (Hostinger has no object storage) |
-| Login | Username + password and Google | **Email + password only.** Google sign-in **disabled** (code kept, `GOOGLE_SIGNIN_ENABLED=false`) |
+| Login | Username + password and Google | **Username + password only** (changed back from email on 2026-12-09). Google sign-in **disabled** (code kept, `GOOGLE_SIGNIN_ENABLED=false`) |
 | Authorization | Role with a list of permission strings | Module + Action + Permission + Role + RolePermission tables |
 | Branches | One branch, one price per product | Item master (`products`) + per-branch `branch_products` with price, stock and availability |
 | Branch location | `city` column on branch | Removed. Location comes from a linked `addresses` row |
@@ -57,7 +57,7 @@ There are no iOS or Android apps. The storefront, staff screens and rider portal
 | Customer wallet | None | Wallet + append-only ledger; can pay orders, cannot cash out |
 | Addresses | Free text + map pin | PSGC cascading dropdowns + 4-digit postal code + map pin |
 | Sales invoice | Not built | Code kept, switched OFF with `SALES_INVOICE_ENABLED=false` |
-| Theme | Fixed brand colors | Platform admin edits colors and logo; default is a light design |
+| Theme | Fixed brand colors | Super admin edits colors and logo; default is a light design |
 | Support | Branch phone number | Email help desk (support form → email) |
 
 ---
@@ -66,12 +66,12 @@ There are no iOS or Android apps. The storefront, staff screens and rider portal
 
 | Level | Who | Can see | Account created by |
 |---|---|---|---|
-| Platform admin | LAP I.T. Solutions | Everything, including platform settings and the **theme** | Seeded from env vars |
-| Super admin | Client owner / head office | All branches: item master, every branch's listings, inventory, discounts, orders. **No theme** | Platform admin |
-| Branch staff | Branch manager, order desk, butcher, cashier, rider | **Own branch only**, and only what their role allows | Platform admin or super admin |
+| Super admin | LAP I.T. Solutions | Everything, including platform settings and the **theme** | Seeded from env vars |
+| Admin | Client owner / head office | All branches: item master, every branch's listings, inventory, discounts, orders. **No theme** | Super admin |
+| Branch staff | Branch manager, order desk, butcher, cashier, rider | **Own branch only**, and only what their role allows | Super admin or admin |
 | Customer | Shoppers | Storefront and **their own data only** | Self-registration |
 
-- `users.user_type` stores the level: `platform_admin`, `super_admin`, `branch_staff`, `customer`.
+- `users.user_type` stores the level: `super_admin`, `admin`, `branch_staff`, `customer`.
 - Internal users have a `role_id`. Branch staff also have a `branch_id`.
 - Riders are branch staff with the **Rider** role, plus a `riders` profile row (vehicle, plate, live position).
 
@@ -83,7 +83,7 @@ There are no iOS or Android apps. The storefront, staff screens and rider portal
 
 | Rule | How |
 |---|---|
-| Email + password only | Better Auth `emailAndPassword` enabled; **no** social providers. Existing Google sign-in code **kept but disabled** with `GOOGLE_SIGNIN_ENABLED=false` |
+| Username + password only | Better Auth `username` plugin; `/sign-in/email` is switched off. Username: 4–20 characters, lowercase letters, numbers, `.` and `_`, starting with a letter; unique (stored lowercase). Email stays required for verification and password reset. **No** social providers. Existing Google sign-in code **kept but disabled** with `GOOGLE_SIGNIN_ENABLED=false` |
 | Customer self-registration | Email, password, first name, last name, mobile number. **No address at registration** |
 | PH mobile format | Zod: `09XXXXXXXXX` or `+639XXXXXXXXX`. Stored normalized as `+639XXXXXXXXX` |
 | Internal users | No public sign-up. A higher-level admin creates the account and assigns the role (and branch for branch staff) |
@@ -94,7 +94,7 @@ There are no iOS or Android apps. The storefront, staff screens and rider portal
 | Rate limiting | Login and password-reset requests limited per IP and per email; counters in the `rate_limits` table (works across server restarts) |
 | Forms | Every auth form uses React Hook Form + Zod |
 | Email verification | **Not added.** Ask the supervisor before adding it |
-| Seed account | One platform admin from `PLATFORM_ADMIN_EMAIL` and `PLATFORM_ADMIN_PASSWORD` |
+| Seed account | One super admin from `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` |
 
 ---
 
@@ -121,7 +121,7 @@ Proposed additions for client-proposal features: `riders`, `delivery_zones`, `re
 ### 5.3 Enforcement
 
 1. **One server helper:** `can(user, "orders", "update")`. It returns true when the user's role has that module + action permission.
-2. **Branch scope:** `scopeBranch(user, branchId)`. Branch staff pass only for their own `branch_id`. Super admin and platform admin pass for every branch.
+2. **Branch scope:** `scopeBranch(user, branchId)`. Branch staff pass only for their own `branch_id`. Admin and super admin pass for every branch.
 3. **Route protection:** Next.js 16 `proxy.ts` (previously `middleware.ts`) blocks admin routes for customers and signed-out users.
 4. Every API route and server action calls `can()` **again**. Hiding a button in the UI is never the protection.
 5. **Every database query for branch data filters by branch** for branch staff.
@@ -152,8 +152,8 @@ A new action added in the database only does something where the code checks for
 
 | Role | Scope | Permissions |
 |---|---|---|
-| Platform Admin | platform | Every module and action |
-| Super Admin | all_branches | Every module and action **except** `theme` |
+| Super Admin | platform | Every module and action |
+| Admin | all_branches | Every module and action **except** `theme` |
 | Branch Manager | own_branch | branch_products C/R/U/D, inventory C/R/U, orders R/U, refunds C/R, discounts C/R/U, special_discounts R/U, wallet R, users R, reports R |
 | Order Desk | own_branch | orders R/U, inventory R, branch_products R |
 | Butcher / Packer | own_branch | orders R/U (preparation and weights only) |
@@ -262,7 +262,7 @@ Key validation rules:
 
 | Table | Holds | Edited by |
 |---|---|---|
-| `products` (item master) | Name, description, SKU (unique), unit, images, categories, Senior/PWD eligibility, meat details (sold by weight, storage, cuts) | Super admin / platform admin (or a role with `products.update`) |
+| `products` (item master) | Name, description, SKU (unique), unit, images, categories, Senior/PWD eligibility, meat details (sold by weight, storage, cuts) | Admin / super admin (or a role with `products.update`) |
 | `branch_products` | Per branch: **price**, **availability**, reorder point. **Stock** comes from its inventory batches | Branch staff for their own branch, as permitted |
 
 - One `branch_products` row per product per branch, unique on (`product_id`, `branch_id`).
@@ -427,7 +427,7 @@ One `addresses` table used by customers (many saved addresses, one default) and 
 
 ### 8.12 Theme
 
-- Only the **platform admin** can change the theme (`theme` module). Blocked for super admin and lower roles.
+- Only the **super admin** can change the theme (`theme` module). Blocked for admin and lower roles.
 - Settings: primary color, accent color, logo, light/dark default. Stored in `theme_settings`, applied as CSS variables at page load.
 - **Default theme: a lighter design.** (The client also asked to rename the shop and change colors later.)
 
@@ -456,7 +456,7 @@ Email help desk: the support form saves a `support_tickets` row and emails the s
 
 ### 8.16 Platform owner controls (kept from the client proposal)
 
-- `feature_flags`: platform admin switches features on or off. Seeded OFF: walk-in and phone orders (Counter), rider–customer messages. Kept ON: delivery, pickup, inventory, reports.
+- `feature_flags`: super admin switches features on or off. Seeded OFF: walk-in and phone orders (Counter), rider–customer messages. Kept ON: delivery, pickup, inventory, reports.
 - `plan_limits`: limits on branches, staff accounts, riders and products.
 - `audit_logs`: every important change (prices, stock, roles, permissions, wallet adjustments, Senior/PWD approvals, feature switches) with who, when, old and new values.
 
@@ -515,7 +515,7 @@ Weighed products are priced first on the estimated weight, then repriced on the 
 | `DATABASE_URL` | Neon pooled connection |
 | `DIRECT_URL` | Neon direct connection (migrations) |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Session signing and site URL |
-| `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` | Seeded platform admin |
+| `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` | Seeded super admin |
 | `ID_ENCRYPTION_KEY` | Encrypts Senior/PWD ID numbers |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `SUPPORT_INBOX` | Email sending |
 | `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_PUBLIC`, `S3_BUCKET_PRIVATE`, `PUBLIC_FILES_URL` | Object storage |

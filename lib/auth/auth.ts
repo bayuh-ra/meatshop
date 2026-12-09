@@ -2,12 +2,16 @@ import { createElement } from "react";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
+import { username } from "better-auth/plugins";
+import { AUTH_RATE_LIMIT_RULES } from "../../constants/auth";
+import { USERNAME_MAX, USERNAME_MIN, USERNAME_PATTERN } from "../../schema/auth";
 import { env } from "../env";
 import PasswordReset from "../../components/email/password-reset";
 import { prisma } from "../db";
 import { sendEmail } from "../email/send";
 import { assertUserActive, TRUSTED_PROXIES } from "./session-guard";
 import { hashPassword, verifyPassword } from "./password";
+import { sendVerificationEmailFor } from "./verification-email";
 
 // Google sign-in is intentionally not configured (no socialProviders).
 export const auth = betterAuth({
@@ -16,6 +20,8 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   emailAndPassword: {
     enabled: true,
+    // Login is refused (403 EMAIL_NOT_VERIFIED) until the user clicks the link in their email.
+    requireEmailVerification: true,
     password: {
       hash: hashPassword,
       verify: ({ hash, password }) => verifyPassword(hash, password),
@@ -35,16 +41,21 @@ export const auth = betterAuth({
       }
     },
   },
+  emailVerification: {
+    sendVerificationEmail: sendVerificationEmailFor,
+    // An unverified login attempt sends a fresh link (capped by the login rate limit).
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    expiresIn: 86400,
+  },
   // Accounts are created server-side by createUserWithPassword, never via the public endpoint.
-  disabledPaths: ["/sign-up/email"],
+  // Login is username + password only (staff and customers); email is for verification and password reset.
+  disabledPaths: ["/sign-up/email", "/sign-in/email"],
   session: { expiresIn: 604800, updateAge: 86400 },
   rateLimit: {
     enabled: true,
     storage: "database",
-    customRules: {
-      "/sign-in/email": { window: 900, max: 5 },
-      "/request-password-reset": { window: 3600, max: 3 },
-    },
+    customRules: AUTH_RATE_LIMIT_RULES,
   },
   user: {
     modelName: "user",
@@ -75,5 +86,15 @@ export const auth = betterAuth({
     // Same client-IP rule as lib/client-ip.ts: the right-most X-Forwarded-For entry.
     ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"], trustedProxies: TRUSTED_PROXIES },
   },
-  plugins: [nextCookies()],
+  plugins: [
+    // Same rules as schema/auth.ts usernameSchema. Usernames are lowercased before they are checked.
+    username({
+      minUsernameLength: USERNAME_MIN,
+      maxUsernameLength: USERNAME_MAX,
+      usernameValidator: (name) => USERNAME_PATTERN.test(name),
+      validationOrder: { username: "post-normalization" },
+      displayUsername: false,
+    }),
+    nextCookies(),
+  ],
 });

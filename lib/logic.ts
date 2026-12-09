@@ -6,7 +6,7 @@ import type {
   SettingValue, Fulfillment, Address, SubstitutionPref, Voucher,
 } from '../types';
 import { cutCharge, cutPrepMins, cutSnapshot, lineTotal } from './seed';
-import { addAudit, addNotification, currentUserName, mutate, uid } from '../context/store';
+import { addAudit, addNotification, currentUserName, mutate, uid } from '../contexts/store';
 
 export { cutCharge, cutPrepMins, cutSnapshot, lineTotal };
 

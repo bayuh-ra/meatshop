@@ -55,7 +55,7 @@ All of these use the `roles` module.
 
 ### Rules enforced in the services, beyond the permission check
 
-- Only a platform admin may grant or revoke any `theme:*` permission, on any role (403).
+- Only a super admin may grant or revoke any `theme:*` permission, on any role (403).
 - An actor can create, edit or delete only roles whose scope is equal to or narrower than their own, and can grant only permissions they hold themselves.
 - System roles cannot be renamed, re-scoped or deleted (409 `SYSTEM_ROLE`). Their permissions can be edited.
 - A role assigned to users cannot be deleted or re-scoped (409 `ROLE_IN_USE`).

@@ -18,13 +18,14 @@ describe("createUserWithPassword", () => {
   it("creates user, credential account and customer in one transaction", async () => {
     const { userId } = await createUserWithPassword({
       email: "  Ana@Shop.COM ",
+      username: " Ana.Cruz ",
       password: "Correct-horse-9",
       name: "Ana Cruz",
       userType: "customer",
       customer: { firstName: "Ana", lastName: "Cruz", mobile: "+639171234567" },
     });
     expect(transaction).toHaveBeenCalledTimes(1);
-    expect(tx.user.create.mock.calls[0][0].data).toMatchObject({ id: userId, email: "ana@shop.com", status: "active" });
+    expect(tx.user.create.mock.calls[0][0].data).toMatchObject({ id: userId, email: "ana@shop.com", username: "ana.cruz", status: "active" });
     const acct = tx.account.create.mock.calls[0][0].data;
     expect(acct).toMatchObject({ userId, providerId: "credential", accountId: userId });
     expect(acct.password.startsWith("$argon2id$")).toBe(true);
@@ -32,7 +33,7 @@ describe("createUserWithPassword", () => {
   });
 
   it("skips the customer row when none is given", async () => {
-    await createUserWithPassword({ email: "s@x.com", password: "Correct-horse-9", name: "S", userType: "branch_staff" });
+    await createUserWithPassword({ email: "s@x.com", username: "sam.s", password: "Correct-horse-9", name: "S", userType: "branch_staff" });
     expect(tx.customer.create).not.toHaveBeenCalled();
   });
 
@@ -40,6 +41,7 @@ describe("createUserWithPassword", () => {
     tx.user.create.mockRejectedValueOnce(Object.assign(new Error("dup"), { code: "P2002" }));
     const err = await createUserWithPassword({
       email: "a@b.com",
+      username: "ana.b",
       password: "Correct-horse-9",
       name: "A",
       userType: "customer",

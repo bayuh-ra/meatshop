@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  changePasswordSchema,
   emailSchema,
   forgotPasswordSchema,
   loginSchema,
@@ -12,6 +13,7 @@ import {
 
 const validReg = {
   email: "ana@shop.com",
+  username: "ana.cruz",
   password: "Correct-horse-9",
   confirmPassword: "Correct-horse-9",
   firstName: "Ana",
@@ -45,6 +47,7 @@ describe("auth schemas", () => {
   it("does not ask for an address at registration", () =>
     expect(Object.keys(registerSchema.shape)).toEqual([
       "email",
+      "username",
       "password",
       "confirmPassword",
       "firstName",
@@ -59,7 +62,7 @@ describe("auth schemas", () => {
     expect(registerSchema.safeParse({ ...validReg, confirmPassword: "x" }).success).toBe(false));
 
   it("validates login, forgot and reset payloads", () => {
-    expect(loginSchema.safeParse({ email: "a@b.com", password: "x" }).success).toBe(true);
+    expect(loginSchema.safeParse({ username: "ana.cruz", password: "x" }).success).toBe(true);
     expect(forgotPasswordSchema.safeParse({ email: "nope" }).success).toBe(false);
     expect(
       resetPasswordSchema.safeParse({ token: "t", password: "Correct-horse-9", confirmPassword: "Correct-horse-9" })
@@ -69,4 +72,15 @@ describe("auth schemas", () => {
       resetPasswordSchema.safeParse({ token: "t", password: "Correct-horse-9", confirmPassword: "different" }).success,
     ).toBe(false);
   });
+});
+
+describe("changePasswordSchema", () => {
+  const ok = { currentPassword: "old-pass-1", newPassword: "New-pass-123", confirmPassword: "New-pass-123" };
+  it("accepts a matching new password", () => expect(changePasswordSchema.safeParse(ok).success).toBe(true));
+  it("refuses a mismatched confirmation", () =>
+    expect(changePasswordSchema.safeParse({ ...ok, confirmPassword: "other-pass-1" }).success).toBe(false));
+  it("refuses a short new password", () =>
+    expect(changePasswordSchema.safeParse({ ...ok, newPassword: "short", confirmPassword: "short" }).success).toBe(false));
+  it("refuses reusing the current password", () =>
+    expect(changePasswordSchema.safeParse({ ...ok, newPassword: "old-pass-1", confirmPassword: "old-pass-1" }).success).toBe(false));
 });

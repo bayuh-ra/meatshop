@@ -1,3 +1,4 @@
+import pg from "pg";
 import { expect, request as pwRequest, type APIRequestContext, type Browser, type BrowserContext } from "@playwright/test";
 
 export const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
@@ -7,13 +8,35 @@ export const PASSWORD = "E2e-Test-Pass-1!";
 export const STAMP = Date.now().toString(36);
 let counter = 0;
 export const uniqueEmail = (label: string) => `e2e-${label}-${STAMP}-${++counter}@example.test`;
+/** A valid username (4–20 chars, starts with a letter) that is new for every call, e.g. "e2e.signup.k3x9a7". */
+export const uniqueUsername = (label: string) =>
+  `e2e.${label.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 6)}.${STAMP.slice(-5)}${++counter}`;
 
-// Sign-in and register limits are per IP. A single valid IPv4 in X-Forwarded-For is what both
+// Login and register limits are per IP. A single valid IPv4 in X-Forwarded-For is what both
 // Better Auth and our own rate limiter read, so each test context gets its own address and
 // tests cannot use up each other's limits (or yours).
 export function randomIp(): string {
   const n = () => 1 + Math.floor(Math.random() * 253);
   return `10.${n()}.${n()}.${n()}`;
+}
+
+/**
+ * Accounts must confirm their email before they can log in. Tests cannot open the email, so this
+ * marks it confirmed directly in the database. Runs only through `pnpm test:e2e:testdb`
+ * (DATABASE_URL = the Neon test branch) and refuses the production endpoint.
+ */
+export async function markEmailVerified(email: string): Promise<void> {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is not set. Run the e2e tests with `pnpm test:e2e:testdb`.");
+  if (url.includes("ep-misty-credit-biqqi1z6")) throw new Error("Refusing to change the production database.");
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    const r = await client.query("update users set email_verified = true where email = $1", [email.trim().toLowerCase()]);
+    expect(r.rowCount, `verify ${email}`).toBe(1);
+  } finally {
+    await client.end();
+  }
 }
 
 const headers = (ip: string) => ({ "x-forwarded-for": ip, origin: BASE_URL });
@@ -27,34 +50,49 @@ export function newUiContext(browser: Browser, ip: string = randomIp()): Promise
   return browser.newContext({ baseURL: BASE_URL, extraHTTPHeaders: { "x-forwarded-for": ip } });
 }
 
-export async function signInApi(api: APIRequestContext, email: string, password: string) {
-  const res = await api.post("/api/auth/sign-in/email", { data: { email, password } });
-  expect(res.status(), `sign-in as ${email}`).toBe(200);
+export async function loginApi(api: APIRequestContext, username: string, password: string) {
+  const res = await api.post("/api/auth/sign-in/username", { data: { username, password } });
+  expect(res.status(), `login as ${username}`).toBe(200);
 }
 
-export function adminCredentials(): { email: string; password: string } {
-  const email = process.env.E2E_ADMIN_EMAIL;
-  const password = process.env.E2E_ADMIN_PASSWORD;
-  if (!email || !password) {
-    throw new Error("Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD (the seeded platform admin) before running the e2e tests.");
+/** The meat shop's admin (user type admin, role "Admin"), made by `pnpm e2e:setup`. Used for everything in /internal. */
+export function adminCredentials(): { username: string; email: string; password: string } {
+  const username = process.env.E2E_SHOP_ADMIN_USERNAME;
+  const email = process.env.E2E_SHOP_ADMIN_EMAIL;
+  const password = process.env.E2E_SHOP_ADMIN_PASSWORD;
+  if (!username || !email || !password) {
+    throw new Error("Set E2E_SHOP_ADMIN_USERNAME, _EMAIL and _PASSWORD and run `pnpm e2e:setup` before the e2e tests.");
   }
-  return { email, password };
+  return { username, email, password };
+}
+
+/** LAP IT's platform account (the seeded super admin). Only /platform accepts it. */
+export function platformCredentials(): { username: string; password: string } {
+  const username = process.env.E2E_ADMIN_USERNAME;
+  const password = process.env.E2E_ADMIN_PASSWORD;
+  if (!username || !password) {
+    throw new Error("Set E2E_ADMIN_USERNAME and E2E_ADMIN_PASSWORD (the seeded super admin) before the e2e tests.");
+  }
+  return { username, password };
 }
 
 export async function signedInAdminApi(): Promise<APIRequestContext> {
-  const { email, password } = adminCredentials();
+  const { username, password } = adminCredentials();
   const api = await newApi();
-  await signInApi(api, email, password);
+  await loginApi(api, username, password);
   return api;
 }
 
+/** Registers a customer through the API and confirms their email, so they can log in. No session yet. */
 export async function registerCustomerApi(api: APIRequestContext, label = "customer") {
   const email = uniqueEmail(label);
+  const username = uniqueUsername(label);
   const res = await api.post("/api/register", {
-    data: { email, password: PASSWORD, confirmPassword: PASSWORD, firstName: "E2E", lastName: "Customer", mobile: "09171234567" },
+    data: { email, username, password: PASSWORD, confirmPassword: PASSWORD, firstName: "E2E", lastName: "Customer", mobile: "09171234567" },
   });
   expect(res.status(), "register").toBe(201);
-  return { email, password: PASSWORD };
+  await markEmailVerified(email);
+  return { email, username, password: PASSWORD };
 }
 
 export async function roleIdByName(admin: APIRequestContext, name: string): Promise<string> {
@@ -91,22 +129,25 @@ export async function createRole(admin: APIRequestContext, name: string, scope: 
 export async function createStaff(
   actor: APIRequestContext,
   input: { roleId: string; branchId: string; label: string },
-): Promise<{ id: string; email: string; password: string }> {
+): Promise<{ id: string; email: string; username: string; password: string }> {
   const email = uniqueEmail(input.label);
+  const username = uniqueUsername(input.label);
   const res = await actor.post("/api/admin/users", {
-    data: { email, name: `E2E ${input.label}`, password: PASSWORD, userType: "branch_staff", roleId: input.roleId, branchId: input.branchId },
+    data: { email, username, name: `E2E ${input.label}`, password: PASSWORD, userType: "branch_staff", roleId: input.roleId, branchId: input.branchId },
   });
   expect(res.status(), `create staff ${input.label}`).toBe(201);
-  return { id: ((await res.json()) as { id: string }).id, email, password: PASSWORD };
+  const { id } = (await res.json()) as { id: string };
+  await markEmailVerified(email);
+  return { id, email, username, password: PASSWORD };
 }
 
-export async function signInStaffUi(context: BrowserContext, email: string, password: string) {
+export async function loginStaffUi(context: BrowserContext, username: string, password: string) {
   const page = await context.newPage();
-  await page.goto("/login");
-  await page.locator('input[name="email"]').fill(email);
+  await page.goto("/internal/login");
+  await page.locator('input[name="username"]').fill(username);
   await page.locator('input[name="password"]').fill(password);
-  await page.getByRole("button", { name: "Staff sign in" }).click();
-  await page.waitForURL("**/dashboard");
+  await page.getByRole("button", { name: "Staff login" }).click();
+  await page.waitForURL("**/internal/dashboard");
   return page;
 }
 
@@ -115,11 +156,11 @@ export async function signInStaffUi(context: BrowserContext, email: string, pass
  * "Add user" form (the option values are the branch ids). Needs `npm run e2e:setup` first.
  */
 export async function findTestBranchIds(browser: Browser): Promise<{ a: string; b: string }> {
-  const { email, password } = adminCredentials();
+  const { username, password } = adminCredentials();
   const context = await newUiContext(browser);
   try {
-    const page = await signInStaffUi(context, email, password);
-    await page.goto("/admin/users");
+    const page = await loginStaffUi(context, username, password);
+    await page.goto("/internal/admin/users");
     await page.getByRole("button", { name: "Add user" }).click();
     const options = await page.locator('select[name="branchId"] option').evaluateAll((els) =>
       els.map((o) => ({ id: (o as HTMLOptionElement).value, name: o.textContent ?? "" })),

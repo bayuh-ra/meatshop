@@ -1,24 +1,26 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import Link from 'next/link';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { registerSchema } from '@/schema/auth';
 import { FormError, FormField, PasswordField, SubmitButton, inputCls } from '../forms/fields';
+import { USERNAME_HINT, USERNAME_TAKEN, useUsernameTaken } from './username-field';
 
 type RegisterForm = z.input<typeof registerSchema>;
 type RegisterOutput = z.output<typeof registerSchema>;
-const FIELDS = ['email', 'password', 'confirmPassword', 'firstName', 'lastName', 'mobile'] as const;
+const FIELDS = ['email', 'username', 'password', 'confirmPassword', 'firstName', 'lastName', 'mobile'] as const;
 
 export function SignUpForm({ next = '/' }: { next?: string }) {
-  const router = useRouter();
   const [formError, setFormError] = useState('');
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<RegisterForm, unknown, RegisterOutput>({
+  const [sentTo, setSentTo] = useState('');
+  const { register, handleSubmit, setError, control, formState: { errors, isSubmitting } } = useForm<RegisterForm, unknown, RegisterOutput>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { email: '', password: '', confirmPassword: '', firstName: '', lastName: '', mobile: '' },
+    defaultValues: { email: '', username: '', password: '', confirmPassword: '', firstName: '', lastName: '', mobile: '' },
   });
+  const taken = useUsernameTaken(useWatch({ control, name: 'username' }));
 
   const onSubmit = async (values: RegisterOutput) => {
     setFormError('');
@@ -30,12 +32,13 @@ export function SignUpForm({ next = '/' }: { next?: string }) {
       return;
     }
     if (res.status === 201) {
-      router.replace(next);
-      router.refresh();
+      setSentTo(values.email);
       return;
     }
     const body = (await res.json().catch(() => ({}))) as { error?: string; fields?: Record<string, string[]> };
-    if (res.status === 409) {
+    if (res.status === 409 && body.error === 'USERNAME_TAKEN') {
+      setError('username', { message: USERNAME_TAKEN });
+    } else if (res.status === 409) {
       setError('email', { message: 'An account with this email already exists' });
     } else if (res.status === 400 && body.fields) {
       let mapped = false;
@@ -49,13 +52,26 @@ export function SignUpForm({ next = '/' }: { next?: string }) {
     }
   };
 
+  if (sentTo) {
+    return (
+      <div className="space-y-3 text-sm text-[#2a2322]" role="status">
+        <p className="text-base font-semibold">Check your email</p>
+        <p>We sent a link to <strong>{sentTo}</strong>. Open it to confirm your email, then you can start shopping.</p>
+        <p className="text-[#6b5f5b]">No email? Check your spam folder, or <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-[#c8151d] hover:underline">log in</Link> and we will send a new link.</p>
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>
       <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3">
         <FormField label="First name" error={errors.firstName?.message}><input {...register('firstName')} autoComplete="given-name" className={inputCls} /></FormField>
         <FormField label="Last name" error={errors.lastName?.message}><input {...register('lastName')} autoComplete="family-name" className={inputCls} /></FormField>
       </div>
-      <FormField label="Email" error={errors.email?.message}>
+      <FormField label="Username" hint={USERNAME_HINT} error={errors.username?.message ?? taken}>
+        <input {...register('username')} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="juan.delacruz" className={inputCls} />
+      </FormField>
+      <FormField label="Email" hint="Only to confirm your account and reset your password" error={errors.email?.message}>
         <input {...register('email')} type="email" autoComplete="email" autoCapitalize="none" className={inputCls} />
       </FormField>
       <FormField label="Mobile number" hint="We call this number about your order" error={errors.mobile?.message}>

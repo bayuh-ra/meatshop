@@ -6,8 +6,8 @@ import { authClient } from '@/lib/auth-client';
 import { useShop } from '@/components/shopper/shared';
 
 /**
- * Protected pages (checkout, my orders, account). Signed-out visitors go to /signin?next=…
- * (signed in = a real Better Auth customer session, resolved by the shop shell).
+ * Protected pages (checkout, my orders, account). Signed-out visitors go to /login?next=…
+ * (logged in = a real Better Auth customer session, resolved by the shop shell).
  */
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const { shopper, signingOut } = useShop();
@@ -19,7 +19,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (ok || isPending || signingOut.current) return;
     const next = encodeURIComponent(pathname + window.location.search);
-    router.replace(`/signin?next=${next}`);
+    router.replace(`/login?next=${next}`);
   }, [ok, isPending, pathname, router, signingOut]);
 
   if (!ok) {
@@ -27,7 +27,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
       <div className="flex-1 flex items-center justify-center py-24">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-2 border-[#c8151d] border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-gray-600">Taking you to sign in…</p>
+          <p className="text-sm text-gray-600">Taking you to the login page…</p>
         </div>
       </div>
     );
@@ -35,7 +35,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-/** Only allows a relative path inside this site as the "next" page after sign-in. */
+/** Only allows a relative path inside this site as the "next" page after login. */
 export function safeNext(next: string | null | undefined, fallback = '/') {
   if (!next || !next.startsWith('/') || next.startsWith('//')) return fallback;
   return next;

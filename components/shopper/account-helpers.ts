@@ -3,7 +3,7 @@
 // Small helpers for the My account pages, the header account menu and stock alerts.
 
 import type { Customer, CustomerNotifyPrefs, SavedPaymentMethod } from '@/types';
-import { mutate } from '@/context/store';
+import { mutate } from '@/contexts/store';
 import { useShop } from './shared';
 
 /** "0917 123 4567" → "+63 917 123 4567". Leaves other formats unchanged. */
@@ -44,14 +44,14 @@ export function updateCustomer(id: string, recipe: (c: Customer) => void) {
 
 /**
  * "Notify me when available" for an out-of-stock product. Signed-in customers follow the product
- * (listed under My account > Notifications > Stock alerts); guests are asked to sign in.
+ * (listed under My account > Notifications > Stock alerts); guests are asked to log in.
  */
 export function useStockAlert(productId: string, productName: string) {
   const { shopper, flash } = useShop();
   const following = !!shopper?.stockAlerts?.includes(productId);
   const follow = () => {
     if (!shopper) {
-      flash('Sign in to get a text when it is back', 'info', { label: 'Sign in', href: '/signin' });
+      flash('Log in to get a text when it is back', 'info', { label: 'Login', href: '/login' });
       return;
     }
     if (following) return;

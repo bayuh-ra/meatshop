@@ -2,7 +2,7 @@
 // so the Order Desk, Dispatch Map and the customer’s order tracking page see every step live.
 
 import type { AppState, Order, Rider } from '@/types';
-import { addAudit, addNotification, mutate, uid } from '@/context/store';
+import { addAudit, addNotification, mutate, uid } from '@/contexts/store';
 import { assignRider, getSetting, num } from '@/lib/logic';
 import { PAY_RULES, orderDistance, tipFor, tripEarnings } from '@/components/delivery/helpers';
 

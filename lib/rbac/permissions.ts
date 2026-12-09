@@ -7,7 +7,7 @@ export function permissionKey(moduleKey: string, actionKey: string): string {
 }
 
 // Pure decision: customers never hold staff permissions, inactive users hold none,
-// platform admins hold everything (including actions added later), others need an explicit grant.
+// super admins hold everything (including actions added later), others need an explicit grant.
 export function hasPermission(
   user: PermissionSubject,
   granted: ReadonlySet<string>,
@@ -16,6 +16,6 @@ export function hasPermission(
 ): boolean {
   if (user.userType === "customer") return false;
   if (user.status !== "active") return false;
-  if (user.userType === "platform_admin") return true;
+  if (user.userType === "super_admin") return true;
   return granted.has(permissionKey(moduleKey, actionKey));
 }

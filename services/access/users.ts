@@ -1,25 +1,25 @@
-import { createElement } from "react";
-import StaffInvite from "../../components/email/staff-invite";
-import { env } from "../../lib/env";
+import { auth } from "../../lib/auth/auth";
+import { VERIFIED_CALLBACK } from "../../constants/auth";
 import type { RoleScope, UserStatus, UserType } from "../../prisma/generated/enums";
 import type { CreateInternalUserInput, UpdateInternalUserInput } from "../../schema/access";
 import { createUserWithPassword } from "../../lib/auth/create-user";
 import type { SessionUser } from "../../lib/auth/session";
 import { branchWhere } from "../../lib/rbac/branch";
-import { prisma } from "../../lib/db";
-import { sendEmail } from "../../lib/email/send";
+import { findRoleForAssign, findRoleOptions } from "../../prisma/helper/role";
+import { findBranchById, findBranchOptions, findInternalUsers, findUserForUpdate, updateUserIfUnchanged } from "../../prisma/helper/user";
 import { HttpError } from "../../lib/http";
 import { heldPermissionIds } from "./shared";
 
-const INTERNAL_TYPES: UserType[] = ["platform_admin", "super_admin", "branch_staff"];
+// The shop's own staff. LAP IT's super_admin accounts live in /platform, never in the shop's Users.
+const INTERNAL_TYPES: UserType[] = ["admin", "branch_staff"];
 
 // platform > all_branches > own_branch
 const SCOPE_RANK: Record<RoleScope, number> = { platform: 3, all_branches: 2, own_branch: 1 };
 // The role scope each assignable user type must carry, so can() never sees a mismatched user.
-const SCOPE_FOR_TYPE: Partial<Record<UserType, RoleScope>> = { super_admin: "all_branches", branch_staff: "own_branch" };
+const SCOPE_FOR_TYPE: Partial<Record<UserType, RoleScope>> = { admin: "all_branches", branch_staff: "own_branch" };
 
 function actorRank(actor: SessionUser): number {
-  if (actor.userType === "platform_admin") return SCOPE_RANK.platform;
+  if (actor.userType === "super_admin") return SCOPE_RANK.platform;
   return actor.roleScope ? SCOPE_RANK[actor.roleScope] : 0;
 }
 
@@ -28,7 +28,7 @@ const invalid = (field: string, message: string) => new HttpError(400, "VALIDATI
 
 // Checks the role exists, is not wider than the actor's own, fits the target user type and grants nothing the actor lacks.
 async function assertAssignableRole(actor: SessionUser, roleId: string, userType: UserType): Promise<void> {
-  const role = await prisma.role.findUnique({ where: { id: roleId }, select: { id: true, scope: true, rolePermissions: { select: { permissionId: true } } } });
+  const role = await findRoleForAssign(roleId);
   if (!role) throw invalid("roleId", "Role not found");
   if (SCOPE_RANK[role.scope] > actorRank(actor)) throw forbidden("You cannot assign a role wider than your own");
   if (role.scope !== SCOPE_FOR_TYPE[userType]) throw invalid("roleId", "This role does not fit the selected user type");
@@ -40,29 +40,12 @@ async function assertAssignableRole(actor: SessionUser, roleId: string, userType
 }
 
 async function assertBranchExists(branchId: string): Promise<void> {
-  const branch = await prisma.branch.findUnique({ where: { id: branchId }, select: { id: true } });
+  const branch = await findBranchById(branchId);
   if (!branch) throw invalid("branchId", "Branch not found");
 }
 
-const USER_SELECT = {
-  id: true,
-  email: true,
-  name: true,
-  userType: true,
-  status: true,
-  roleId: true,
-  branchId: true,
-  createdAt: true,
-  role: { select: { name: true, scope: true } },
-  branch: { select: { name: true } },
-} as const;
-
 export async function listInternalUsers(actor: SessionUser) {
-  return prisma.user.findMany({
-    where: { userType: { in: INTERNAL_TYPES }, ...branchWhere(actor) },
-    select: USER_SELECT,
-    orderBy: { name: "asc" },
-  });
+  return findInternalUsers(INTERNAL_TYPES, branchWhere(actor));
 }
 
 // Roles and branches the actor may pick from in the user form.
@@ -70,8 +53,8 @@ export async function getUserFormOptions(actor: SessionUser) {
   const rank = actorRank(actor);
   const scopes = (Object.keys(SCOPE_RANK) as RoleScope[]).filter((s) => s !== "platform" && SCOPE_RANK[s] <= rank);
   const [roles, branches] = await Promise.all([
-    prisma.role.findMany({ where: { scope: { in: scopes } }, select: { id: true, name: true, scope: true }, orderBy: { name: "asc" } }),
-    prisma.branch.findMany({ where: { ...(actor.userType === "branch_staff" && actor.branchId ? { id: actor.branchId } : {}) }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    findRoleOptions(scopes),
+    findBranchOptions(actor.userType === "branch_staff" ? actor.branchId : null),
   ]);
   return { roles, branches };
 }
@@ -88,6 +71,7 @@ export async function createInternalUser(actor: SessionUser, input: CreateIntern
 
   const { userId } = await createUserWithPassword({
     email: input.email,
+    username: input.username,
     password: input.password,
     name: input.name,
     userType: input.userType,
@@ -96,13 +80,10 @@ export async function createInternalUser(actor: SessionUser, input: CreateIntern
     createdById: actor.id,
   });
 
-  // The password is never emailed; the invite only tells them to sign in and ask their admin.
+  // The invite is the verification email (see lib/auth/verification-email.ts). It never
+  // contains the password; the user asks their admin for it.
   try {
-    await sendEmail({
-      to: input.email,
-      subject: "You have been added to the Meat Shop team",
-      react: createElement(StaffInvite, { name: input.name, signInUrl: `${env.BETTER_AUTH_URL}/login` }),
-    });
+    await auth.api.sendVerificationEmail({ body: { email: input.email, callbackURL: VERIFIED_CALLBACK } });
   } catch (err) {
     console.error("[users] failed to send staff invite email", err);
   }
@@ -118,15 +99,16 @@ export function updateInternalUser(actor: SessionUser, id: string, input: Update
 }
 
 async function applyUpdate(actor: SessionUser, id: string, input: UpdateInternalUserInput | { status: UserStatus }, opts: UpdateOpts): Promise<{ id: string }> {
-  const target = await prisma.user.findUnique({
-    where: { id },
-    select: { id: true, userType: true, status: true, roleId: true, branchId: true, role: { select: { scope: true } } },
-  });
+  const target = await findUserForUpdate(id);
   if (!target || target.userType === "customer") throw new HttpError(404, "NOT_FOUND", "User not found");
-  if (target.userType === "platform_admin") throw forbidden("Platform admins cannot be changed here");
+  if (target.userType === "super_admin") throw forbidden("Super admins cannot be changed here");
 
   if (actor.userType === "branch_staff") {
     if (target.userType !== "branch_staff" || !actor.branchId || target.branchId !== actor.branchId) throw forbidden();
+  }
+  // An account LAP IT suspended stays locked: only /platform can reactivate (or otherwise re-status) it.
+  if (input.status !== undefined && target.suspendedByPlatform) {
+    throw forbidden("Suspended by LAP IT. Only LAP IT can change this account's status.");
   }
   if (input.status === "deactivated" && !opts.allowDeactivate) throw forbidden("Use the delete action to deactivate a user");
   // Any status change on a deactivated user (not only to active) needs users:delete, so
@@ -161,14 +143,13 @@ async function applyUpdate(actor: SessionUser, id: string, input: UpdateInternal
   // Guard on the values validated above so a concurrent change cannot slip in between check and write.
   // The write and the session deletion share one transaction: a 409 leaves nothing written, and
   // ending sessions makes a suspension apply at once.
-  await prisma.$transaction(async (tx) => {
-    const r = await tx.user.updateMany({
-      where: { id, userType: target.userType, branchId: target.branchId, status: target.status, roleId: target.roleId },
-      data,
-    });
-    if (r.count === 0) throw new HttpError(409, "CONFLICT", "The user changed while you were editing. Reload and try again.");
-    if (endsSessions) await tx.session.deleteMany({ where: { userId: id } });
-  });
+  await updateUserIfUnchanged(
+    id,
+    { userType: target.userType, branchId: target.branchId, status: target.status, roleId: target.roleId, suspendedByPlatform: target.suspendedByPlatform },
+    data,
+    endsSessions,
+    () => new HttpError(409, "CONFLICT", "The user changed while you were editing. Reload and try again."),
+  );
   return { id };
 }
 

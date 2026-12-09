@@ -1,4 +1,4 @@
-// Phase 0 schema: auth, RBAC, customers, branches, addresses (ERD v2 subset).
+// Full ERD schema (v3): every table in the approved ERD. Phase 0 code uses the auth/RBAC part.
 // Better Auth reads the User, Session, Account, Verification and RateLimit models by name.
 
 generator client {
@@ -11,8 +11,8 @@ datasource db {
 }
 
 enum UserType {
-  platform_admin
   super_admin
+  admin
   branch_staff
   customer
 
@@ -48,6 +48,8 @@ enum BranchStatus {
 model User {
   id            String     @id @default(uuid(7)) @db.Uuid
   email         String     @unique
+  /// Login name (staff and customers). Lowercase, 4–20 chars; null only for accounts created before usernames.
+  username      String?    @unique
   emailVerified Boolean    @map("email_verified")
   name          String
   image         String?
@@ -55,6 +57,8 @@ model User {
   roleId        String?    @map("role_id") @db.Uuid
   branchId      String?    @map("branch_id") @db.Uuid
   status        UserStatus
+  /// Set when LAP IT suspends the account from /platform; only LAP IT can then change its status.
+  suspendedByPlatform Boolean @default(false) @map("suspended_by_platform")
   createdById   String?    @map("created_by") @db.Uuid
   lastLoginAt   DateTime?  @map("last_login_at") @db.Timestamptz
   createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz
@@ -72,6 +76,37 @@ model User {
   rolesCreated           Role[]           @relation("RoleCreatedBy")
   actionsCreated         Action[]         @relation("ActionCreatedBy")
   rolePermissionsGranted RolePermission[] @relation("RolePermissionGrantedBy")
+
+  // Full ERD relations
+  walletTransactionsCreatedBy            WalletTransaction[]             @relation("WalletTransaction_createdBy")
+  orderEvents                            OrderEvent[]                    @relation("OrderEvent_user")
+  refundsCreatedBy                       Refund[]                        @relation("Refund_createdBy")
+  rider                                  Rider?                          @relation("Rider_user")
+  codRemittancesReceivedBy               CodRemittance[]                 @relation("CodRemittance_receivedBy")
+  productsCreatedBy                      Product[]                       @relation("Product_createdBy")
+  branchProductsUpdatedBy                BranchProduct[]                 @relation("BranchProduct_updatedBy")
+  discountsCreatedBy                     Discount[]                      @relation("Discount_createdBy")
+  specialDiscountProgramsUpdatedBy       SpecialDiscountProgram[]        @relation("SpecialDiscountProgram_updatedBy")
+  specialDiscountProgramHistoryChangedBy SpecialDiscountProgramHistory[] @relation("SpecialDiscountProgramHistory_changedBy")
+  specialDiscountApplicationsReviewedBy  SpecialDiscountApplication[]    @relation("SpecialDiscountApplication_reviewedBy")
+  inventoryMovements                     InventoryMovement[]             @relation("InventoryMovement_user")
+  suppliersCreated                       Supplier[]                      @relation("Supplier_createdBy")
+  suppliersUpdated                       Supplier[]                      @relation("Supplier_updatedBy")
+  categoriesCreated                      Category[]                      @relation("Category_createdBy")
+  categoriesUpdated                      Category[]                      @relation("Category_updatedBy")
+  cutOptionsCreated                      CutOption[]                     @relation("CutOption_createdBy")
+  cutOptionsUpdated                      CutOption[]                     @relation("CutOption_updatedBy")
+  receivingsReceivedBy                   Receiving[]                     @relation("Receiving_receivedBy")
+  receivingsApprovedBy                   Receiving[]                     @relation("Receiving_approvedBy")
+  stockCountsCountedBy                   StockCount[]                    @relation("StockCount_countedBy")
+  settingsUpdatedBy                      Setting[]                       @relation("Setting_updatedBy")
+  themeSettingsUpdatedBy                 ThemeSetting[]                  @relation("ThemeSetting_updatedBy")
+  featureFlagsUpdatedBy                  FeatureFlag[]                   @relation("FeatureFlag_updatedBy")
+  planLimitsUpdatedBy                    PlanLimit[]                     @relation("PlanLimit_updatedBy")
+  auditLogs                              AuditLog[]                      @relation("AuditLog_user")
+  notifications                          Notification[]                  @relation("Notification_user")
+  pushSubscriptions                      PushSubscription[]              @relation("PushSubscription_user")
+  emailLogs                              EmailLog[]                      @relation("EmailLog_user")
 
   @@index([roleId])
   @@index([branchId])
@@ -149,6 +184,9 @@ model Module {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   permissions Permission[]
+
+  // Full ERD relations
+  auditLogs AuditLog[] @relation("AuditLog_module")
 
   @@map("modules")
 }
@@ -233,10 +271,16 @@ model Customer {
   user      User      @relation(fields: [userId], references: [id])
   addresses Address[]
 
+  // Full ERD relations
+  wallet                      Wallet?                      @relation("Wallet_customer")
+  orders                      Order[]                      @relation("Order_customer")
+  specialDiscountApplications SpecialDiscountApplication[] @relation("SpecialDiscountApplication_customer")
+  specialDiscountUsages       SpecialDiscountUsage[]       @relation("SpecialDiscountUsage_customer")
+  supportTickets              SupportTicket[]              @relation("SupportTicket_customer")
+
   @@map("customers")
 }
 
-// PSGC code columns are plain strings for now; foreign keys to psgc_* tables arrive in Phase 6.
 model Address {
   id            String   @id @default(uuid(7)) @db.Uuid
   customerId    String?  @map("customer_id") @db.Uuid
@@ -261,6 +305,12 @@ model Address {
   customer Customer? @relation(fields: [customerId], references: [id])
   branch   Branch?
 
+  // PSGC lookups
+  region   PsgcRegion    @relation("Address_region", fields: [regionCode], references: [code])
+  province PsgcProvince? @relation("Address_province", fields: [provinceCode], references: [code])
+  city     PsgcCity      @relation("Address_city", fields: [cityCode], references: [code])
+  barangay PsgcBarangay  @relation("Address_barangay", fields: [barangayCode], references: [code])
+
   @@index([customerId])
   @@map("addresses")
 }
@@ -284,5 +334,1303 @@ model Branch {
   address Address? @relation(fields: [addressId], references: [id])
   users   User[]   @relation("UserBranch")
 
+  // Full ERD relations
+  orders         Order[]         @relation("Order_branch")
+  deliveryZones  DeliveryZone[]  @relation("DeliveryZone_branch")
+  codRemittances CodRemittance[] @relation("CodRemittance_branch")
+  branchProducts BranchProduct[] @relation("BranchProduct_branch")
+  receivings     Receiving[]     @relation("Receiving_branch")
+  stockCounts    StockCount[]    @relation("StockCount_branch")
+  settings       Setting[]       @relation("Setting_branch")
+  auditLogs      AuditLog[]      @relation("AuditLog_branch")
+  supportTickets SupportTicket[] @relation("SupportTicket_branch")
+
   @@map("branches")
+}
+
+// ===================== Full ERD: remaining tables =====================
+
+enum OrderChannel {
+  online
+  walk_in
+  phone
+
+  @@map("order_channel")
+}
+
+enum Fulfillment {
+  delivery
+  pickup
+
+  @@map("fulfillment")
+}
+
+enum OrderStatus {
+  placed
+  awaiting_confirmation
+  confirmed
+  preparing
+  ready
+  out_for_delivery
+  delivered
+  collected
+  cancelled
+  failed_delivery
+
+  @@map("order_status")
+}
+
+enum OrderEventType {
+  status_change
+  note
+  edit
+  weight_change
+  payment
+  rider
+  refund
+
+  @@map("order_event_type")
+}
+
+enum PaymentMethod {
+  gcash
+  maya
+  card
+  wallet
+  cod
+  pay_at_pickup
+
+  @@map("payment_method")
+}
+
+enum PaymentStatus {
+  unpaid
+  partially_paid
+  paid
+  partially_refunded
+  refunded
+  failed
+
+  @@map("payment_status")
+}
+
+enum PaymentProvider {
+  paymongo
+  wallet
+  cash
+
+  @@map("payment_provider")
+}
+
+enum PickStatus {
+  pending
+  picked
+  short
+  out_of_stock
+  removed
+
+  @@map("pick_status")
+}
+
+enum RefundKind {
+  full
+  partial
+
+  @@map("refund_kind")
+}
+
+enum RefundStatus {
+  pending
+  completed
+  failed
+
+  @@map("refund_status")
+}
+
+enum WalletTxnType {
+  refund_credit
+  order_payment
+  order_payment_reversal
+  adjustment
+
+  @@map("wallet_txn_type")
+}
+
+enum DiscountType {
+  percentage
+  fixed
+
+  @@map("discount_type")
+}
+
+enum AppliedDiscountType {
+  percentage
+  fixed
+  special_program
+
+  @@map("applied_discount_type")
+}
+
+enum DiscountSource {
+  store_discount
+  special_program
+
+  @@map("discount_source")
+}
+
+enum DiscountPeriod {
+  weekly
+  monthly
+
+  @@map("discount_period")
+}
+
+enum ApplicationStatus {
+  pending
+  approved
+  rejected
+
+  @@map("application_status")
+}
+
+enum ProductUnit {
+  kg
+  pack
+  piece
+  tray
+
+  @@map("product_unit")
+}
+
+enum StorageType {
+  fresh
+  frozen
+  shelf
+
+  @@map("storage_type")
+}
+
+enum CutFeeType {
+  free
+  per_kg
+  per_piece
+
+  @@map("cut_fee_type")
+}
+
+enum MovementType {
+  receiving
+  sale
+  refund_restock
+  adjustment
+  wastage
+  expiry_write_off
+  count_correction
+
+  @@map("movement_type")
+}
+
+enum ReceivingStatus {
+  posted
+  awaiting_approval
+  rejected
+
+  @@map("receiving_status")
+}
+
+enum CountStatus {
+  in_progress
+  completed
+
+  @@map("count_status")
+}
+
+enum FeeModel {
+  flat
+  distance
+  tiers
+
+  @@map("fee_model")
+}
+
+enum VehicleType {
+  bicycle
+  motorcycle
+  car
+  van
+
+  @@map("vehicle_type")
+}
+
+enum RiderStatus {
+  online
+  offline
+  suspended
+
+  @@map("rider_status")
+}
+
+enum PodMethod {
+  photo
+  pin
+  signature
+
+  @@map("pod_method")
+}
+
+enum PsgcCityKind {
+  city
+  municipality
+  sub_municipality
+
+  @@map("psgc_city_kind")
+}
+
+enum ThemeMode {
+  light
+  dark
+
+  @@map("theme_mode")
+}
+
+enum EmailTemplate {
+  password_reset
+  staff_invite
+  order_confirmation
+  refund_notice
+  support_message
+
+  @@map("email_template")
+}
+
+enum EmailStatus {
+  queued
+  sent
+  failed
+
+  @@map("email_status")
+}
+
+enum TicketStatus {
+  open
+  closed
+
+  @@map("ticket_status")
+}
+
+model PsgcRegion {
+  code String @id @db.VarChar(10)
+  name String
+
+  addresses     Address[]      @relation("Address_region")
+  psgcProvinces PsgcProvince[] @relation("PsgcProvince_regionCode")
+  psgcCities    PsgcCity[]     @relation("PsgcCity_regionCode")
+
+  @@map("psgc_regions")
+}
+
+model PsgcProvince {
+  code       String @id @db.VarChar(10)
+  regionCode String @map("region_code") @db.VarChar(10)
+  name       String
+
+  region     PsgcRegion @relation("PsgcProvince_regionCode", fields: [regionCode], references: [code])
+  addresses  Address[]  @relation("Address_province")
+  psgcCities PsgcCity[] @relation("PsgcCity_provinceCode")
+
+  @@index([regionCode])
+  @@map("psgc_provinces")
+}
+
+model PsgcCity {
+  code         String       @id @db.VarChar(10)
+  regionCode   String       @map("region_code") @db.VarChar(10)
+  provinceCode String?      @map("province_code") @db.VarChar(10)
+  name         String
+  kind         PsgcCityKind
+
+  region        PsgcRegion     @relation("PsgcCity_regionCode", fields: [regionCode], references: [code])
+  province      PsgcProvince?  @relation("PsgcCity_provinceCode", fields: [provinceCode], references: [code])
+  addresses     Address[]      @relation("Address_city")
+  psgcBarangays PsgcBarangay[] @relation("PsgcBarangay_cityCode")
+
+  @@index([regionCode])
+  @@index([provinceCode])
+  @@map("psgc_cities")
+}
+
+model PsgcBarangay {
+  code     String @id @db.VarChar(10)
+  cityCode String @map("city_code") @db.VarChar(10)
+  name     String
+
+  city      PsgcCity  @relation("PsgcBarangay_cityCode", fields: [cityCode], references: [code])
+  addresses Address[] @relation("Address_barangay")
+
+  @@index([cityCode])
+  @@map("psgc_barangays")
+}
+
+model Wallet {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  customerId   String   @unique @map("customer_id") @db.Uuid
+  balanceCents Int      @map("balance_cents")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  customer           Customer            @relation("Wallet_customer", fields: [customerId], references: [id])
+  walletTransactions WalletTransaction[] @relation("WalletTransaction_wallet")
+
+  @@map("wallets")
+}
+
+model WalletTransaction {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  walletId          String        @map("wallet_id") @db.Uuid
+  type              WalletTxnType
+  amountCents       Int           @map("amount_cents")
+  balanceAfterCents Int           @map("balance_after_cents")
+  orderId           String?       @map("order_id") @db.Uuid
+  refundId          String?       @map("refund_id") @db.Uuid
+  referenceKey      String        @unique @map("reference_key")
+  reason            String?
+  createdById       String?       @map("created_by") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  wallet    Wallet  @relation("WalletTransaction_wallet", fields: [walletId], references: [id])
+  order     Order?  @relation("WalletTransaction_order", fields: [orderId], references: [id])
+  refund    Refund? @relation("WalletTransaction_refund", fields: [refundId], references: [id])
+  createdBy User?   @relation("WalletTransaction_createdBy", fields: [createdById], references: [id])
+
+  @@index([walletId])
+  @@index([orderId])
+  @@index([refundId])
+  @@index([createdById])
+  @@map("wallet_transactions")
+}
+
+model Order {
+  id                   String        @id @default(uuid(7)) @db.Uuid
+  number               String        @unique
+  idempotencyKey       String        @unique @map("idempotency_key")
+  branchId             String        @map("branch_id") @db.Uuid
+  customerId           String        @map("customer_id") @db.Uuid
+  riderId              String?       @map("rider_id") @db.Uuid
+  deliveryZoneId       String?       @map("delivery_zone_id") @db.Uuid
+  codRemittanceId      String?       @map("cod_remittance_id") @db.Uuid
+  specialProgramId     String?       @map("special_program_id") @db.Uuid
+  channel              OrderChannel
+  fulfillment          Fulfillment
+  status               OrderStatus
+  paymentMethod        PaymentMethod @map("payment_method")
+  paymentStatus        PaymentStatus @map("payment_status")
+  deliveryAddress      Json?         @map("delivery_address")
+  slot                 String
+  subtotalCents        Int           @map("subtotal_cents")
+  storeDiscountCents   Int           @map("store_discount_cents")
+  specialDiscountCents Int           @map("special_discount_cents")
+  cutFeesCents         Int           @map("cut_fees_cents")
+  deliveryFeeCents     Int           @map("delivery_fee_cents")
+  totalCents           Int           @map("total_cents")
+  walletAppliedCents   Int           @map("wallet_applied_cents")
+  amountDueCents       Int           @map("amount_due_cents")
+  refundedCents        Int           @map("refunded_cents")
+  specialIdType        String?       @map("special_id_type")
+  specialIdMasked      String?       @map("special_id_masked")
+  pickupPin            String        @map("pickup_pin") @db.VarChar(6)
+  prepMinutes          Int           @map("prep_minutes")
+  coldChain            Boolean       @map("cold_chain")
+  maxDeliveryMins      Int?          @map("max_delivery_mins")
+  rejectReason         String?       @map("reject_reason")
+  cancelReason         String?       @map("cancel_reason")
+  placedAt             DateTime      @map("placed_at") @db.Timestamptz
+  confirmedAt          DateTime?     @map("confirmed_at") @db.Timestamptz
+  completedAt          DateTime?     @map("completed_at") @db.Timestamptz
+  cancelledAt          DateTime?     @map("cancelled_at") @db.Timestamptz
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  branch                      Branch                      @relation("Order_branch", fields: [branchId], references: [id])
+  customer                    Customer                    @relation("Order_customer", fields: [customerId], references: [id])
+  rider                       Rider?                      @relation("Order_rider", fields: [riderId], references: [id])
+  deliveryZone                DeliveryZone?               @relation("Order_deliveryZone", fields: [deliveryZoneId], references: [id])
+  codRemittance               CodRemittance?              @relation("Order_codRemittance", fields: [codRemittanceId], references: [id])
+  specialProgram              SpecialDiscountProgram?     @relation("Order_specialProgram", fields: [specialProgramId], references: [id])
+  walletTransactions          WalletTransaction[]         @relation("WalletTransaction_order")
+  orderItems                  OrderItem[]                 @relation("OrderItem_order")
+  orderEvents                 OrderEvent[]                @relation("OrderEvent_order")
+  payments                    Payment[]                   @relation("Payment_order")
+  refunds                     Refund[]                    @relation("Refund_order")
+  proofOfDelivery             ProofOfDelivery?            @relation("ProofOfDelivery_order")
+  specialDiscountUsageEntries SpecialDiscountUsageEntry[] @relation("SpecialDiscountUsageEntry_order")
+  inventoryMovements          InventoryMovement[]         @relation("InventoryMovement_order")
+  notifications               Notification[]              @relation("Notification_order")
+  emailLogs                   EmailLog[]                  @relation("EmailLog_order")
+  supportTickets              SupportTicket[]             @relation("SupportTicket_order")
+
+  @@index([riderId])
+  @@index([deliveryZoneId])
+  @@index([codRemittanceId])
+  @@index([specialProgramId])
+  @@index([branchId, status, placedAt])
+  @@index([customerId, placedAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                 String     @id @default(uuid(7)) @db.Uuid
+  orderId            String     @map("order_id") @db.Uuid
+  branchProductId    String     @map("branch_product_id") @db.Uuid
+  productId          String     @map("product_id") @db.Uuid
+  productName        String     @map("product_name")
+  sku                String
+  quantity           Int
+  soldByWeight       Boolean    @map("sold_by_weight")
+  estWeightG         Int?       @map("est_weight_g")
+  actualWeightG      Int?       @map("actual_weight_g")
+  unitPriceCents     Int        @map("unit_price_cents")
+  lineSubtotalCents  Int        @map("line_subtotal_cents")
+  totalDiscountCents Int        @map("total_discount_cents")
+  finalPriceCents    Int        @map("final_price_cents")
+  cutOptionId        String?    @map("cut_option_id") @db.Uuid
+  cutName            String?    @map("cut_name")
+  cutFeeCents        Int        @map("cut_fee_cents")
+  specialEligible    Boolean    @map("special_eligible")
+  pickStatus         PickStatus @map("pick_status")
+  note               String?
+
+  order              Order               @relation("OrderItem_order", fields: [orderId], references: [id])
+  branchProduct      BranchProduct       @relation("OrderItem_branchProduct", fields: [branchProductId], references: [id])
+  product            Product             @relation("OrderItem_product", fields: [productId], references: [id])
+  cutOption          CutOption?          @relation("OrderItem_cutOption", fields: [cutOptionId], references: [id])
+  orderItemDiscounts OrderItemDiscount[] @relation("OrderItemDiscount_orderItem")
+  refundItems        RefundItem[]        @relation("RefundItem_orderItem")
+
+  @@index([orderId])
+  @@index([branchProductId])
+  @@index([productId])
+  @@index([cutOptionId])
+  @@map("order_items")
+}
+
+model OrderItemDiscount {
+  id                  String              @id @default(uuid(7)) @db.Uuid
+  orderItemId         String              @map("order_item_id") @db.Uuid
+  source              DiscountSource
+  discountId          String?             @map("discount_id") @db.Uuid
+  specialProgramId    String?             @map("special_program_id") @db.Uuid
+  name                String
+  type                AppliedDiscountType
+  value               Decimal             @db.Decimal(10, 2)
+  amountDeductedCents Int                 @map("amount_deducted_cents")
+  applyOrder          Int                 @map("apply_order") @db.SmallInt
+
+  orderItem      OrderItem               @relation("OrderItemDiscount_orderItem", fields: [orderItemId], references: [id])
+  discount       Discount?               @relation("OrderItemDiscount_discount", fields: [discountId], references: [id])
+  specialProgram SpecialDiscountProgram? @relation("OrderItemDiscount_specialProgram", fields: [specialProgramId], references: [id])
+
+  @@index([orderItemId])
+  @@index([discountId])
+  @@index([specialProgramId])
+  @@map("order_item_discounts")
+}
+
+model OrderEvent {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  orderId    String         @map("order_id") @db.Uuid
+  userId     String?        @map("user_id") @db.Uuid
+  type       OrderEventType
+  fromStatus OrderStatus?   @map("from_status")
+  toStatus   OrderStatus?   @map("to_status")
+  note       String?
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  order Order @relation("OrderEvent_order", fields: [orderId], references: [id])
+  user  User? @relation("OrderEvent_user", fields: [userId], references: [id])
+
+  @@index([orderId])
+  @@index([userId])
+  @@map("order_events")
+}
+
+model Payment {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  orderId         String          @map("order_id") @db.Uuid
+  provider        PaymentProvider
+  paymentIntentId String?         @unique @map("payment_intent_id")
+  method          PaymentMethod
+  amountCents     Int             @map("amount_cents")
+  feeCents        Int?            @map("fee_cents")
+  intentStatus    String          @map("intent_status")
+  paidAt          DateTime?       @map("paid_at") @db.Timestamptz
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  order Order @relation("Payment_order", fields: [orderId], references: [id])
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model PaymentWebhookEvent {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  providerEventId String    @unique @map("provider_event_id")
+  type            String
+  paymentIntentId String?   @map("payment_intent_id")
+  payload         Json
+  receivedAt      DateTime  @map("received_at") @db.Timestamptz
+  processedAt     DateTime? @map("processed_at") @db.Timestamptz
+  error           String?
+
+  @@map("payment_webhook_events")
+}
+
+model Refund {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  orderId        String       @map("order_id") @db.Uuid
+  idempotencyKey String       @unique @map("idempotency_key")
+  kind           RefundKind
+  amountCents    Int          @map("amount_cents")
+  reason         String
+  status         RefundStatus
+  createdById    String       @map("created_by") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  order              Order               @relation("Refund_order", fields: [orderId], references: [id])
+  createdBy          User                @relation("Refund_createdBy", fields: [createdById], references: [id])
+  walletTransactions WalletTransaction[] @relation("WalletTransaction_refund")
+  refundItems        RefundItem[]        @relation("RefundItem_refund")
+  inventoryMovements InventoryMovement[] @relation("InventoryMovement_refund")
+  emailLogs          EmailLog[]          @relation("EmailLog_refund")
+
+  @@index([orderId])
+  @@index([createdById])
+  @@map("refunds")
+}
+
+model RefundItem {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  refundId    String  @map("refund_id") @db.Uuid
+  orderItemId String  @map("order_item_id") @db.Uuid
+  quantity    Int?
+  weightG     Int?    @map("weight_g")
+  amountCents Int     @map("amount_cents")
+  restock     Boolean
+
+  refund    Refund    @relation("RefundItem_refund", fields: [refundId], references: [id])
+  orderItem OrderItem @relation("RefundItem_orderItem", fields: [orderItemId], references: [id])
+
+  @@index([refundId])
+  @@index([orderItemId])
+  @@map("refund_items")
+}
+
+model DeliveryZone {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  name           String
+  fromKm         Decimal  @map("from_km") @db.Decimal(5, 2)
+  radiusKm       Decimal  @map("radius_km") @db.Decimal(5, 2)
+  feeModel       FeeModel @map("fee_model")
+  flatFeeCents   Int?     @map("flat_fee_cents")
+  baseFeeCents   Int?     @map("base_fee_cents")
+  perKmCents     Int?     @map("per_km_cents")
+  freeAboveCents Int?     @map("free_above_cents")
+  minOrderCents  Int      @map("min_order_cents")
+  etaMins        Int      @map("eta_mins")
+  isActive       Boolean  @map("is_active")
+
+  branch Branch  @relation("DeliveryZone_branch", fields: [branchId], references: [id])
+  orders Order[] @relation("Order_deliveryZone")
+
+  @@index([branchId])
+  @@map("delivery_zones")
+}
+
+model Rider {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  userId     String      @unique @map("user_id") @db.Uuid
+  vehicle    VehicleType
+  plateNo    String      @map("plate_no")
+  status     RiderStatus
+  latitude   Decimal?    @db.Decimal(9, 6)
+  longitude  Decimal?    @db.Decimal(9, 6)
+  lastSeenAt DateTime?   @map("last_seen_at") @db.Timestamptz
+  navApp     String?     @map("nav_app")
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  user            User              @relation("Rider_user", fields: [userId], references: [id])
+  orders          Order[]           @relation("Order_rider")
+  proofOfDelivery ProofOfDelivery[] @relation("ProofOfDelivery_rider")
+  codRemittances  CodRemittance[]   @relation("CodRemittance_rider")
+
+  @@map("riders")
+}
+
+model ProofOfDelivery {
+  orderId            String    @id @map("order_id") @db.Uuid
+  riderId            String    @map("rider_id") @db.Uuid
+  method             PodMethod
+  photoKey           String?   @map("photo_key")
+  signatureKey       String?   @map("signature_key")
+  pinVerified        Boolean   @map("pin_verified")
+  cashCollectedCents Int?      @map("cash_collected_cents")
+  deliveredAt        DateTime  @map("delivered_at") @db.Timestamptz
+
+  order Order @relation("ProofOfDelivery_order", fields: [orderId], references: [id])
+  rider Rider @relation("ProofOfDelivery_rider", fields: [riderId], references: [id])
+
+  @@index([riderId])
+  @@map("proof_of_delivery")
+}
+
+model CodRemittance {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  riderId      String   @map("rider_id") @db.Uuid
+  branchId     String   @map("branch_id") @db.Uuid
+  amountCents  Int      @map("amount_cents")
+  receivedById String   @map("received_by") @db.Uuid
+  receivedAt   DateTime @map("received_at") @db.Timestamptz
+  note         String?
+
+  rider      Rider   @relation("CodRemittance_rider", fields: [riderId], references: [id])
+  branch     Branch  @relation("CodRemittance_branch", fields: [branchId], references: [id])
+  receivedBy User    @relation("CodRemittance_receivedBy", fields: [receivedById], references: [id])
+  orders     Order[] @relation("Order_codRemittance")
+
+  @@index([riderId])
+  @@index([branchId])
+  @@index([receivedById])
+  @@map("cod_remittances")
+}
+
+model Product {
+  id                      String      @id @default(uuid(7)) @db.Uuid
+  sku                     String      @unique
+  barcode                 String?
+  name                    String
+  brand                   String?
+  description             String?
+  unit                    ProductUnit
+  size                    String?
+  soldByWeight            Boolean     @map("sold_by_weight")
+  estWeightG              Int?        @map("est_weight_g")
+  minWeightG              Int?        @map("min_weight_g")
+  weightChoicesG          Int[]       @map("weight_choices_g")
+  storage                 StorageType
+  specialDiscountEligible Boolean     @map("special_discount_eligible")
+  isActive                Boolean     @map("is_active")
+  createdById             String?     @map("created_by") @db.Uuid
+  createdAt               DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt               DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  createdBy         User?              @relation("Product_createdBy", fields: [createdById], references: [id])
+  orderItems        OrderItem[]        @relation("OrderItem_product")
+  productImages     ProductImage[]     @relation("ProductImage_product")
+  productCategories ProductCategory[]  @relation("ProductCategory_product")
+  productCutOptions ProductCutOption[] @relation("ProductCutOption_product")
+  branchProducts    BranchProduct[]    @relation("BranchProduct_product")
+
+  @@index([createdById])
+  @@map("products")
+}
+
+model ProductImage {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  productId  String   @map("product_id") @db.Uuid
+  storageKey String   @map("storage_key")
+  url        String
+  altText    String?  @map("alt_text")
+  width      Int?
+  height     Int?
+  sortOrder  Int      @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  product Product @relation("ProductImage_product", fields: [productId], references: [id])
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+model Category {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  code              String         @unique @default(dbgenerated("next_category_code()"))
+  parentId          String?        @map("parent_id") @db.Uuid
+  name              String
+  slug              String         @unique
+  sortOrder         Int            @map("sort_order")
+  /// Lowercase #rrggbb (check constraint categories_color_hex). null for subcategories.
+  color             String?        @db.VarChar(7)
+  description       String?
+  imageKey          String?        @map("image_key")
+  isActive          Boolean        @default(true) @map("is_active")
+  coldChainRequired Boolean        @default(false) @map("cold_chain_required")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  createdById       String?        @map("created_by_id") @db.Uuid
+  updatedById       String?        @map("updated_by_id") @db.Uuid
+
+  createdBy User? @relation("Category_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("Category_updatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  parent                           Category?                        @relation("Category_parent", fields: [parentId], references: [id])
+  children                         Category[]                       @relation("Category_parent")
+  productCategories                ProductCategory[]                @relation("ProductCategory_category")
+  specialDiscountProgramCategories SpecialDiscountProgramCategory[] @relation("SpecialDiscountProgramCategory_category")
+  cutOptionCategories              CutOptionCategory[]              @relation("CutOptionCategory_category")
+
+  @@index([parentId])
+  @@map("categories")
+}
+
+model ProductCategory {
+  productId  String @map("product_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+
+  product  Product  @relation("ProductCategory_product", fields: [productId], references: [id], onDelete: Cascade)
+  category Category @relation("ProductCategory_category", fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([productId, categoryId])
+  @@map("product_categories")
+}
+
+model CutOption {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  code         String     @unique @default(dbgenerated("next_cut_option_code()"))
+  name         String
+  feeCents     Int        @map("fee_cents")
+  feeType      CutFeeType @map("fee_type")
+  prepMins     Int        @map("prep_mins")
+  instructions String?
+  isActive     Boolean    @default(true) @map("is_active")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  createdById  String?    @map("created_by_id") @db.Uuid
+  updatedById  String?    @map("updated_by_id") @db.Uuid
+
+  createdBy User? @relation("CutOption_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("CutOption_updatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  categories        CutOptionCategory[] @relation("CutOptionCategory_cutOption")
+  orderItems        OrderItem[]         @relation("OrderItem_cutOption")
+  productCutOptions ProductCutOption[]  @relation("ProductCutOption_cutOption")
+
+  @@map("cut_options")
+}
+
+/// Top-level categories a cut option is offered on.
+model CutOptionCategory {
+  cutOptionId String @map("cut_option_id") @db.Uuid
+  categoryId  String @map("category_id") @db.Uuid
+
+  cutOption CutOption @relation("CutOptionCategory_cutOption", fields: [cutOptionId], references: [id], onDelete: Cascade)
+  category  Category  @relation("CutOptionCategory_category", fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([cutOptionId, categoryId])
+  @@index([categoryId])
+  @@map("cut_option_categories")
+}
+
+model ProductCutOption {
+  productId   String @map("product_id") @db.Uuid
+  cutOptionId String @map("cut_option_id") @db.Uuid
+
+  product   Product   @relation("ProductCutOption_product", fields: [productId], references: [id], onDelete: Cascade)
+  cutOption CutOption @relation("ProductCutOption_cutOption", fields: [cutOptionId], references: [id], onDelete: Cascade)
+
+  @@id([productId, cutOptionId])
+  @@map("product_cut_options")
+}
+
+model BranchProduct {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  productId    String   @map("product_id") @db.Uuid
+  branchId     String   @map("branch_id") @db.Uuid
+  priceCents   Int      @map("price_cents")
+  isAvailable  Boolean  @map("is_available")
+  reorderPoint Int      @map("reorder_point")
+  updatedById  String?  @map("updated_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  product            Product             @relation("BranchProduct_product", fields: [productId], references: [id])
+  branch             Branch              @relation("BranchProduct_branch", fields: [branchId], references: [id])
+  updatedBy          User?               @relation("BranchProduct_updatedBy", fields: [updatedById], references: [id])
+  orderItems         OrderItem[]         @relation("OrderItem_branchProduct")
+  discounts          Discount[]          @relation("Discount_branchProduct")
+  inventoryBatches   InventoryBatch[]    @relation("InventoryBatch_branchProduct")
+  inventoryMovements InventoryMovement[] @relation("InventoryMovement_branchProduct")
+  receivingLines     ReceivingLine[]     @relation("ReceivingLine_branchProduct")
+  stockCountLines    StockCountLine[]    @relation("StockCountLine_branchProduct")
+
+  @@unique([productId, branchId])
+  @@index([branchId])
+  @@index([updatedById])
+  @@map("branch_products")
+}
+
+model Discount {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  branchProductId  String       @map("branch_product_id") @db.Uuid
+  name             String
+  type             DiscountType
+  value            Decimal      @db.Decimal(10, 2)
+  startsAt         DateTime     @map("starts_at") @db.Timestamptz
+  endsAt           DateTime?    @map("ends_at") @db.Timestamptz
+  isActive         Boolean      @map("is_active")
+  stackable        Boolean
+  priority         Int
+  minQuantity      Int?         @map("min_quantity")
+  usageLimit       Int?         @map("usage_limit")
+  perCustomerLimit Int?         @map("per_customer_limit")
+  usedCount        Int          @map("used_count")
+  createdById      String       @map("created_by") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  branchProduct      BranchProduct       @relation("Discount_branchProduct", fields: [branchProductId], references: [id])
+  createdBy          User                @relation("Discount_createdBy", fields: [createdById], references: [id])
+  orderItemDiscounts OrderItemDiscount[] @relation("OrderItemDiscount_discount")
+
+  @@index([branchProductId])
+  @@index([createdById])
+  @@map("discounts")
+}
+
+model SpecialDiscountProgram {
+  id                   String         @id @default(uuid(7)) @db.Uuid
+  code                 String         @unique
+  name                 String
+  ratePercent          Decimal        @map("rate_percent") @db.Decimal(5, 2)
+  purchaseCapCents     Int            @map("purchase_cap_cents")
+  period               DiscountPeriod
+  weekStartDay         Int            @map("week_start_day") @db.SmallInt
+  carryOverUnused      Boolean        @map("carry_over_unused")
+  vatExempt            Boolean        @map("vat_exempt")
+  combinableWithPromos Boolean        @map("combinable_with_promos")
+  isActive             Boolean        @map("is_active")
+  effectiveFrom        DateTime       @map("effective_from") @db.Date
+  effectiveTo          DateTime?      @map("effective_to") @db.Date
+  updatedById          String?        @map("updated_by") @db.Uuid
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  updatedBy                        User?                            @relation("SpecialDiscountProgram_updatedBy", fields: [updatedById], references: [id])
+  orders                           Order[]                          @relation("Order_specialProgram")
+  orderItemDiscounts               OrderItemDiscount[]              @relation("OrderItemDiscount_specialProgram")
+  specialDiscountProgramCategories SpecialDiscountProgramCategory[] @relation("SpecialDiscountProgramCategory_program")
+  specialDiscountProgramHistory    SpecialDiscountProgramHistory[]  @relation("SpecialDiscountProgramHistory_program")
+  specialDiscountApplications      SpecialDiscountApplication[]     @relation("SpecialDiscountApplication_program")
+  specialDiscountUsages            SpecialDiscountUsage[]           @relation("SpecialDiscountUsage_program")
+
+  @@index([updatedById])
+  @@map("special_discount_programs")
+}
+
+model SpecialDiscountProgramCategory {
+  programId  String @map("program_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+
+  program  SpecialDiscountProgram @relation("SpecialDiscountProgramCategory_program", fields: [programId], references: [id], onDelete: Cascade)
+  category Category               @relation("SpecialDiscountProgramCategory_category", fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([programId, categoryId])
+  @@map("special_discount_program_categories")
+}
+
+model SpecialDiscountProgramHistory {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  programId   String   @map("program_id") @db.Uuid
+  changedById String   @map("changed_by") @db.Uuid
+  oldValues   Json     @map("old_values")
+  newValues   Json     @map("new_values")
+  changedAt   DateTime @map("changed_at") @db.Timestamptz
+
+  program   SpecialDiscountProgram @relation("SpecialDiscountProgramHistory_program", fields: [programId], references: [id])
+  changedBy User                   @relation("SpecialDiscountProgramHistory_changedBy", fields: [changedById], references: [id])
+
+  @@index([programId])
+  @@index([changedById])
+  @@map("special_discount_program_history")
+}
+
+model SpecialDiscountApplication {
+  id                String            @id @default(uuid(7)) @db.Uuid
+  customerId        String            @map("customer_id") @db.Uuid
+  programId         String            @map("program_id") @db.Uuid
+  idType            String            @map("id_type")
+  idNumberEncrypted String            @map("id_number_encrypted")
+  idNumberLast4     String            @map("id_number_last4") @db.Char(4)
+  idPhotoKey        String            @map("id_photo_key")
+  status            ApplicationStatus
+  rejectionReason   String?           @map("rejection_reason")
+  reviewedById      String?           @map("reviewed_by") @db.Uuid
+  reviewedAt        DateTime?         @map("reviewed_at") @db.Timestamptz
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  customer   Customer               @relation("SpecialDiscountApplication_customer", fields: [customerId], references: [id])
+  program    SpecialDiscountProgram @relation("SpecialDiscountApplication_program", fields: [programId], references: [id])
+  reviewedBy User?                  @relation("SpecialDiscountApplication_reviewedBy", fields: [reviewedById], references: [id])
+
+  @@index([customerId])
+  @@index([programId])
+  @@index([reviewedById])
+  @@map("special_discount_applications")
+}
+
+model SpecialDiscountUsage {
+  id                      String   @id @default(uuid(7)) @db.Uuid
+  customerId              String   @map("customer_id") @db.Uuid
+  programId               String   @map("program_id") @db.Uuid
+  periodStart             DateTime @map("period_start") @db.Date
+  eligibleAmountUsedCents Int      @map("eligible_amount_used_cents")
+  updatedAt               DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  customer                    Customer                    @relation("SpecialDiscountUsage_customer", fields: [customerId], references: [id])
+  program                     SpecialDiscountProgram      @relation("SpecialDiscountUsage_program", fields: [programId], references: [id])
+  specialDiscountUsageEntries SpecialDiscountUsageEntry[] @relation("SpecialDiscountUsageEntry_usage")
+
+  @@unique([customerId, programId, periodStart])
+  @@index([programId])
+  @@map("special_discount_usages")
+}
+
+model SpecialDiscountUsageEntry {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  usageId        String   @map("usage_id") @db.Uuid
+  orderId        String   @map("order_id") @db.Uuid
+  amountCents    Int      @map("amount_cents")
+  idempotencyKey String   @unique @map("idempotency_key")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  usage SpecialDiscountUsage @relation("SpecialDiscountUsageEntry_usage", fields: [usageId], references: [id])
+  order Order                @relation("SpecialDiscountUsageEntry_order", fields: [orderId], references: [id])
+
+  @@index([usageId])
+  @@index([orderId])
+  @@map("special_discount_usage_entries")
+}
+
+model InventoryBatch {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  branchProductId String   @map("branch_product_id") @db.Uuid
+  receivingLineId String?  @map("receiving_line_id") @db.Uuid
+  batchCode       String?  @map("batch_code")
+  initialQuantity Int      @map("initial_quantity")
+  quantity        Int
+  unitCostCents   Int?     @map("unit_cost_cents")
+  expiryDate      DateTime @map("expiry_date") @db.Date
+  receivedAt      DateTime @map("received_at") @db.Timestamptz
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  branchProduct      BranchProduct       @relation("InventoryBatch_branchProduct", fields: [branchProductId], references: [id])
+  receivingLine      ReceivingLine?      @relation("InventoryBatch_receivingLine", fields: [receivingLineId], references: [id])
+  inventoryMovements InventoryMovement[] @relation("InventoryMovement_batch")
+
+  @@index([branchProductId])
+  @@index([receivingLineId])
+  @@map("inventory_batches")
+}
+
+model InventoryMovement {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  branchProductId String       @map("branch_product_id") @db.Uuid
+  batchId         String?      @map("batch_id") @db.Uuid
+  type            MovementType
+  quantity        Int
+  reason          String?
+  orderId         String?      @map("order_id") @db.Uuid
+  refundId        String?      @map("refund_id") @db.Uuid
+  receivingId     String?      @map("receiving_id") @db.Uuid
+  stockCountId    String?      @map("stock_count_id") @db.Uuid
+  userId          String?      @map("user_id") @db.Uuid
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  branchProduct BranchProduct   @relation("InventoryMovement_branchProduct", fields: [branchProductId], references: [id])
+  batch         InventoryBatch? @relation("InventoryMovement_batch", fields: [batchId], references: [id])
+  order         Order?          @relation("InventoryMovement_order", fields: [orderId], references: [id])
+  refund        Refund?         @relation("InventoryMovement_refund", fields: [refundId], references: [id])
+  receiving     Receiving?      @relation("InventoryMovement_receiving", fields: [receivingId], references: [id])
+  stockCount    StockCount?     @relation("InventoryMovement_stockCount", fields: [stockCountId], references: [id])
+  user          User?           @relation("InventoryMovement_user", fields: [userId], references: [id])
+
+  @@index([branchProductId])
+  @@index([batchId])
+  @@index([orderId])
+  @@index([refundId])
+  @@index([receivingId])
+  @@index([stockCountId])
+  @@index([userId])
+  @@map("inventory_movements")
+}
+
+model Supplier {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  code          String         @unique @default(dbgenerated("next_supplier_code()"))
+  name          String
+  terms         String?
+  accountNo     String?        @map("account_no")
+  tin           String?
+  contactPerson String?        @map("contact_person")
+  phone         String?
+  fax           String?
+  email         String?
+  address       String?
+  note          String?
+  status        SupplierStatus @default(active)
+  leadDays      Int?           @map("lead_days")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdById   String?        @map("created_by_id") @db.Uuid
+  updatedById   String?        @map("updated_by_id") @db.Uuid
+
+  createdBy User? @relation("Supplier_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("Supplier_updatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  receivings Receiving[] @relation("Receiving_supplier")
+
+  @@index([name])
+  @@map("suppliers")
+}
+
+enum SupplierStatus {
+  active
+  inactive
+
+  @@map("supplier_status")
+}
+
+model Receiving {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  number       String          @unique
+  branchId     String          @map("branch_id") @db.Uuid
+  supplierId   String?         @map("supplier_id") @db.Uuid
+  receiptNo    String          @map("receipt_no")
+  photoKey     String?         @map("photo_key")
+  status       ReceivingStatus
+  receivedById String          @map("received_by") @db.Uuid
+  approvedById String?         @map("approved_by") @db.Uuid
+  receivedAt   DateTime        @map("received_at") @db.Timestamptz
+  note         String?
+
+  branch             Branch              @relation("Receiving_branch", fields: [branchId], references: [id])
+  supplier           Supplier?           @relation("Receiving_supplier", fields: [supplierId], references: [id])
+  receivedBy         User                @relation("Receiving_receivedBy", fields: [receivedById], references: [id])
+  approvedBy         User?               @relation("Receiving_approvedBy", fields: [approvedById], references: [id])
+  inventoryMovements InventoryMovement[] @relation("InventoryMovement_receiving")
+  receivingLines     ReceivingLine[]     @relation("ReceivingLine_receiving")
+
+  @@index([branchId])
+  @@index([supplierId])
+  @@index([receivedById])
+  @@index([approvedById])
+  @@map("receivings")
+}
+
+model ReceivingLine {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  receivingId     String   @map("receiving_id") @db.Uuid
+  branchProductId String   @map("branch_product_id") @db.Uuid
+  quantity        Int
+  weightG         Int?     @map("weight_g")
+  unitCostCents   Int      @map("unit_cost_cents")
+  batchCode       String?  @map("batch_code")
+  expiryDate      DateTime @map("expiry_date") @db.Date
+
+  receiving        Receiving        @relation("ReceivingLine_receiving", fields: [receivingId], references: [id])
+  branchProduct    BranchProduct    @relation("ReceivingLine_branchProduct", fields: [branchProductId], references: [id])
+  inventoryBatches InventoryBatch[] @relation("InventoryBatch_receivingLine")
+
+  @@index([receivingId])
+  @@index([branchProductId])
+  @@map("receiving_lines")
+}
+
+model StockCount {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  branchId    String      @map("branch_id") @db.Uuid
+  countedById String      @map("counted_by") @db.Uuid
+  status      CountStatus
+  startedAt   DateTime    @map("started_at") @db.Timestamptz
+  completedAt DateTime?   @map("completed_at") @db.Timestamptz
+
+  branch             Branch              @relation("StockCount_branch", fields: [branchId], references: [id])
+  countedBy          User                @relation("StockCount_countedBy", fields: [countedById], references: [id])
+  inventoryMovements InventoryMovement[] @relation("InventoryMovement_stockCount")
+  stockCountLines    StockCountLine[]    @relation("StockCountLine_stockCount")
+
+  @@index([branchId])
+  @@index([countedById])
+  @@map("stock_counts")
+}
+
+model StockCountLine {
+  stockCountId    String @map("stock_count_id") @db.Uuid
+  branchProductId String @map("branch_product_id") @db.Uuid
+  expectedQty     Int    @map("expected_qty")
+  countedQty      Int    @map("counted_qty")
+
+  stockCount    StockCount    @relation("StockCountLine_stockCount", fields: [stockCountId], references: [id], onDelete: Cascade)
+  branchProduct BranchProduct @relation("StockCountLine_branchProduct", fields: [branchProductId], references: [id], onDelete: Cascade)
+
+  @@id([stockCountId, branchProductId])
+  @@map("stock_count_lines")
+}
+
+model Setting {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  key         String
+  branchId    String?  @map("branch_id") @db.Uuid
+  value       Json
+  updatedById String?  @map("updated_by") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  branch    Branch? @relation("Setting_branch", fields: [branchId], references: [id])
+  updatedBy User?   @relation("Setting_updatedBy", fields: [updatedById], references: [id])
+
+  @@unique([key, branchId])
+  @@index([branchId])
+  @@index([updatedById])
+  @@map("settings")
+}
+
+model ThemeSetting {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  primaryColor String    @map("primary_color") @db.VarChar(7)
+  accentColor  String    @map("accent_color") @db.VarChar(7)
+  logoKey      String?   @map("logo_key")
+  defaultMode  ThemeMode @map("default_mode")
+  updatedById  String?   @map("updated_by") @db.Uuid
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  updatedBy User? @relation("ThemeSetting_updatedBy", fields: [updatedById], references: [id])
+
+  @@index([updatedById])
+  @@map("theme_settings")
+}
+
+model FeatureFlag {
+  key         String   @id
+  isEnabled   Boolean  @map("is_enabled")
+  description String?
+  updatedById String?  @map("updated_by") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  updatedBy User? @relation("FeatureFlag_updatedBy", fields: [updatedById], references: [id])
+
+  @@index([updatedById])
+  @@map("feature_flags")
+}
+
+model PlanLimit {
+  key         String   @id
+  value       Int
+  updatedById String?  @map("updated_by") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  updatedBy User? @relation("PlanLimit_updatedBy", fields: [updatedById], references: [id])
+
+  @@index([updatedById])
+  @@map("plan_limits")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  branchId  String?  @map("branch_id") @db.Uuid
+  moduleId  String?  @map("module_id") @db.Uuid
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id") @db.Uuid
+  detail    String?
+  oldValues Json?    @map("old_values")
+  newValues Json?    @map("new_values")
+  ipAddress String?  @map("ip_address")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user   User?   @relation("AuditLog_user", fields: [userId], references: [id])
+  branch Branch? @relation("AuditLog_branch", fields: [branchId], references: [id])
+  module Module? @relation("AuditLog_module", fields: [moduleId], references: [id])
+
+  @@index([userId])
+  @@index([branchId])
+  @@index([moduleId])
+  @@map("audit_logs")
+}
+
+model Notification {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  orderId   String?   @map("order_id") @db.Uuid
+  title     String
+  body      String
+  readAt    DateTime? @map("read_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user  User   @relation("Notification_user", fields: [userId], references: [id])
+  order Order? @relation("Notification_order", fields: [orderId], references: [id])
+
+  @@index([userId])
+  @@index([orderId])
+  @@map("notifications")
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation("PushSubscription_user", fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+model EmailLog {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  toEmail           String        @map("to_email")
+  template          EmailTemplate
+  userId            String?       @map("user_id") @db.Uuid
+  orderId           String?       @map("order_id") @db.Uuid
+  refundId          String?       @map("refund_id") @db.Uuid
+  providerMessageId String?       @map("provider_message_id")
+  status            EmailStatus
+  error             String?
+  sentAt            DateTime?     @map("sent_at") @db.Timestamptz
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  user   User?   @relation("EmailLog_user", fields: [userId], references: [id])
+  order  Order?  @relation("EmailLog_order", fields: [orderId], references: [id])
+  refund Refund? @relation("EmailLog_refund", fields: [refundId], references: [id])
+
+  @@index([userId])
+  @@index([orderId])
+  @@index([refundId])
+  @@map("email_logs")
+}
+
+model SupportTicket {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  customerId String?      @map("customer_id") @db.Uuid
+  branchId   String?      @map("branch_id") @db.Uuid
+  orderId    String?      @map("order_id") @db.Uuid
+  name       String
+  email      String
+  subject    String
+  message    String
+  status     TicketStatus
+  emailedAt  DateTime?    @map("emailed_at") @db.Timestamptz
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  customer Customer? @relation("SupportTicket_customer", fields: [customerId], references: [id])
+  branch   Branch?   @relation("SupportTicket_branch", fields: [branchId], references: [id])
+  order    Order?    @relation("SupportTicket_order", fields: [orderId], references: [id])
+
+  @@index([customerId])
+  @@index([branchId])
+  @@index([orderId])
+  @@map("support_tickets")
 }

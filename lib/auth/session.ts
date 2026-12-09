@@ -49,13 +49,24 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
 
 export async function requireUser(): Promise<SessionUser> {
   const user = await getCurrentUser();
-  if (!user) throw new HttpError(401, "UNAUTHENTICATED", "Sign in required");
+  if (!user) throw new HttpError(401, "UNAUTHENTICATED", "Login required");
   return user;
 }
 
+/** The meat shop's staff (admin and branch staff). Customers and LAP IT's platform account are refused. */
 export async function requireInternal(): Promise<SessionUser> {
   const user = await requireUser();
   if (user.userType === "customer") throw new HttpError(403, "FORBIDDEN", "Not allowed");
+  if (user.userType === "super_admin") {
+    throw new HttpError(403, "PLATFORM_ACCOUNT", "LAP IT platform accounts use /platform, not the shop's staff area");
+  }
+  return user;
+}
+
+/** LAP IT's platform console (/platform). Only the super_admin account type gets in. */
+export async function requirePlatform(): Promise<SessionUser> {
+  const user = await requireUser();
+  if (user.userType !== "super_admin") throw new HttpError(403, "FORBIDDEN", "Not allowed");
   return user;
 }
 

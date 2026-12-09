@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "freshmart", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "-p", "3100"], "port": 3100 }
+    { "name": "freshmart", "runtimeExecutable": "pnpm", "runtimeArgs": ["dev:prod"], "port": 3100 }
   ]
 }

@@ -8,6 +8,24 @@ export const emailSchema = z
   .toLowerCase()
   .pipe(z.string().email("Enter a valid email address").max(254));
 
+export const USERNAME_MIN = 4;
+export const USERNAME_MAX = 20;
+export const USERNAME_PATTERN = /^[a-z][a-z0-9._]*$/;
+export const normalizeUsername = (s: string): string => s.trim().toLowerCase();
+
+// Login name for staff and customers. Stored lowercase, so "Juan" and "juan" are the same username.
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(
+    z
+      .string()
+      .min(USERNAME_MIN, `Username must be at least ${USERNAME_MIN} characters`)
+      .max(USERNAME_MAX, `Username must be at most ${USERNAME_MAX} characters`)
+      .regex(USERNAME_PATTERN, "Use lowercase letters, numbers, . or _, starting with a letter"),
+  );
+
 export const passwordSchema = z
   .string()
   .min(8, "Password must be at least 8 characters")
@@ -25,6 +43,7 @@ const nameSchema = z.string().trim().min(1, "Required").max(100);
 export const registerSchema = z
   .object({
     email: emailSchema,
+    username: usernameSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
     firstName: nameSchema,
@@ -37,7 +56,7 @@ export const registerSchema = z
   });
 
 export const loginSchema = z.object({
-  email: emailSchema,
+  username: usernameSchema,
   password: z.string().min(1, "Enter your password"),
 });
 
@@ -56,3 +75,13 @@ export const resetPasswordSchema = z
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+
+// Logged-in password change (the server checks currentPassword). Other sessions end afterwards.
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password"),
+    newPassword: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, { message: "Passwords do not match", path: ["confirmPassword"] })
+  .refine((v) => v.newPassword !== v.currentPassword, { message: "Choose a password different from your current one", path: ["newPassword"] });

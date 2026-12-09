@@ -17,12 +17,12 @@ export const BRAND = {
 
 /** Full logo (white background) — use on light surfaces. */
 export function BrandLogo({ className, priority }: { className?: string; priority?: boolean }) {
-  return <Image src="/jovannes-logo.png" alt="Jovanne’s Meat Shop — Premium Quality Meats" width={1657} height={1090} priority={priority} className={cn('h-auto w-auto', className)} />;
+  return <Image src="/images/jovannes-logo.png" alt="Jovanne’s Meat Shop — Premium Quality Meats" width={1657} height={1090} priority={priority} className={cn('h-auto w-auto', className)} />;
 }
 
 /** Square cleaver icon on charcoal — use for app icons, avatars, small spaces. */
 export function BrandIcon({ className }: { className?: string }) {
-  return <Image src="/jovannes-icon.png" alt="Jovanne’s Meat Shop" width={512} height={512} className={cn('h-9 w-9 rounded-xl', className)} />;
+  return <Image src="/images/jovannes-icon.png" alt="Jovanne’s Meat Shop" width={512} height={512} className={cn('h-9 w-9 rounded-xl', className)} />;
 }
 
 /**

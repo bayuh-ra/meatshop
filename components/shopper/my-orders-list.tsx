@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import type { Order, OrderItem, OrderStatus } from '@/types';
 import { fmtTime, isToday, OPEN_STATUSES, PAYMENT_LABEL, peso, riderPosition, setOrderStatus, STATUS_LABEL } from '@/lib/logic';
-import { useTick } from '@/context/store';
+import { useTick } from '@/contexts/store';
 import { cn } from '@/lib/utils';
 import { ProductImage as PhotoImg } from '@/components/product-image';
 import { Container, PrimaryButton, Sheet, reorderToCart, useMe, useShop } from './shared';

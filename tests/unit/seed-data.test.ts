@@ -5,7 +5,7 @@ const role = (name: string) => DEFAULT_ROLES.find((r) => r.name === name)!;
 const pairs = (name: string) => expandGrants(role(name).grants, MODULES, ACTIONS).map(([m, a]) => `${m}:${a}`);
 
 describe("seed data", () => {
-  it("seeds the 14 required modules plus 5 proposed", () => {
+  it("seeds the 14 required modules plus 6 proposed", () => {
     expect(MODULES.map((m) => m.key)).toEqual(
       expect.arrayContaining([
         "products", "branch_products", "discounts", "special_discounts", "categories", "inventory", "orders",
@@ -13,7 +13,15 @@ describe("seed data", () => {
         "riders", "delivery_zones", "reports", "support", "audit_logs",
       ]),
     );
-    expect(MODULES).toHaveLength(19);
+    expect(MODULES).toHaveLength(20);
+  });
+
+  it("seeds the suppliers module", () => {
+    expect(MODULES.find((m) => m.key === "suppliers")?.name).toBe("Suppliers");
+  });
+
+  it("lets Branch Manager read suppliers only", () => {
+    expect((role("Branch Manager").grants as Record<string, string[]>).suppliers).toEqual(["read"]);
   });
 
   it("uses human-readable names", () => {
@@ -24,8 +32,8 @@ describe("seed data", () => {
     expect(ACTIONS.map((a) => a.key)).toEqual(["create", "read", "update", "delete"]);
   });
 
-  it("gives Super Admin everything except theme", () => {
-    expect(role("Super Admin")).toMatchObject({ scope: "all_branches", grants: "all_except_theme" });
+  it("gives Admin everything except theme", () => {
+    expect(role("Admin")).toMatchObject({ scope: "all_branches", grants: "all_except_theme" });
   });
 
   it("scopes branch roles to their own branch", () => {
@@ -40,13 +48,13 @@ describe("seed data", () => {
 });
 
 describe("expandGrants", () => {
-  it("expands 'all' to every module x action (76 pairs)", () => {
-    expect(pairs("Platform Admin")).toHaveLength(76);
+  it("expands 'all' to every module x action (80 pairs)", () => {
+    expect(pairs("Super Admin")).toHaveLength(80);
   });
 
-  it("expands 'all_except_theme' to 72 pairs with no theme", () => {
-    const p = pairs("Super Admin");
-    expect(p).toHaveLength(72);
+  it("expands 'all_except_theme' to 76 pairs with no theme", () => {
+    const p = pairs("Admin");
+    expect(p).toHaveLength(76);
     expect(p.some((x) => x.startsWith("theme:"))).toBe(false);
   });
 

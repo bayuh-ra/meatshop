@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, Banknote, BellRing, Bike, Clock, CloudCheck, Power, Snowflake, Timer } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AppState, Order, Rider } from '@/types';
-import { useStore } from '@/context/store';
+import { useStore } from '@/contexts/store';
 import { branchName, fmtTime, peso, pesoShort } from '@/lib/logic';
 import { orderDistance, tripEarnings } from '@/components/delivery/helpers';
 import {
