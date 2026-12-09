@@ -11,3 +11,12 @@ out
 # generated Prisma client
 /prisma/generated
 .neon
+
+# Playwright output
+/test-results
+/playwright-report
+
+# local planning docs (not part of the app)
+/Meat-Shop-*.docx
+/meat-shop-erd.html
+/meat-shop-user-flows.html
