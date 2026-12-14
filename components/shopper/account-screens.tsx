@@ -32,7 +32,7 @@ export function VouchersScreen() {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
         {active.map((v) => (
           <div key={v.id} className="flex bg-white rounded-2xl border border-[#eadfd6] shadow-sm overflow-hidden">
-            <div className="w-24 bg-gradient-to-b from-[#c8151d] to-[#7d0d12] text-white flex flex-col items-center justify-center p-2 text-center shrink-0">
+            <div className="w-24 bg-gradient-to-b from-primary to-[#7d0d12] text-white flex flex-col items-center justify-center p-2 text-center shrink-0">
               <Gift className="w-5 h-5" />
               <p className="text-base font-bold mt-1 leading-tight">{v.type === 'percent' ? `${v.value}%` : v.type === 'fixed' ? pesoShort(v.value) : 'FREE'}</p>
               <p className="text-[10px] opacity-85">{v.type === 'free_delivery' ? 'delivery' : 'off'}</p>
@@ -42,7 +42,7 @@ export function VouchersScreen() {
               <p className="text-xs text-gray-700">{v.description}</p>
               <p className="text-[11px] text-gray-500 mt-1">Min. {pesoShort(v.minBasket)} · Valid until {fmtDate(v.end)}{v.firstOrderOnly ? ' · First order' : ''}{v.fulfillment ? ` · ${v.fulfillment} only` : ''}</p>
               <div className="flex flex-wrap gap-2 mt-2">
-                <button onClick={() => { setPendingVoucher(v.code); flash(`${v.code} will be applied at checkout`); go({ name: 'cart' }); }} className="h-11 md:h-9 px-4 rounded-full bg-[#c8151d] hover:bg-[#a3111a] text-white text-xs font-semibold">Use now</button>
+                <button onClick={() => { setPendingVoucher(v.code); flash(`${v.code} will be applied at checkout`); go({ name: 'cart' }); }} className="h-11 md:h-9 px-4 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-semibold">Use now</button>
                 <button onClick={() => { try { void navigator.clipboard?.writeText(v.code); } catch { /* ignore */ } flash('Code copied'); }} className="h-11 md:h-9 px-4 rounded-full border border-gray-200 text-xs font-semibold text-gray-700 flex items-center gap-1"><Copy className="w-3.5 h-3.5" /> Copy</button>
               </div>
             </div>
@@ -82,20 +82,20 @@ export function HelpScreen() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_340px] md:gap-6 items-start">
         <div className="min-w-0 md:order-2 space-y-2">
           {supportOn && (
-            <Link href="/account/chat" className="bg-white rounded-2xl border border-[#eadfd6] shadow-sm p-4 flex items-center gap-3 hover:border-[#c8151d]">
-              <MessageCircle className="w-5 h-5 text-[#c8151d]" /><span className="text-sm font-semibold">Chat with support</span>
+            <Link href="/account/chat" className="bg-white rounded-2xl border border-[#eadfd6] shadow-sm p-4 flex items-center gap-3 hover:border-primary">
+              <MessageCircle className="w-5 h-5 text-primary" /><span className="text-sm font-semibold">Chat with support</span>
             </Link>
           )}
-          <a href={`tel:${branch.phone.replace(/[^\d+]/g, '')}`} className="bg-white rounded-2xl border border-[#eadfd6] shadow-sm p-4 flex items-center gap-3 hover:border-[#c8151d]">
-            <Phone className="w-5 h-5 text-[#c8151d] shrink-0" />
+          <a href={`tel:${branch.phone.replace(/[^\d+]/g, '')}`} className="bg-white rounded-2xl border border-[#eadfd6] shadow-sm p-4 flex items-center gap-3 hover:border-primary">
+            <Phone className="w-5 h-5 text-primary shrink-0" />
             <span className="min-w-0"><span className="block text-sm font-semibold">Call the branch</span><span className="block text-xs text-gray-600">{branch.name} · {branch.phone}</span></span>
           </a>
-          <a href={`mailto:${branch.email}`} className="bg-white rounded-2xl border border-[#eadfd6] shadow-sm p-4 flex items-center gap-3 hover:border-[#c8151d]">
-            <Mail className="w-5 h-5 text-[#c8151d] shrink-0" />
+          <a href={`mailto:${branch.email}`} className="bg-white rounded-2xl border border-[#eadfd6] shadow-sm p-4 flex items-center gap-3 hover:border-primary">
+            <Mail className="w-5 h-5 text-primary shrink-0" />
             <span className="min-w-0"><span className="block text-sm font-semibold">Email us</span><span className="block text-xs text-gray-600 break-all">{branch.email}</span></span>
           </a>
           <div className="bg-white rounded-2xl border border-[#eadfd6] shadow-sm p-4 flex items-start gap-3">
-            <Store className="w-5 h-5 text-[#c8151d] shrink-0" />
+            <Store className="w-5 h-5 text-primary shrink-0" />
             <span className="min-w-0"><span className="block text-sm font-semibold">{branch.name} branch</span><span className="block text-xs text-gray-600">{branch.address}</span><span className="block text-xs text-gray-600">Open daily · {branch.hours}</span></span>
           </div>
         </div>
@@ -203,8 +203,8 @@ export function ChatScreen({ convId }: { convId?: string }) {
             const mine = m.from === 'shopper';
             return (
               <div key={i} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
-                <div className={cn('max-w-[78%] rounded-2xl px-3 py-2 shadow-sm', mine ? 'bg-[#c8151d] text-white rounded-br-md' : 'bg-white text-gray-900 rounded-bl-md')}>
-                  {!mine && <p className="text-[11px] font-semibold text-[#a3111a] mb-0.5">{m.name}</p>}
+                <div className={cn('max-w-[78%] rounded-2xl px-3 py-2 shadow-sm', mine ? 'bg-primary text-white rounded-br-md' : 'bg-white text-gray-900 rounded-bl-md')}>
+                  {!mine && <p className="text-[11px] font-semibold text-primary-hover mb-0.5">{m.name}</p>}
                   <p className="text-sm leading-snug whitespace-pre-wrap">{m.text}</p>
                   <p className={cn('text-[10px] mt-0.5 text-right', mine ? 'text-white/75' : 'text-gray-500')}>{fmtTime(m.at)}</p>
                 </div>
@@ -213,9 +213,9 @@ export function ChatScreen({ convId }: { convId?: string }) {
           })}
           <div ref={endRef} />
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="sticky bottom-0 bg-[#faf6f2] pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex items-center gap-2">
-          <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Message" placeholder="Type a message…" className="flex-1 min-w-0 h-12 rounded-full bg-white border border-[#eadfd6] px-4 text-base md:text-sm outline-none focus:border-[#c8151d]" />
-          <button type="submit" disabled={!text.trim()} className="w-12 h-12 rounded-full bg-[#c8151d] hover:bg-[#a3111a] text-white flex items-center justify-center disabled:bg-gray-300 shrink-0" aria-label="Send"><Send className="w-5 h-5" /></button>
+        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="sticky bottom-0 bg-background pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex items-center gap-2">
+          <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Message" placeholder="Type a message…" className="flex-1 min-w-0 h-12 rounded-full bg-white border border-[#eadfd6] px-4 text-base md:text-sm outline-none focus:border-primary" />
+          <button type="submit" disabled={!text.trim()} className="w-12 h-12 rounded-full bg-primary hover:bg-primary-hover text-white flex items-center justify-center disabled:bg-gray-300 shrink-0" aria-label="Send"><Send className="w-5 h-5" /></button>
         </form>
       </div>
     </Container>

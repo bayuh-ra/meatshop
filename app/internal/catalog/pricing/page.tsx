@@ -106,7 +106,7 @@ function PricingInner({ s }: { s: AppState }) {
                       <TableCell className="text-sm text-gray-600">{scopeLabel(s, l)}</TableCell>
                       <TableCell className="text-xs text-gray-600">{l.startDate ? `${fmtDate(l.startDate)} → ${l.endDate ? fmtDate(l.endDate) : 'open'}` : 'Always'}</TableCell>
                       <TableCell><StateBadge value={st.v} label={st.label} /></TableCell>
-                      <TableCell className="text-right font-semibold text-[#c8151d]">{Object.keys(l.items).length}</TableCell>
+                      <TableCell className="text-right font-semibold text-primary">{Object.keys(l.items).length}</TableCell>
                       <TableCell className="text-right pr-5">
                         <Button variant="outline" size="sm" onClick={() => { setIsNew(false); setEditing(l); }}><Pencil {...ICON} /> {canEdit ? 'Edit items' : 'View'}</Button>
                       </TableCell>
@@ -135,7 +135,7 @@ function PricingInner({ s }: { s: AppState }) {
                       <TableCell className="text-sm text-gray-600">{a.detail}</TableCell>
                       <TableCell className="text-right text-gray-400 line-through">{a.oldValue}</TableCell>
                       <TableCell>{a.oldValue && <ArrowRight className="w-3.5 h-3.5 text-gray-300" {...ICON} />}</TableCell>
-                      <TableCell className="font-semibold text-[#c8151d]">{a.newValue}</TableCell>
+                      <TableCell className="font-semibold text-primary">{a.newValue}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -314,13 +314,13 @@ function Explorer({ s }: { s: AppState }) {
                     <div className="flex flex-wrap gap-1">
                       {cands.length === 0 && <span className="text-xs text-gray-400">none</span>}
                       {cands.map((l, i) => (
-                        <Pill key={l.id} className={i === 0 ? 'bg-red-100 text-[#c8151d]' : 'line-through text-gray-400'}>
+                        <Pill key={l.id} className={i === 0 ? 'bg-red-100 text-primary' : 'line-through text-gray-400'}>
                           {l.name} · {l.scope}{l.startDate ? ' (scheduled)' : ''} · {peso(l.items[p.id])}
                         </Pill>
                       ))}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right font-bold text-[#c8151d]">{peso(info.price)}</TableCell>
+                  <TableCell className="text-right font-bold text-primary">{peso(info.price)}</TableCell>
                   <TableCell>
                     <span className={cn('inline-flex items-center gap-1 text-xs font-medium', info.source === 'Base price' ? 'text-gray-500' : 'text-green-700')}>
                       {info.source !== 'Base price' && <Trophy className="w-3.5 h-3.5" {...ICON} />}{info.source}
@@ -453,7 +453,7 @@ function BulkUpdate({ s, canEdit }: { s: AppState; canEdit: boolean }) {
                     <TableCell className="text-right text-gray-500">{peso(r.p.costPrice)}</TableCell>
                     <TableCell className="text-right text-gray-500">{peso(r.p.basePrice)}</TableCell>
                     <TableCell><ArrowRight className="w-3.5 h-3.5 text-gray-300" {...ICON} /></TableCell>
-                    <TableCell className="text-right font-semibold text-[#c8151d]">{peso(r.next)}</TableCell>
+                    <TableCell className="text-right font-semibold text-primary">{peso(r.next)}</TableCell>
                     <TableCell className={cn('text-right text-xs font-medium', Math.abs(r.change) > threshold ? 'text-amber-700' : r.change < 0 ? 'text-green-700' : 'text-gray-700')}>{r.change > 0 ? '+' : ''}{r.change.toFixed(1)}%</TableCell>
                     <TableCell className={cn('text-right text-xs', r.newMargin < 0 ? 'text-[#dc2626] font-semibold' : 'text-gray-600')}>{r.oldMargin.toFixed(1)}% → {r.newMargin.toFixed(1)}%</TableCell>
                   </TableRow>

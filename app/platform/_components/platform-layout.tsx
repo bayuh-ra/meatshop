@@ -38,7 +38,7 @@ export function PlatformLayout({ title, children }: { title: string; children: R
   return (
     <div className="min-h-screen bg-[#f4f5f8]">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-60 bg-[#2a2322] text-slate-300 flex-col z-30">
+      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-60 bg-brand-ink text-slate-300 flex-col z-30">
         <div className="h-16 flex items-center gap-2 px-4 border-b border-white/10">
           <Image src="/images/lap-logo.png" alt="LAP" width={100} height={71} className="h-8 w-8 object-contain" />
           <div className="leading-tight">
@@ -59,7 +59,7 @@ export function PlatformLayout({ title, children }: { title: string; children: R
         </nav>
         <div className="p-3 border-t border-white/10">
           <Link href="/platform/profile" className={cn('flex items-center gap-3 px-3 py-2 rounded-lg mb-1 transition-colors', path === '/platform/profile' ? 'bg-white/10' : 'hover:bg-white/5')}>
-            <span className="w-9 h-9 rounded-full bg-[#c8151d] text-white flex items-center justify-center text-xs font-bold shrink-0">{initialsOf(myName)}</span>
+            <span className="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold shrink-0">{initialsOf(myName)}</span>
             <span className="min-w-0 leading-tight">
               <span className="block text-sm text-white truncate">{myName}</span>
               <span className="block text-[11px] text-slate-400 truncate">{me?.username ? `@${me.username} · ` : ''}My profile</span>
@@ -72,7 +72,7 @@ export function PlatformLayout({ title, children }: { title: string; children: R
       </aside>
 
       {/* Phone / tablet top bar */}
-      <header className="lg:hidden sticky top-0 z-30 bg-[#2a2322] text-slate-300">
+      <header className="lg:hidden sticky top-0 z-30 bg-brand-ink text-slate-300">
         <div className="h-14 flex items-center justify-between px-4">
           <div className="flex items-center gap-2">
             <Image src="/images/lap-logo.png" alt="LAP" width={100} height={71} className="h-7 w-7 object-contain" />
@@ -80,7 +80,7 @@ export function PlatformLayout({ title, children }: { title: string; children: R
           </div>
           <div className="flex items-center gap-3">
             <Link href="/platform/profile" aria-label="My profile" className="flex items-center gap-1.5 text-xs hover:text-white">
-              <span className="w-7 h-7 rounded-full bg-[#c8151d] text-white flex items-center justify-center text-[10px] font-bold">{initialsOf(myName) || <UserRound className="w-4 h-4" />}</span>
+              <span className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-[10px] font-bold">{initialsOf(myName) || <UserRound className="w-4 h-4" />}</span>
             </Link>
             <button type="button" onClick={signOut} className="flex items-center gap-1.5 text-xs hover:text-white"><LogOut className="w-4 h-4" /> Sign out</button>
           </div>
@@ -88,7 +88,7 @@ export function PlatformLayout({ title, children }: { title: string; children: R
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href}
-              className={cn('shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs whitespace-nowrap', path === n.href ? 'bg-white text-[#2a2322] font-semibold' : 'bg-white/10 text-slate-200')}>
+              className={cn('shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs whitespace-nowrap', path === n.href ? 'bg-white text-brand-ink font-semibold' : 'bg-white/10 text-slate-200')}>
               <n.icon className="w-3.5 h-3.5" />{n.label}
             </Link>
           ))}

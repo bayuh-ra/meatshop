@@ -4,7 +4,7 @@ import type { Viewport } from 'next';
 export const shopViewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#2a2322',
+  themeColor: '#e10600',
   // lets the header and bottom tab bar use the safe-area insets on notched phones
   viewportFit: 'cover',
 };

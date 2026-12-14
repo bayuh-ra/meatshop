@@ -31,7 +31,7 @@ export function CatalogHeader({ tab, eyebrow, actions }: { tab: CatalogTab; eyeb
     <div className="mb-5 md:mb-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-[#ae754d]">{eyebrow}</p>
+          <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary">{eyebrow}</p>
           <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-[#1d1716]" style={OSWALD}>Products</h1>
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -45,9 +45,9 @@ export function CatalogHeader({ tab, eyebrow, actions }: { tab: CatalogTab; eyeb
               <li key={t.key}>
                 <Link href={t.href} aria-current={active ? 'page' : undefined}
                   className={cn('relative inline-flex items-center gap-2 h-11 px-3 sm:px-4 text-sm whitespace-nowrap transition-colors',
-                    active ? 'font-semibold text-[#c8151d]' : 'font-medium text-[#5b4f4b] hover:text-[#1d1716]')}>
+                    active ? 'font-semibold text-primary' : 'font-medium text-[#5b4f4b] hover:text-[#1d1716]')}>
                   <Icon className="w-4 h-4" {...ICON} />{t.label}
-                  {active && <span className="absolute left-2 right-2 -bottom-px h-[2px] rounded-full bg-[#c8151d]" aria-hidden />}
+                  {active && <span className="absolute left-2 right-2 -bottom-px h-[2px] rounded-full bg-primary" aria-hidden />}
                 </Link>
               </li>
             );
@@ -70,7 +70,7 @@ export function CardHeading({ children, className }: { children: ReactNode; clas
 export function RedButton({ className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button type="button" {...rest}
-      className={cn('inline-flex items-center justify-center gap-2 rounded-xl bg-[#d6202a] px-4 h-11 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#c8151d] disabled:bg-[#efa4a8] disabled:shadow-none disabled:pointer-events-none', className)} />
+      className={cn('inline-flex items-center justify-center gap-2 rounded-xl bg-[#d6202a] px-4 h-11 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary disabled:bg-[#efa4a8] disabled:shadow-none disabled:pointer-events-none', className)} />
   );
 }
 
@@ -78,11 +78,11 @@ export function RedButton({ className, ...rest }: ButtonHTMLAttributes<HTMLButto
 export function OutlineButton({ className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button type="button" {...rest}
-      className={cn('inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3d6cc] bg-white px-4 h-11 text-sm font-semibold text-[#1d1716] transition-colors hover:bg-[#faf6f2] disabled:opacity-50 disabled:pointer-events-none', className)} />
+      className={cn('inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3d6cc] bg-white px-4 h-11 text-sm font-semibold text-[#1d1716] transition-colors hover:bg-background disabled:opacity-50 disabled:pointer-events-none', className)} />
   );
 }
 
-export const outlineLinkClass = 'inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3d6cc] bg-white px-4 h-11 text-sm font-semibold text-[#1d1716] transition-colors hover:bg-[#faf6f2]';
+export const outlineLinkClass = 'inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3d6cc] bg-white px-4 h-11 text-sm font-semibold text-[#1d1716] transition-colors hover:bg-background';
 
 /** Green on/off switch (IN APP, Show in customer app, …). */
 export function GreenToggle({ checked, onChange, disabled, label }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
@@ -96,7 +96,7 @@ export function GreenToggle({ checked, onChange, disabled, label }: { checked: b
   );
 }
 
-export const fieldClass = 'w-full h-11 rounded-xl border border-[#e3d6cc] bg-white px-3 text-[15px] text-[#1d1716] placeholder:text-gray-400 outline-none focus:border-[#c8151d]/50 focus:ring-4 focus:ring-[#c8151d]/10 disabled:bg-[#f6f0eb] disabled:text-gray-500';
+export const fieldClass = 'w-full h-11 rounded-xl border border-[#e3d6cc] bg-white px-3 text-[15px] text-[#1d1716] placeholder:text-gray-400 outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 disabled:bg-[#f6f0eb] disabled:text-gray-500';
 
 /** Striped placeholder in a category colour (no photo yet). */
 export const stripes = (hex: string) => ({

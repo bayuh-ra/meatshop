@@ -224,7 +224,7 @@ function PaymentCard({ rows }: { rows: Row[] }) {
               <Td><ShareCell value={r.sales} total={total} max={max} color={C.ink} /></Td>
               <Td right className="font-semibold text-[#1d1716]">{pesoShort(r.sales)}</Td>
               <Td right>{r.orders}</Td>
-              <Td right className={r.pending ? 'font-semibold text-[#ae754d]' : 'text-gray-400'}>{r.pending ? pesoShort(r.pending) : '–'}</Td>
+              <Td right className={r.pending ? 'font-semibold text-primary' : 'text-gray-400'}>{r.pending ? pesoShort(r.pending) : '–'}</Td>
               <Td right className={r.fees ? 'text-[#1d1716]' : 'text-gray-400'}>{r.fees ? pesoShort(r.fees) : '–'}</Td>
               <Td right className="text-xs whitespace-nowrap"><VsPrev cur={r.sales} prev={r.prev} /></Td>
             </tr>
@@ -253,7 +253,7 @@ function OrdersCard({ orders }: { orders: Order[] }) {
   const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
   const p = Math.min(page, pages);
   const shown = list.slice((p - 1) * PER_PAGE, p * PER_PAGE);
-  const sq = 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-[#faf6f2] disabled:opacity-40 disabled:hover:bg-white';
+  const sq = 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-background disabled:opacity-40 disabled:hover:bg-white';
   return (
     <Card title="Orders in period" sub={`${list.length} ${list.length === 1 ? 'order' : 'orders'}`} bodyClass="pb-3"
       action={<Segmented label="Filter orders" value={filter} options={FILTERS} onChange={(v) => { setFilter(v); setPage(1); }} />}>

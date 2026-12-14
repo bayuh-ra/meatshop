@@ -26,6 +26,9 @@ import { invalid, notFound } from './access/shared';
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 const NEEDS_COLOUR = 'Pick a colour';
+
+/** Colours given in turn to categories made from iBS classes. */
+export const NEW_CATEGORY_COLORS = ['#b91c1c', '#c2410c', '#a16207', '#15803d', '#0f766e', '#1d4ed8', '#7e22ce', '#be185d'] as const;
 const NO_SUB_COLOUR = "Subcategories use their parent's colour";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -115,6 +118,34 @@ export function createCategory(actor: SessionUser, input: CategoryInput): Promis
       tx,
     );
   });
+}
+
+/**
+ * The top-level category with this name (any case), or a new hidden one. Used when the iBS import maps a class
+ * to a new category. Locks the top-level group, so two saves of the same name make one category.
+ */
+export async function findOrCreateTopCategory(actor: SessionUser, name: string, coldChainRequired: boolean, tx: Tx): Promise<{ id: string; created: boolean }> {
+  await lockGroup(null, tx);
+  const existing = await findSiblingByName(null, name, tx);
+  if (existing) return { id: existing.id, created: false };
+  const siblings = await findSiblings(null, tx);
+  const { id } = await insertCategory(
+    {
+      name,
+      slug: await uniqueSlug(name, tx),
+      parentId: null,
+      sortOrder: siblings.length + 1,
+      color: NEW_CATEGORY_COLORS[siblings.length % NEW_CATEGORY_COLORS.length],
+      description: null,
+      imageKey: null,
+      isActive: false,
+      coldChainRequired,
+      createdById: actor.id,
+      updatedById: actor.id,
+    },
+    tx,
+  );
+  return { id, created: true };
 }
 
 export async function updateCategory(actor: SessionUser, id: string, input: UpdateCategoryInput): Promise<{ id: string }> {

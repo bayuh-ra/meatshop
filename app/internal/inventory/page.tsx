@@ -102,7 +102,7 @@ const qty = (n: number) => `${Number(n.toFixed(2))}`;
 const STATUS: Record<StockState, { label: string; cls: string; dot: string; bar: string }> = {
   ok: { label: 'In stock', cls: 'bg-[#e8f4eb] text-[#2e6b3a]', dot: '#2e9a4a', bar: '#2e6b3a' },
   low: { label: 'Low', cls: 'bg-[#fdf1e3] text-[#b45a12]', dot: '#d9822b', bar: '#d9822b' },
-  out: { label: 'Out', cls: 'bg-[#fdecec] text-[#c8151d]', dot: '#c8151d', bar: '#c8151d' },
+  out: { label: 'Out', cls: 'bg-[#fdecec] text-primary', dot: '#e10600', bar: '#e10600' },
 };
 
 function exportLevels(rows: Level[], filename: string) {
@@ -165,7 +165,7 @@ function InventoryInner({ s, tab, setTab }: { s: AppState; tab: TabKey; setTab: 
       <div className="mb-5 md:mb-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
-            <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-[#ae754d]">{branch} · {head.eyebrow}</p>
+            <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary">{branch} · {head.eyebrow}</p>
             <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-[#1d1716]" style={OSWALD}>{head.title}</h1>
           </div>
           {tab === 'stock' && (
@@ -188,7 +188,7 @@ function InventoryInner({ s, tab, setTab }: { s: AppState; tab: TabKey; setTab: 
           {tab === 'stock-take' && (
             <div className="flex flex-wrap items-center gap-2">
               <OutlineButton aria-pressed={blind} onClick={() => setBlind((b) => !b)} title="Hide the system quantity while counting"
-                className={cn(blind && 'border-[#2a2322] bg-[#2a2322] text-white hover:bg-[#3a3130]')}>
+                className={cn(blind && 'border-brand-ink bg-brand-ink text-white hover:bg-[#3a3130]')}>
                 <EyeOff className="w-4 h-4" {...ICON} />Blind count
               </OutlineButton>
             </div>
@@ -207,12 +207,12 @@ function InventoryInner({ s, tab, setTab }: { s: AppState; tab: TabKey; setTab: 
               return (
                 <button key={t.key} type="button" role="tab" aria-selected={active} onClick={() => setTab(t.key)}
                   className={cn('relative inline-flex items-center gap-2 h-11 px-3 sm:px-4 text-sm whitespace-nowrap transition-colors',
-                    active ? 'font-semibold text-[#c8151d]' : 'font-medium text-[#5b4f4b] hover:text-[#1d1716]')}>
+                    active ? 'font-semibold text-primary' : 'font-medium text-[#5b4f4b] hover:text-[#1d1716]')}>
                   <Icon className="w-4 h-4" {...ICON} />{t.label}
                   {t.key === 'receiving' && pendingRcv > 0 && (
-                    <span className="min-w-5 h-5 px-1.5 rounded-full bg-[#ae754d] text-white text-[11px] font-semibold inline-flex items-center justify-center" aria-label={`${pendingRcv} waiting for approval`}>{pendingRcv}</span>
+                    <span className="min-w-5 h-5 px-1.5 rounded-full bg-primary text-white text-[11px] font-semibold inline-flex items-center justify-center" aria-label={`${pendingRcv} waiting for approval`}>{pendingRcv}</span>
                   )}
-                  {active && <span className="absolute left-2 right-2 -bottom-px h-[2px] rounded-full bg-[#c8151d]" aria-hidden />}
+                  {active && <span className="absolute left-2 right-2 -bottom-px h-[2px] rounded-full bg-primary" aria-hidden />}
                 </button>
               );
             })}
@@ -271,7 +271,7 @@ function StockLevels({ s, branch, levels, rows, view, setView, patchView, onCard
   const segCount = (k: Seg) => (k === 'all' ? segBase.length : segBase.filter((l) => l.state === k).length);
   const catBase = filterLevels(levels, view, 'cat');
   const pills = [
-    { id: 'all', name: 'All', color: '#2a2322', n: catBase.length },
+    { id: 'all', name: 'All', color: '#1a1a1a', n: catBase.length },
     ...tops.map((c) => ({ id: c.id, name: c.name, color: c.color ?? '#8a7f7a', n: catBase.filter((l) => l.p.categoryId === c.id).length })),
   ];
 
@@ -293,13 +293,13 @@ function StockLevels({ s, branch, levels, rows, view, setView, patchView, onCard
     <>
       {/* Stat cards: tap to filter, tap again to clear */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-5">
-        <div className="rounded-2xl bg-[#2a2322] px-4 sm:px-5 py-4 min-w-0 text-white">
+        <div className="rounded-2xl bg-brand-ink px-4 sm:px-5 py-4 min-w-0 text-white">
           <p className="text-[11px] sm:text-xs uppercase tracking-[0.14em] text-[#d9c7b9]" style={OSWALD}>Stock value at cost</p>
           <p className="mt-1.5 text-2xl sm:text-4xl leading-none font-semibold text-[#ff4b4f] tabular-nums break-words" style={OSWALD}>{pesoShort(value)}</p>
           <p className="mt-2 text-xs text-[#cfc3bb]">{skusOnHand} SKUs on hand at {branch}</p>
         </div>
-        <StatButton active={view.seg === 'low'} onClick={() => patchView({ seg: view.seg === 'low' ? 'all' : 'low' })} color="#ae754d" title="Low stock" value={low} sub="Available at or below reorder point" />
-        <StatButton active={view.seg === 'out'} onClick={() => patchView({ seg: view.seg === 'out' ? 'all' : 'out' })} color="#c8151d" title="Out of stock" value={out} sub="Hidden from ordering until restocked" />
+        <StatButton active={view.seg === 'low'} onClick={() => patchView({ seg: view.seg === 'low' ? 'all' : 'low' })} color="#b45309" title="Low stock" value={low} sub="Available at or below reorder point" />
+        <StatButton active={view.seg === 'out'} onClick={() => patchView({ seg: view.seg === 'out' ? 'all' : 'out' })} color="#e10600" title="Out of stock" value={out} sub="Hidden from ordering until restocked" />
         <StatButton active={view.reservedOnly} onClick={() => patchView({ reservedOnly: !view.reservedOnly })} color="#2f4a9e" title="Reserved" value={qty(reservedUnits)} sub="Units held for open orders" />
       </div>
 
@@ -309,7 +309,7 @@ function StockLevels({ s, branch, levels, rows, view, setView, patchView, onCard
             <div className="relative flex-1 min-w-0 basis-full md:basis-64">
               <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" {...ICON} />
               <input value={view.q} onChange={(e) => patchView({ q: e.target.value })} placeholder="Search product or SKU" aria-label="Search product or SKU"
-                className="w-full h-11 rounded-xl border border-[#e3d6cc] bg-white pl-9 pr-9 text-sm outline-none focus:border-[#c8151d]/50 focus:ring-4 focus:ring-[#c8151d]/10" />
+                className="w-full h-11 rounded-xl border border-[#e3d6cc] bg-white pl-9 pr-9 text-sm outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10" />
               {view.q && <button type="button" onClick={() => patchView({ q: '' })} aria-label="Clear search" className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-700"><X className="w-4 h-4" /></button>}
             </div>
             <div className="flex w-full md:w-auto rounded-xl bg-[#ece4dd] p-1" role="group" aria-label="Filter by stock status">
@@ -328,7 +328,7 @@ function StockLevels({ s, branch, levels, rows, view, setView, patchView, onCard
               return (
                 <button key={c.id} type="button" aria-pressed={on} onClick={() => patchView({ cat: c.id })}
                   className={cn('shrink-0 inline-flex items-center gap-2 h-9 px-3.5 rounded-full border text-sm whitespace-nowrap transition-colors',
-                    on ? 'border-[#2a2322] bg-[#2a2322] text-white font-semibold' : 'border-[#e3d6cc] bg-white text-[#1d1716] font-medium hover:border-[#d9c7b9]')}>
+                    on ? 'border-brand-ink bg-brand-ink text-white font-semibold' : 'border-[#e3d6cc] bg-white text-[#1d1716] font-medium hover:border-[#d9c7b9]')}>
                   <span className="w-2.5 h-2.5 rounded-[3px]" style={{ background: on && c.id === 'all' ? '#ffffff' : c.color }} />{c.name}
                   <span className={cn('text-xs font-normal tabular-nums', on ? 'text-white/70' : 'text-gray-400')}>{c.n}</span>
                 </button>
@@ -352,7 +352,7 @@ function StockLevels({ s, branch, levels, rows, view, setView, patchView, onCard
                 <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
                   <span className="text-sm font-semibold text-[#1d1716]">{selected.length} selected</span>
                   <button type="button" onClick={() => exportLevels(levels.filter((l) => selected.includes(l.p.id)), `stock-levels-selected.csv`)}
-                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#e3d6cc] bg-white text-sm font-medium hover:bg-[#faf6f2]">
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#e3d6cc] bg-white text-sm font-medium hover:bg-background">
                     <Download className="w-4 h-4" {...ICON} />Export selected
                   </button>
                   <button type="button" onClick={() => setSelected([])} className="h-9 px-2 text-sm text-gray-500 hover:text-[#1d1716]">Clear</button>
@@ -366,7 +366,7 @@ function StockLevels({ s, branch, levels, rows, view, setView, patchView, onCard
           <div className="px-5 py-14 text-center border-t border-[#f0e8e2]">
             <Package className="w-9 h-9 mx-auto text-gray-300" {...ICON} />
             <p className="mt-2 font-medium text-[#1d1716]">No products match these filters</p>
-            {filtered && <button type="button" onClick={() => patchView({ q: '', seg: 'all', cat: 'all', reservedOnly: false })} className="mt-1 text-sm font-semibold text-[#c8151d] hover:underline">Clear filters</button>}
+            {filtered && <button type="button" onClick={() => patchView({ q: '', seg: 'all', cat: 'all', reservedOnly: false })} className="mt-1 text-sm font-semibold text-primary hover:underline">Clear filters</button>}
           </div>
         ) : (
           <>
@@ -411,7 +411,7 @@ function StatButton({ active, onClick, color, title, value, sub }: { active: boo
   return (
     <button type="button" aria-pressed={active} onClick={onClick}
       className={cn('rounded-2xl border px-4 sm:px-5 py-4 text-left min-w-0 transition-colors',
-        active ? 'border-[#c8151d] bg-[#fdf0ef] ring-1 ring-[#c8151d]' : 'border-[#eadfd6] bg-[#fffdfb] hover:border-[#d9c7b9]')}>
+        active ? 'border-primary bg-[#fdf0ef] ring-1 ring-primary' : 'border-[#eadfd6] bg-[#fffdfb] hover:border-[#d9c7b9]')}>
       <span className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#1d1716]"><span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} />{title}</span>
       <span className="block mt-1.5 text-3xl sm:text-4xl leading-none font-semibold tabular-nums" style={{ ...OSWALD, color }}>{value}</span>
       <span className="block mt-2 text-xs text-gray-500 leading-snug">{sub}</span>
@@ -451,13 +451,13 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
   const btn = 'h-10 min-w-10 px-2 inline-flex items-center justify-center rounded-xl text-sm tabular-nums';
   return (
     <nav aria-label="Pages" className="flex items-center gap-1">
-      <button type="button" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Previous page" className={cn(btn, 'border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-[#faf6f2] disabled:opacity-40')}><ChevronLeft className="w-4 h-4" {...ICON} /></button>
+      <button type="button" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Previous page" className={cn(btn, 'border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-background disabled:opacity-40')}><ChevronLeft className="w-4 h-4" {...ICON} /></button>
       <span className="sm:hidden px-2 text-sm text-gray-600 tabular-nums">{page} / {pages}</span>
       {list.map((n, i) => (n === '…'
         ? <span key={`gap-${i}`} className="hidden sm:inline-flex w-8 justify-center text-gray-400">…</span>
         : <button key={n} type="button" onClick={() => onPage(n)} aria-current={n === page ? 'page' : undefined}
-            className={cn(btn, 'hidden sm:inline-flex', n === page ? 'bg-[#2a2322] text-white font-semibold' : 'text-[#1d1716] hover:bg-[#f3ece6]')}>{n}</button>))}
-      <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label="Next page" className={cn(btn, 'border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-[#faf6f2] disabled:opacity-40')}><ChevronRight className="w-4 h-4" {...ICON} /></button>
+            className={cn(btn, 'hidden sm:inline-flex', n === page ? 'bg-brand-ink text-white font-semibold' : 'text-[#1d1716] hover:bg-[#f3ece6]')}>{n}</button>))}
+      <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label="Next page" className={cn(btn, 'border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-background disabled:opacity-40')}><ChevronRight className="w-4 h-4" {...ICON} /></button>
     </nav>
   );
 }
@@ -479,7 +479,7 @@ function Thumb({ l }: { l: Level }) {
 function NameCell({ l, onCard }: { l: Level; onCard: (id: string) => void }) {
   return (
     <div className="min-w-0">
-      <button type="button" onClick={() => onCard(l.p.id)} title="Open stock card" className="block max-w-full truncate text-left font-semibold text-[#1d1716] hover:text-[#c8151d] hover:underline underline-offset-2">{l.p.name}</button>
+      <button type="button" onClick={() => onCard(l.p.id)} title="Open stock card" className="block max-w-full truncate text-left font-semibold text-[#1d1716] hover:text-primary hover:underline underline-offset-2">{l.p.name}</button>
       <p className="text-xs text-gray-500 truncate">{l.p.sku} · {l.top?.name ?? 'Uncategorised'}</p>
     </div>
   );
@@ -513,7 +513,7 @@ function RowAction({ l, onRecord, onReceive, compact }: Pick<LevelRowProps, 'l' 
   if (l.state !== 'ok' && onReceive) {
     return (
       <button type="button" onClick={() => onReceive(l.p.id)} aria-label={`Receive ${l.p.name}`}
-        className={cn('inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2a2322] text-sm font-semibold text-white hover:bg-[#1d1716] whitespace-nowrap', size)}>
+        className={cn('inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-ink text-sm font-semibold text-white hover:bg-[#1d1716] whitespace-nowrap', size)}>
         <Truck className="w-4 h-4" {...ICON} />Receive
       </button>
     );
@@ -521,7 +521,7 @@ function RowAction({ l, onRecord, onReceive, compact }: Pick<LevelRowProps, 'l' 
   if (!onRecord) return null;
   return (
     <button type="button" onClick={() => onRecord(l.p.id)} aria-label={`Record movement for ${l.p.name}`}
-      className={cn('inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] hover:bg-[#faf6f2] whitespace-nowrap', size)}>
+      className={cn('inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] hover:bg-background whitespace-nowrap', size)}>
       <Pencil className="w-3.5 h-3.5" {...ICON} />Record
     </button>
   );
@@ -587,7 +587,7 @@ const MV_STYLE: Record<MovementType, { icon: typeof Layers; cls: string }> = {
   online_sale: { icon: Smartphone, cls: 'bg-[#f1ece8] text-[#3d3230]' },
   walkin_sale: { icon: Store, cls: 'bg-[#e9effb] text-[#2f4a9e]' },
   return: { icon: Undo2, cls: 'bg-[#ecf0f4] text-[#46576e]' },
-  wastage: { icon: Trash2, cls: 'bg-[#fdecec] text-[#c8151d]' },
+  wastage: { icon: Trash2, cls: 'bg-[#fdecec] text-primary' },
   expiry: { icon: CalendarX, cls: 'bg-[#fdecec] text-[#a3121a]' },
   adjustment: { icon: SlidersHorizontal, cls: 'bg-[#f1ece8] text-[#5b4f4b]' },
   count_correction: { icon: ClipboardCheck, cls: 'bg-[#fdf3e1] text-[#a15c07]' },
@@ -608,7 +608,7 @@ const typeMatch = (t: MovementType, f: MvType) => f === 'all' || (f === 'nosales
 const unit1 = (p?: Product) => (!p ? '' : p.soldByWeight ? 'kg' : p.unit === 'pack' ? 'pack' : 'pc');
 /** "+25 kg" / "−0.5 kg". */
 const signed = (n: number, p?: Product) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${qty(Math.abs(n))} ${unit1(p)}`.trim();
-const qtyTone = (n: number) => (n > 0 ? 'text-[#1f6b3f]' : n < 0 ? 'text-[#c8151d]' : 'text-[#1d1716]');
+const qtyTone = (n: number) => (n > 0 ? 'text-[#1f6b3f]' : n < 0 ? 'text-primary' : 'text-[#1d1716]');
 /** "12m ago", "3h ago", "2d ago". */
 function ago(at: string) {
   const m = Math.max(0, Math.floor((Date.now() - new Date(at).getTime()) / 60_000));
@@ -787,7 +787,7 @@ function Ledger({ s, branchId, rows, view, setView, patchView, onCard }: LedgerP
         <ProductThumb p={p} color={colorOf(p)} />
         <div className="min-w-0">
           <button type="button" onClick={() => onCard(m.productId)} title="Open stock card"
-            className="block max-w-full truncate text-left font-semibold text-[#1d1716] hover:text-[#c8151d] hover:underline underline-offset-2">{p?.name ?? m.productId}</button>
+            className="block max-w-full truncate text-left font-semibold text-[#1d1716] hover:text-primary hover:underline underline-offset-2">{p?.name ?? m.productId}</button>
           <p className="text-xs text-gray-500 truncate">{p?.sku ?? '—'}</p>
         </div>
       </div>
@@ -798,7 +798,7 @@ function Ledger({ s, branchId, rows, view, setView, patchView, onCard }: LedgerP
       <span className="w-10 h-10 rounded-lg border border-[#eadfd6] bg-[#f6f0eb] flex items-center justify-center shrink-0 text-[#5b4f4b]"><ReceiptText className="w-4 h-4" {...ICON} /></span>
       <span className="min-w-0">
         <span className="flex items-center gap-1.5 min-w-0">
-          <span className="truncate font-semibold text-[#1d1716] group-hover:text-[#c8151d]">Order {e.ref} · {e.lines.length} items</span>
+          <span className="truncate font-semibold text-[#1d1716] group-hover:text-primary">Order {e.ref} · {e.lines.length} items</span>
           <ChevronDown className={cn('w-4 h-4 shrink-0 text-gray-500 transition-transform', isOpen && 'rotate-180')} {...ICON} />
         </span>
         <span className="block text-xs text-gray-500 truncate">{orderNames(e.lines)}</span>
@@ -812,7 +812,7 @@ function Ledger({ s, branchId, rows, view, setView, patchView, onCard }: LedgerP
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-5">
         <MvStat icon={Truck} title="Received" value={stats.received} color="#1f6b3f" sub={`At cost, ${sub} · incl. returns & transfers in`} />
         <MvStat icon={ReceiptText} title="Sold" value={stats.sold} color="#1d1716" sub={`At cost, ${sub} · online + walk-in`} />
-        <MvStat icon={Trash2} title="Lost" value={stats.lost} color="#c8151d" sub={`At cost, ${sub} · wastage + expiry`} />
+        <MvStat icon={Trash2} title="Lost" value={stats.lost} color="#e10600" sub={`At cost, ${sub} · wastage + expiry`} />
       </div>
 
       <CatalogCard className="overflow-hidden">
@@ -821,7 +821,7 @@ function Ledger({ s, branchId, rows, view, setView, patchView, onCard }: LedgerP
             <div className="relative flex-1 min-w-0 basis-full md:basis-64">
               <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" {...ICON} />
               <input value={view.q} onChange={(e) => patchView({ q: e.target.value })} placeholder="Product, ref, reason, user" aria-label="Search product, ref, reason or user"
-                className="w-full h-11 rounded-xl border border-[#e3d6cc] bg-white pl-9 pr-9 text-sm outline-none focus:border-[#c8151d]/50 focus:ring-4 focus:ring-[#c8151d]/10" />
+                className="w-full h-11 rounded-xl border border-[#e3d6cc] bg-white pl-9 pr-9 text-sm outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10" />
               {view.q && <button type="button" onClick={() => patchView({ q: '' })} aria-label="Clear search" className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-700"><X className="w-4 h-4" /></button>}
             </div>
             <div className="flex flex-1 md:flex-none rounded-xl bg-[#ece4dd] p-1" role="group" aria-label="Date range">
@@ -831,7 +831,7 @@ function Ledger({ s, branchId, rows, view, setView, patchView, onCard }: LedgerP
               ))}
             </div>
             <button type="button" role="switch" aria-checked={view.group} onClick={() => patchView({ group: !view.group })}
-              className="inline-flex items-center gap-2.5 h-11 px-3 rounded-xl border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] hover:bg-[#faf6f2] whitespace-nowrap">
+              className="inline-flex items-center gap-2.5 h-11 px-3 rounded-xl border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] hover:bg-background whitespace-nowrap">
               <span className={cn('relative inline-flex h-6 w-10 shrink-0 rounded-full transition-colors', view.group ? 'bg-[#d6202a]' : 'bg-[#d9d0c9]')}>
                 <span className={cn('absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-transform', view.group ? 'translate-x-5' : 'translate-x-1')} />
               </span>
@@ -846,7 +846,7 @@ function Ledger({ s, branchId, rows, view, setView, patchView, onCard }: LedgerP
               return (
                 <button key={c.key} type="button" aria-pressed={on} onClick={() => patchView({ type: c.key })}
                   className={cn('shrink-0 inline-flex items-center gap-2 h-9 px-3.5 rounded-full border text-sm whitespace-nowrap transition-colors',
-                    on ? 'border-[#2a2322] bg-[#2a2322] text-white font-semibold' : 'border-[#e3d6cc] bg-white text-[#1d1716] font-medium hover:border-[#d9c7b9]')}>
+                    on ? 'border-brand-ink bg-brand-ink text-white font-semibold' : 'border-[#e3d6cc] bg-white text-[#1d1716] font-medium hover:border-[#d9c7b9]')}>
                   <Icon className="w-4 h-4" {...ICON} />{c.label}
                   <span className={cn('text-xs font-normal tabular-nums', on ? 'text-white/70' : 'text-gray-400')}>{c.n}</span>
                 </button>
@@ -859,7 +859,7 @@ function Ledger({ s, branchId, rows, view, setView, patchView, onCard }: LedgerP
           <div className="px-5 py-14 text-center border-t border-[#f0e8e2]">
             <List className="w-9 h-9 mx-auto text-gray-300" {...ICON} />
             <p className="mt-2 font-medium text-[#1d1716]">No movements {filtered ? 'match these filters' : sub === 'today' ? 'today' : `in the ${sub}`}</p>
-            {filtered && <button type="button" onClick={() => patchView({ q: '', type: 'all' })} className="mt-1 text-sm font-semibold text-[#c8151d] hover:underline">Clear filters</button>}
+            {filtered && <button type="button" onClick={() => patchView({ q: '', type: 'all' })} className="mt-1 text-sm font-semibold text-primary hover:underline">Clear filters</button>}
           </div>
         ) : (
           <>
@@ -911,7 +911,7 @@ function Ledger({ s, branchId, rows, view, setView, patchView, onCard }: LedgerP
                         <td className={cn(td, 'pl-5')}><p className="font-medium text-[#1d1716] whitespace-nowrap">{fmtTime(e.at)}</p><p className="text-xs text-gray-400 whitespace-nowrap">{ago(e.at)}</p></td>
                         <td className={cn(td, 'pr-3')}>{orderHead(e, isOpen)}</td>
                         <td className={td}><TypePill type="online_sale" /></td>
-                        <td className={cn(td, 'pr-4 text-right font-bold tabular-nums text-[#c8151d]')}><p className="line-clamp-2 break-words" title={orderQty(e.lines)}>{orderQty(e.lines)}</p></td>
+                        <td className={cn(td, 'pr-4 text-right font-bold tabular-nums text-primary')}><p className="line-clamp-2 break-words" title={orderQty(e.lines)}>{orderQty(e.lines)}</p></td>
                         <td className={cn(td, 'pr-3 text-[#3d3230]')}><p className="truncate" title={first.reason}>{first.reason}</p></td>
                         <td className={cn(td, 'pr-3 text-[#3d3230]')}><p className="truncate">{first.user}</p></td>
                         <td className={cn(td, 'pr-5 text-gray-600')}><p className="truncate">{e.ref}</p></td>
@@ -951,7 +951,7 @@ function Ledger({ s, branchId, rows, view, setView, patchView, onCard }: LedgerP
                             <ProductThumb p={p} color={colorOf(p)} />
                             <div className="flex-1 min-w-0">
                               <div className="flex items-start justify-between gap-2">
-                                <button type="button" onClick={() => onCard(m.productId)} className="min-w-0 truncate text-left font-semibold text-[#1d1716] hover:text-[#c8151d]">{p?.name ?? m.productId}</button>
+                                <button type="button" onClick={() => onCard(m.productId)} className="min-w-0 truncate text-left font-semibold text-[#1d1716] hover:text-primary">{p?.name ?? m.productId}</button>
                                 <span className={cn('shrink-0 font-bold tabular-nums', qtyTone(m.qty))}>{signed(m.qty, p)}</span>
                               </div>
                               <p className="text-xs text-gray-500 truncate">{p?.sku ?? '—'} · {fmtTime(m.at)} · {ago(m.at)}</p>
@@ -969,7 +969,7 @@ function Ledger({ s, branchId, rows, view, setView, patchView, onCard }: LedgerP
                           {orderHead(e, isOpen)}
                           <div className="mt-1.5 pl-[52px] flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                             <TypePill type="online_sale" />
-                            <span className="min-w-0 text-sm font-bold text-[#c8151d] tabular-nums break-words">{orderQty(e.lines)}</span>
+                            <span className="min-w-0 text-sm font-bold text-primary tabular-nums break-words">{orderQty(e.lines)}</span>
                           </div>
                           <p className="mt-1 pl-[52px] text-xs text-gray-400 truncate">{fmtTime(e.at)} · {ago(e.at)} · {e.lines[0].user} · {e.ref}</p>
                           {isOpen && (
@@ -978,7 +978,7 @@ function Ledger({ s, branchId, rows, view, setView, patchView, onCard }: LedgerP
                                 const p = byId.get(m.productId);
                                 return (
                                   <li key={m.id} className="flex items-center justify-between gap-2 min-w-0">
-                                    <button type="button" onClick={() => onCard(m.productId)} className="min-w-0 truncate text-left text-sm font-semibold text-[#1d1716] hover:text-[#c8151d]">{p?.name ?? m.productId}</button>
+                                    <button type="button" onClick={() => onCard(m.productId)} className="min-w-0 truncate text-left text-sm font-semibold text-[#1d1716] hover:text-primary">{p?.name ?? m.productId}</button>
                                     <span className={cn('shrink-0 text-sm font-bold tabular-nums', qtyTone(m.qty))}>{signed(m.qty, p)}</span>
                                   </li>
                                 );
@@ -1056,7 +1056,7 @@ function RecordDialog({ s, branchId, initialPid, onClose }: { s: AppState; branc
         <div className="flex flex-wrap gap-1.5">
           {RECORD_TYPES.map((r) => (
             <button key={r.type} onClick={() => { setType(r.type); setReason(r.reasons[0]); setApproved(false); }}
-              className={cn('px-3 py-1.5 rounded-lg text-xs font-medium border', type === r.type ? 'bg-[#c8151d] text-white border-[#c8151d]' : 'border-gray-200 text-gray-600 hover:bg-gray-50')}>
+              className={cn('px-3 py-1.5 rounded-lg text-xs font-medium border', type === r.type ? 'bg-primary text-white border-primary' : 'border-gray-200 text-gray-600 hover:bg-gray-50')}>
               {r.label}
             </button>
           ))}
@@ -1245,7 +1245,7 @@ function StockTake({ s, branchId, canEdit, blind }: { s: AppState; branchId: str
     <>
       {/* Progress banner (or the "start a count" card) */}
       {draft ? (
-        <section className="rounded-2xl bg-[#2a2322] text-white px-4 sm:px-5 py-4 sm:py-5 mb-5 min-w-0">
+        <section className="rounded-2xl bg-brand-ink text-white px-4 sm:px-5 py-4 sm:py-5 mb-5 min-w-0">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="min-w-0">
               <p className="text-[11px] sm:text-xs uppercase tracking-[0.14em] text-[#d29a6f]" style={OSWALD}>Count in progress · Started {fmtTime(draft.startedAt)}</p>
@@ -1273,7 +1273,7 @@ function StockTake({ s, branchId, canEdit, blind }: { s: AppState; branchId: str
         <section className="rounded-2xl border border-[#eadfd6] bg-[#f7f3ef] px-4 sm:px-5 py-4 sm:py-5 mb-5 min-w-0">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs uppercase tracking-[0.14em] text-[#ae754d]" style={OSWALD}>No count in progress</p>
+              <p className="text-[11px] sm:text-xs uppercase tracking-[0.14em] text-primary" style={OSWALD}>No count in progress</p>
               <h2 className="mt-1 text-3xl sm:text-4xl font-semibold uppercase leading-none text-[#1d1716]" style={OSWALD}>Start a count</h2>
               <p className="mt-2 text-sm text-[#5b4f4b]">Pick what to count, then start. Entered quantities are saved as you go.</p>
             </div>
@@ -1289,7 +1289,7 @@ function StockTake({ s, branchId, canEdit, blind }: { s: AppState; branchId: str
           <div className="relative flex-1 min-w-0 basis-full md:basis-64">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" {...ICON} />
             <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Find product" aria-label="Find product"
-              className="w-full h-11 rounded-xl border border-[#e3d6cc] bg-white pl-9 pr-9 text-sm outline-none focus:border-[#c8151d]/50 focus:ring-4 focus:ring-[#c8151d]/10" />
+              className="w-full h-11 rounded-xl border border-[#e3d6cc] bg-white pl-9 pr-9 text-sm outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10" />
             {q && <button type="button" onClick={() => { setQ(''); setPage(1); }} aria-label="Clear search" className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-700"><X className="w-4 h-4" /></button>}
           </div>
           <div className="flex w-full md:w-auto rounded-xl bg-[#ece4dd] p-1" role="group" aria-label="Filter by count status">
@@ -1350,7 +1350,7 @@ function StockTake({ s, branchId, canEdit, blind }: { s: AppState; branchId: str
                   </div>
                   <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-8 min-w-0">
                     <span className="text-xs text-gray-600">{c.counted} counted · {c.variances} variance{c.variances === 1 ? '' : 's'}</span>
-                    <span className={cn('min-w-16 text-right text-sm font-semibold tabular-nums', c.value < 0 ? 'text-[#c8151d]' : c.value > 0 ? 'text-[#2f4a9e]' : 'text-gray-500')}>{signedPeso(c.value)}</span>
+                    <span className={cn('min-w-16 text-right text-sm font-semibold tabular-nums', c.value < 0 ? 'text-primary' : c.value > 0 ? 'text-[#2f4a9e]' : 'text-gray-500')}>{signedPeso(c.value)}</span>
                   </div>
                 </li>
               ))}
@@ -1380,7 +1380,7 @@ function ScopePills({ scopes, value, onPick, dark }: { scopes: { id: string; nam
             className={cn('shrink-0 inline-flex items-center gap-2 h-9 px-3.5 rounded-full border text-sm whitespace-nowrap transition-colors',
               dark
                 ? on ? 'border-white bg-white text-[#1d1716] font-semibold' : 'border-white/25 text-white font-medium hover:border-white/50'
-                : on ? 'border-[#2a2322] bg-[#2a2322] text-white font-semibold' : 'border-[#e3d6cc] bg-white text-[#1d1716] font-medium hover:border-[#d9c7b9]')}>
+                : on ? 'border-brand-ink bg-brand-ink text-white font-semibold' : 'border-[#e3d6cc] bg-white text-[#1d1716] font-medium hover:border-[#d9c7b9]')}>
             {c.name}
             <span className={cn('text-xs font-normal tabular-nums', on ? (dark ? 'text-[#5b4f4b]' : 'text-white/70') : dark ? 'text-white/60' : 'text-gray-400')}>{c.done}/{c.total}</span>
           </button>
@@ -1398,8 +1398,8 @@ function CountLine({ r, blind, editable, onChange, onBump }: { r: CountRow; blin
   const status = !counted ? { text: 'Not counted', cls: 'text-gray-400 font-medium' }
     : blind ? { text: 'Counted', cls: 'text-[#1d1716]' }
       : r.variance === 0 ? { text: 'Matches', cls: 'text-[#1f6b3f]' }
-        : { text: signedQty(r.variance, unit), cls: r.variance < 0 ? 'text-[#c8151d]' : 'text-[#2f4a9e]' };
-  const step = 'w-9 h-10 sm:w-10 shrink-0 inline-flex items-center justify-center rounded-xl border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-[#faf6f2] disabled:opacity-40 disabled:pointer-events-none';
+        : { text: signedQty(r.variance, unit), cls: r.variance < 0 ? 'text-primary' : 'text-[#2f4a9e]' };
+  const step = 'w-9 h-10 sm:w-10 shrink-0 inline-flex items-center justify-center rounded-xl border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-background disabled:opacity-40 disabled:pointer-events-none';
   return (
     <li className={cn('grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center gap-x-4 gap-y-2 px-3 sm:px-5 py-3 border-t border-[#f0e8e2]', off && !blind && 'bg-[#fdf4f2]')}>
       <div className="min-w-0">
@@ -1417,7 +1417,7 @@ function CountLine({ r, blind, editable, onChange, onBump }: { r: CountRow; blin
         <div className="relative w-[76px] sm:w-[88px] shrink-0">
           <input type="text" inputMode="decimal" value={r.raw} disabled={!editable} placeholder="—"
             onChange={(e) => onChange(e.target.value.replace(',', '.'))} aria-label={`Counted ${unit} of ${r.p.name}`}
-            className={cn('w-full h-10 rounded-xl border bg-white pl-3 pr-8 text-[15px] font-semibold tabular-nums text-[#1d1716] outline-none placeholder:font-normal placeholder:text-gray-400 focus:ring-4 focus:ring-[#c8151d]/10 disabled:bg-[#f6f0eb]',
+            className={cn('w-full h-10 rounded-xl border bg-white pl-3 pr-8 text-[15px] font-semibold tabular-nums text-[#1d1716] outline-none placeholder:font-normal placeholder:text-gray-400 focus:ring-4 focus:ring-primary/10 disabled:bg-[#f6f0eb]',
               !counted ? 'border-[#e3d6cc]' : blind ? 'border-[#9c8f88]' : r.variance === 0 ? 'border-[#1f6b3f]/60' : 'border-[#e59a9e]')} />
           <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400">{unit}</span>
         </div>
@@ -1442,7 +1442,7 @@ function CountApproval({ rows, limit, total, value, onCancel, onConfirm }: { row
         {rows.map((r) => (
           <li key={r.p.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
             <span className="min-w-0 truncate text-[#1d1716]">{r.p.name}</span>
-            <span className={cn('shrink-0 font-semibold tabular-nums', r.variance < 0 ? 'text-[#c8151d]' : 'text-[#2f4a9e]')}>{signedQty(r.variance, countUnit(r.p))}</span>
+            <span className={cn('shrink-0 font-semibold tabular-nums', r.variance < 0 ? 'text-primary' : 'text-[#2f4a9e]')}>{signedQty(r.variance, countUnit(r.p))}</span>
           </li>
         ))}
       </ul>
@@ -1587,7 +1587,7 @@ function Transfers({ s, branchId, canEdit }: { s: AppState; branchId: string; ca
   if (!hasOthers && mine.length === 0) {
     return (
       <CatalogCard className="px-5 py-14 sm:py-20 text-center">
-        <span className="mx-auto w-14 h-14 rounded-2xl bg-[#f6f0eb] text-[#ae754d] flex items-center justify-center"><ArrowLeftRight className="w-7 h-7" {...ICON} /></span>
+        <span className="mx-auto w-14 h-14 rounded-2xl bg-[#f6f0eb] text-primary flex items-center justify-center"><ArrowLeftRight className="w-7 h-7" {...ICON} /></span>
         <h2 className="mt-4 text-[26px] md:text-[28px] leading-none uppercase text-[#1d1716]" style={OSWALD}>No other branches yet</h2>
         <p className="mt-3 mx-auto max-w-md text-sm text-[#5b4f4b] leading-relaxed">Transfers move stock between branches. They appear here once your account has more than one branch.</p>
       </CatalogCard>
@@ -1610,7 +1610,7 @@ function Transfers({ s, branchId, canEdit }: { s: AppState; branchId: string; ca
     const Icon = inbound ? ArrowDownLeft : ArrowUpRight;
     return (
       <span className="inline-flex items-start gap-2 min-w-0">
-        <Icon className={cn('w-4 h-4 shrink-0 mt-0.5', inbound ? 'text-[#1f6b3f]' : 'text-[#c8151d]')} {...ICON} aria-label={inbound ? 'Incoming' : 'Outgoing'} />
+        <Icon className={cn('w-4 h-4 shrink-0 mt-0.5', inbound ? 'text-[#1f6b3f]' : 'text-primary')} {...ICON} aria-label={inbound ? 'Incoming' : 'Outgoing'} />
         <span className="min-w-0 break-words">
           {branchName(s, t.fromBranchId)} <span className="text-gray-400">→</span> {branchName(s, t.toBranchId)}
           {isRequest(t) && <span className="text-gray-500"> ({requesterOf(t) === branchId ? 'we asked' : 'they asked'})</span>}
@@ -1636,13 +1636,13 @@ function Transfers({ s, branchId, canEdit }: { s: AppState; branchId: string; ca
                   <TrPill status={t.status} />
                 </div>
                 <p className="mt-3 text-sm text-[#3d3230] leading-relaxed">{trItemSummary(s, t)}</p>
-                <button type="button" onClick={() => setOpenId(t.id)} className="mt-2 self-start inline-flex items-center gap-1 text-sm font-semibold text-[#ae754d] hover:underline underline-offset-2">
+                <button type="button" onClick={() => setOpenId(t.id)} className="mt-2 self-start inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline underline-offset-2">
                   View details<ArrowRight className="w-4 h-4" {...ICON} />
                 </button>
                 <div className="mt-auto pt-3">
                   {canEdit ? (
                     <button type="button" onClick={() => receiveTransfer(t)}
-                      className="w-full h-11 px-3 rounded-xl bg-[#2a2322] text-sm font-semibold text-white hover:bg-[#1d1716]">Mark received · add to stock</button>
+                      className="w-full h-11 px-3 rounded-xl bg-brand-ink text-sm font-semibold text-white hover:bg-[#1d1716]">Mark received · add to stock</button>
                   ) : (
                     <p className="flex items-center gap-2 h-11 text-sm text-gray-500"><Clock className="w-4 h-4" {...ICON} />Waiting for staff to receive</p>
                   )}
@@ -1652,7 +1652,7 @@ function Transfers({ s, branchId, canEdit }: { s: AppState; branchId: string; ca
             {asks.map((t) => (
               <article key={t.id} className="flex flex-col rounded-2xl border border-[#ecc4a3] bg-[#fffdfb] p-4 min-w-0">
                 <div className="flex items-start gap-3">
-                  <HandHelping className="w-6 h-6 shrink-0 text-[#ae754d]" {...ICON} />
+                  <HandHelping className="w-6 h-6 shrink-0 text-primary" {...ICON} />
                   <div className="min-w-0 flex-1">
                     <h3 className="text-[15px] font-semibold leading-snug text-[#1d1716] break-words">{branchName(s, t.toBranchId)} is asking for stock</h3>
                     <p className="mt-1 text-xs text-gray-500">{t.number} · {trWhen(t.createdAt)}</p>
@@ -1660,15 +1660,15 @@ function Transfers({ s, branchId, canEdit }: { s: AppState; branchId: string; ca
                   <TrPill status={t.status} />
                 </div>
                 <p className="mt-3 text-sm text-[#3d3230] leading-relaxed">{trItemSummary(s, t)}</p>
-                <button type="button" onClick={() => setOpenId(t.id)} className="mt-2 self-start inline-flex items-center gap-1 text-sm font-semibold text-[#ae754d] hover:underline underline-offset-2">
+                <button type="button" onClick={() => setOpenId(t.id)} className="mt-2 self-start inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline underline-offset-2">
                   View details<ArrowRight className="w-4 h-4" {...ICON} />
                 </button>
                 <div className="mt-auto pt-3">
                   {canEdit ? (
                     <div className="flex items-center gap-2">
                       <button type="button" onClick={() => approveAndSend(s, t)}
-                        className="flex-1 h-11 px-3 rounded-xl bg-[#2a2322] text-sm font-semibold text-white hover:bg-[#1d1716] whitespace-nowrap">Approve &amp; send</button>
-                      <button type="button" onClick={() => decline(t)} className="h-11 px-3 text-sm font-semibold text-[#c8151d] hover:underline underline-offset-2">Decline</button>
+                        className="flex-1 h-11 px-3 rounded-xl bg-brand-ink text-sm font-semibold text-white hover:bg-[#1d1716] whitespace-nowrap">Approve &amp; send</button>
+                      <button type="button" onClick={() => decline(t)} className="h-11 px-3 text-sm font-semibold text-primary hover:underline underline-offset-2">Decline</button>
                     </div>
                   ) : (
                     <p className="flex items-center gap-2 h-11 text-sm text-gray-500"><Clock className="w-4 h-4" {...ICON} />Waiting for a manager</p>
@@ -1717,7 +1717,7 @@ function Transfers({ s, branchId, canEdit }: { s: AppState; branchId: string; ca
                 {shown.map((t) => (
                   <tr key={t.id} tabIndex={0} onClick={() => setOpenId(t.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(t.id); } }}
                     aria-label={`Open ${t.number}`}
-                    className="border-t border-[#f0e8e2] cursor-pointer hover:bg-[#fbf7f3] focus-visible:outline-2 focus-visible:outline-[#c8151d]/40 focus-visible:-outline-offset-2">
+                    className="border-t border-[#f0e8e2] cursor-pointer hover:bg-[#fbf7f3] focus-visible:outline-2 focus-visible:outline-primary/40 focus-visible:-outline-offset-2">
                     <td className="py-4 pl-5 font-semibold text-[#1d1716] whitespace-nowrap">{t.number}</td>
                     <td className="py-4 pr-3 text-[#1d1716]">{route(t)}</td>
                     <td className="py-4 pr-3 text-[#3d3230]">{trItemNames(s, t)}</td>
@@ -1792,7 +1792,7 @@ function TransferSheet({ s, t, branchId, canEdit, onClose, onReceive, onCount, o
               <SheetTitle className="mt-2 text-3xl leading-none uppercase font-normal text-[#1d1716] break-words" style={OSWALD}>{inbound ? `From ${from}` : `To ${to}`}</SheetTitle>
               <SheetDescription className="mt-2 text-[13px] text-[#6b5f5a]">{from} → {to} · created {trWhen(t.createdAt)}</SheetDescription>
             </div>
-            <SheetClose className="w-11 h-11 rounded-xl border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-[#faf6f2] shrink-0" aria-label="Close">
+            <SheetClose className="w-11 h-11 rounded-xl border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background shrink-0" aria-label="Close">
               <X className="w-5 h-5" {...ICON} />
             </SheetClose>
           </div>
@@ -1822,7 +1822,7 @@ function TransferSheet({ s, t, branchId, canEdit, onClose, onReceive, onCount, o
             <ol className="mt-3 space-y-3">
               {steps.map((st, i) => (
                 <li key={i} className="flex gap-3">
-                  <span className="mt-1.5 w-2.5 h-2.5 rounded-full bg-[#2a2322] shrink-0" />
+                  <span className="mt-1.5 w-2.5 h-2.5 rounded-full bg-brand-ink shrink-0" />
                   <span className="min-w-0 text-sm">
                     <span className="block font-medium text-[#1d1716]">{st.label}</span>
                     <span className="block text-xs text-gray-500">{fmtDateTime(st.at)}{st.by ? ` · ${st.by}` : ''}</span>
@@ -1853,14 +1853,14 @@ function TransferSheet({ s, t, branchId, canEdit, onClose, onReceive, onCount, o
           </div>
           {canReceive && (
             <div className="space-y-2">
-              <button type="button" onClick={() => { onReceive(); onClose(); }} className="w-full h-12 px-4 rounded-xl bg-[#2a2322] text-sm sm:text-base font-semibold text-white hover:bg-[#1d1716]">Mark received · add to stock</button>
-              <button type="button" onClick={onCount} className="text-sm font-semibold text-[#ae754d] hover:underline underline-offset-2">Received a different amount?</button>
+              <button type="button" onClick={() => { onReceive(); onClose(); }} className="w-full h-12 px-4 rounded-xl bg-brand-ink text-sm sm:text-base font-semibold text-white hover:bg-[#1d1716]">Mark received · add to stock</button>
+              <button type="button" onClick={onCount} className="text-sm font-semibold text-primary hover:underline underline-offset-2">Received a different amount?</button>
             </div>
           )}
           {canSend && (
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => { onSend(); onClose(); }} className="flex-1 h-12 px-4 rounded-xl bg-[#2a2322] text-sm sm:text-base font-semibold text-white hover:bg-[#1d1716]">Approve &amp; send</button>
-              <button type="button" onClick={onDecline} className="h-12 px-3 text-sm font-semibold text-[#c8151d] hover:underline underline-offset-2">Decline</button>
+              <button type="button" onClick={() => { onSend(); onClose(); }} className="flex-1 h-12 px-4 rounded-xl bg-brand-ink text-sm sm:text-base font-semibold text-white hover:bg-[#1d1716]">Approve &amp; send</button>
+              <button type="button" onClick={onDecline} className="h-12 px-3 text-sm font-semibold text-primary hover:underline underline-offset-2">Decline</button>
             </div>
           )}
         </div>
@@ -1936,7 +1936,7 @@ function NewTransferDialog({ s, branchId, onClose }: { s: AppState; branchId: st
           {([['send', 'Send to another branch', ArrowUpRight], ['request', 'Request from another branch', ArrowDownLeft]] as const).map(([k, label, Icon]) => (
             <button key={k} type="button" role="radio" aria-checked={mode === k} onClick={() => setMode(k)}
               className={cn('flex items-center gap-2 h-11 px-3 rounded-xl border text-sm font-semibold text-left',
-                mode === k ? 'border-[#2a2322] bg-[#2a2322] text-white' : 'border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-[#faf6f2]')}>
+                mode === k ? 'border-brand-ink bg-brand-ink text-white' : 'border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-background')}>
               <Icon className="w-4 h-4 shrink-0" {...ICON} />{label}
             </button>
           ))}
@@ -2063,11 +2063,11 @@ function StockCard({ s, branchId, productId, onClose, onOpenLevels }: { s: AppSt
           <div className="flex items-start gap-3">
             <ProductThumb p={p} color={top?.color} className="w-14 h-14 text-2xl" />
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#ae754d]">Stock card</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Stock card</p>
               <SheetTitle className="mt-0.5 text-2xl sm:text-3xl leading-none uppercase font-normal text-[#1d1716] break-words" style={OSWALD}>{p.name}</SheetTitle>
               <SheetDescription className="mt-1.5 text-[13px] text-[#6b5f5a]">{p.sku} · per {u} · {top?.name ?? 'Uncategorised'} · {branchName(s, branchId)}</SheetDescription>
             </div>
-            <SheetClose className="w-11 h-11 rounded-xl border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-[#faf6f2] shrink-0" aria-label="Close">
+            <SheetClose className="w-11 h-11 rounded-xl border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background shrink-0" aria-label="Close">
               <X className="w-5 h-5" {...ICON} />
             </SheetClose>
           </div>
@@ -2091,7 +2091,7 @@ function StockCard({ s, branchId, productId, onClose, onOpenLevels }: { s: AppSt
             <p className="text-sm text-[#3d3230]">Last 7 days: +{qty(week.inQ)} in · −{qty(week.outQ)} out · {week.n} movement{week.n === 1 ? '' : 's'}</p>
             <button type="button" aria-pressed={hideSales} onClick={() => setHideSales((v) => !v)}
               className={cn('inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border text-sm font-semibold whitespace-nowrap transition-colors',
-                hideSales ? 'border-[#2a2322] bg-[#2a2322] text-white' : 'border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-[#faf6f2]')}>
+                hideSales ? 'border-brand-ink bg-brand-ink text-white' : 'border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-background')}>
               <Funnel className="w-4 h-4" {...ICON} />Hide sales
             </button>
           </div>
@@ -2121,7 +2121,7 @@ function StockCard({ s, branchId, productId, onClose, onOpenLevels }: { s: AppSt
 
         <div className="shrink-0 flex gap-2 border-t border-[#eadfd6] bg-[#fffdfb] px-4 sm:px-5 py-4">
           <OutlineButton onClick={exportCard} className="h-12"><Download className="w-4 h-4" {...ICON} />Export</OutlineButton>
-          <button type="button" onClick={() => onOpenLevels(p)} className="flex-1 h-12 px-4 rounded-xl bg-[#2a2322] text-sm sm:text-base font-semibold text-white hover:bg-[#1d1716] whitespace-nowrap">Open in Stock levels</button>
+          <button type="button" onClick={() => onOpenLevels(p)} className="flex-1 h-12 px-4 rounded-xl bg-brand-ink text-sm sm:text-base font-semibold text-white hover:bg-[#1d1716] whitespace-nowrap">Open in Stock levels</button>
         </div>
       </SheetContent>
     </Sheet>
@@ -2194,7 +2194,7 @@ function rejectReceiving(r: Receiving, reason: string) {
 const RCV_STATUS: Record<RcvStatusKey, { label: string; cls: string; dot: string }> = {
   awaiting: { label: 'Awaiting approval', cls: 'bg-[#fdf1e3] text-[#b45a12]', dot: '#d9822b' },
   posted: { label: 'Posted', cls: 'bg-[#e8f4eb] text-[#2e6b3a]', dot: '#2e9a4a' },
-  rejected: { label: 'Rejected', cls: 'bg-[#fdecec] text-[#c8151d]', dot: '#c8151d' },
+  rejected: { label: 'Rejected', cls: 'bg-[#fdecec] text-primary', dot: '#e10600' },
 };
 const RCV_SEGS: { key: 'all' | RcvStatusKey; label: string }[] = [{ key: 'all', label: 'All' }, { key: 'posted', label: 'Posted' }, { key: 'awaiting', label: 'Awaiting' }, { key: 'rejected', label: 'Rejected' }];
 
@@ -2281,16 +2281,16 @@ function ReceivingTab({ s, list, rows, view, canApprove, threshold, setView, pat
                 </div>
                 <p className="mt-1 text-xs text-gray-500">{r.receiptNo} · {whenText(r.at)} · {r.by}</p>
                 <p className="mt-3 text-sm text-[#3d3230] leading-relaxed">{itemSummary(s, r)}</p>
-                <button type="button" onClick={() => onOpen(r.id)} className="mt-2 self-start inline-flex items-center gap-1 text-sm font-semibold text-[#ae754d] hover:underline underline-offset-2">
+                <button type="button" onClick={() => onOpen(r.id)} className="mt-2 self-start inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline underline-offset-2">
                   View details<ArrowRight className="w-4 h-4" {...ICON} />
                 </button>
                 <div className="mt-auto pt-3">
                   {canApprove ? (
                     <div className="flex gap-2">
                       <button type="button" onClick={() => onReject(r)}
-                        className="h-11 px-4 rounded-xl border border-[#eadfd6] bg-white text-sm font-semibold text-[#c8151d] hover:bg-[#fdf3f2]">Reject</button>
+                        className="h-11 px-4 rounded-xl border border-[#eadfd6] bg-white text-sm font-semibold text-primary hover:bg-[#fdf3f2]">Reject</button>
                       <button type="button" onClick={() => onApprove(r)}
-                        className="flex-1 h-11 px-3 rounded-xl bg-[#2a2322] text-sm font-semibold text-white hover:bg-[#1d1716] whitespace-nowrap">Approve &amp; post to stock</button>
+                        className="flex-1 h-11 px-3 rounded-xl bg-brand-ink text-sm font-semibold text-white hover:bg-[#1d1716] whitespace-nowrap">Approve &amp; post to stock</button>
                     </div>
                   ) : (
                     <p className="flex items-center gap-2 h-11 text-sm text-gray-500"><Clock className="w-4 h-4" {...ICON} />Waiting for a manager</p>
@@ -2309,14 +2309,14 @@ function ReceivingTab({ s, list, rows, view, canApprove, threshold, setView, pat
             <div className="relative flex-1 min-w-0 basis-full md:basis-64">
               <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" {...ICON} />
               <input value={view.q} onChange={(e) => patchView({ q: e.target.value })} placeholder="Search DR no. or product" aria-label="Search DR no. or product"
-                className="w-full h-11 rounded-xl border border-[#e3d6cc] bg-white pl-9 pr-9 text-sm outline-none focus:border-[#c8151d]/50 focus:ring-4 focus:ring-[#c8151d]/10" />
+                className="w-full h-11 rounded-xl border border-[#e3d6cc] bg-white pl-9 pr-9 text-sm outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10" />
               {view.q && <button type="button" onClick={() => patchView({ q: '' })} aria-label="Clear search" className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-700"><X className="w-4 h-4" /></button>}
             </div>
             <label className="relative w-full sm:w-auto">
               <span className="sr-only">Supplier</span>
               <Truck className="w-4 h-4 text-[#1d1716] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" {...ICON} />
               <select value={view.supplier} onChange={(e) => patchView({ supplier: e.target.value })}
-                className="appearance-none w-full sm:w-auto sm:max-w-[240px] h-11 rounded-xl border border-[#e3d6cc] bg-white pl-9 pr-9 text-sm font-semibold text-[#1d1716] truncate outline-none focus:border-[#c8151d]/50 focus:ring-4 focus:ring-[#c8151d]/10">
+                className="appearance-none w-full sm:w-auto sm:max-w-[240px] h-11 rounded-xl border border-[#e3d6cc] bg-white pl-9 pr-9 text-sm font-semibold text-[#1d1716] truncate outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10">
                 <option value="all">All suppliers</option>
                 {suppliers.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
@@ -2337,7 +2337,7 @@ function ReceivingTab({ s, list, rows, view, canApprove, threshold, setView, pat
           <div className="px-5 py-14 text-center border-t border-[#f0e8e2]">
             <PackageCheck className="w-9 h-9 mx-auto text-gray-300" {...ICON} />
             <p className="mt-2 font-medium text-[#1d1716]">{list.length ? 'No deliveries match these filters' : 'No deliveries received yet'}</p>
-            {filtered && <button type="button" onClick={() => patchView({ q: '', supplier: 'all', status: 'all' })} className="mt-1 text-sm font-semibold text-[#c8151d] hover:underline">Clear filters</button>}
+            {filtered && <button type="button" onClick={() => patchView({ q: '', supplier: 'all', status: 'all' })} className="mt-1 text-sm font-semibold text-primary hover:underline">Clear filters</button>}
           </div>
         ) : (
           <>
@@ -2358,7 +2358,7 @@ function ReceivingTab({ s, list, rows, view, canApprove, threshold, setView, pat
                 {shown.map((r) => (
                   <tr key={r.id} tabIndex={0} onClick={() => onOpen(r.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(r.id); } }}
                     aria-label={`Open ${r.receiptNo} from ${r.supplierName}`}
-                    className="border-t border-[#f0e8e2] cursor-pointer hover:bg-[#fbf7f3] focus-visible:outline-2 focus-visible:outline-[#c8151d]/40 focus-visible:-outline-offset-2">
+                    className="border-t border-[#f0e8e2] cursor-pointer hover:bg-[#fbf7f3] focus-visible:outline-2 focus-visible:outline-primary/40 focus-visible:-outline-offset-2">
                     <td className="py-4 pl-5 text-gray-600 whitespace-nowrap">{whenText(r.at)}</td>
                     <td className="py-4 font-semibold text-[#1d1716] whitespace-nowrap">{r.receiptNo}</td>
                     <td className="py-4 pr-3 font-semibold text-[#1d1716]">{r.supplierName}</td>
@@ -2413,7 +2413,7 @@ function shelfLife(l: RcvLine) {
   const prod = l.producedOn ? dayDate(l.producedOn) : null;
   const span = prod ? Math.max(1, Math.round((exp.getTime() - prod.getTime()) / DAY_MS)) : 0;
   const pct = prod ? Math.max(0, Math.min(1, (today.getTime() - prod.getTime()) / DAY_MS / span)) : null;
-  if (left < 0) return { left, pct, label: 'Expired', cls: 'bg-[#fdecec] text-[#c8151d]', bar: '#c8151d', Icon: AlertTriangle };
+  if (left < 0) return { left, pct, label: 'Expired', cls: 'bg-[#fdecec] text-primary', bar: '#e10600', Icon: AlertTriangle };
   if (left <= 2) return { left, pct, label: left === 0 ? 'Use today' : `Use soon · ${left} day${left === 1 ? '' : 's'} left`, cls: 'bg-[#fdf1e3] text-[#b45a12]', bar: '#d9822b', Icon: Clock };
   return { left, pct, label: `Fresh · ${left} days left`, cls: 'bg-[#e8f4eb] text-[#2e6b3a]', bar: '#2e9a4a', Icon: Leaf };
 }
@@ -2485,7 +2485,7 @@ function ReceivingSheet({ s, r, canApprove, onClose, onApprove, onReject }: { s:
               <SheetTitle className="mt-2 text-3xl leading-none uppercase font-normal text-[#1d1716] break-words" style={OSWALD}>{r.supplierName}</SheetTitle>
               <SheetDescription className="mt-2 text-[13px] text-[#6b5f5a]">Received {whenText(r.at)} by {r.by}</SheetDescription>
             </div>
-            <SheetClose className="w-11 h-11 rounded-xl border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-[#faf6f2] shrink-0" aria-label="Close">
+            <SheetClose className="w-11 h-11 rounded-xl border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background shrink-0" aria-label="Close">
               <X className="w-5 h-5" {...ICON} />
             </SheetClose>
           </div>
@@ -2521,14 +2521,14 @@ function ReceivingSheet({ s, r, canApprove, onClose, onApprove, onReject }: { s:
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
             <div>
               <p className="text-xs text-[#5b4f4b]">Total value</p>
-              <p className="text-3xl sm:text-4xl leading-none text-[#c8151d] tabular-nums" style={OSWALD}>{peso(total)}</p>
+              <p className="text-3xl sm:text-4xl leading-none text-primary tabular-nums" style={OSWALD}>{peso(total)}</p>
             </div>
-            <p className={cn('text-sm sm:text-right min-w-0 break-words', r.status === 'rejected' ? 'text-[#c8151d]' : 'text-[#5b4f4b]')}>{statusLine}</p>
+            <p className={cn('text-sm sm:text-right min-w-0 break-words', r.status === 'rejected' ? 'text-primary' : 'text-[#5b4f4b]')}>{statusLine}</p>
           </div>
           {r.status === 'awaiting' && canApprove && (
             <div className="flex gap-2">
-              <button type="button" onClick={onReject} className="h-12 px-5 rounded-xl border border-[#eadfd6] bg-white text-sm font-semibold text-[#c8151d] hover:bg-[#fdf3f2]">Reject</button>
-              <button type="button" onClick={onApprove} className="flex-1 h-12 px-4 rounded-xl bg-[#2a2322] text-sm sm:text-base font-semibold text-white hover:bg-[#1d1716]">Approve &amp; post to stock</button>
+              <button type="button" onClick={onReject} className="h-12 px-5 rounded-xl border border-[#eadfd6] bg-white text-sm font-semibold text-primary hover:bg-[#fdf3f2]">Reject</button>
+              <button type="button" onClick={onApprove} className="flex-1 h-12 px-4 rounded-xl bg-brand-ink text-sm sm:text-base font-semibold text-white hover:bg-[#1d1716]">Approve &amp; post to stock</button>
             </div>
           )}
         </div>
@@ -2556,12 +2556,12 @@ function RejectDialog({ s, r, onClose }: { s: AppState; r: Receiving; onClose: (
         <div className="flex flex-wrap gap-1.5">
           {QUICK_REJECT.map((q) => (
             <button key={q} type="button" onClick={() => setReason(q)}
-              className={cn('h-8 px-3 rounded-full border text-xs font-medium', reason === q ? 'border-[#2a2322] bg-[#2a2322] text-white' : 'border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-[#faf6f2]')}>{q}</button>
+              className={cn('h-8 px-3 rounded-full border text-xs font-medium', reason === q ? 'border-brand-ink bg-brand-ink text-white' : 'border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-background')}>{q}</button>
           ))}
         </div>
         <Field label="Reason">
           <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Why is this delivery rejected?" autoFocus
-            className="w-full rounded-xl border border-[#e3d6cc] bg-white px-3 py-2 text-sm outline-none focus:border-[#c8151d]/50 focus:ring-4 focus:ring-[#c8151d]/10" />
+            className="w-full rounded-xl border border-[#e3d6cc] bg-white px-3 py-2 text-sm outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10" />
         </Field>
         <DialogFooter className="justify-end flex-wrap gap-2">
           <OutlineButton onClick={onClose}>Cancel</OutlineButton>
@@ -2701,7 +2701,7 @@ function ReceiveDialog({ s, branchId, threshold, initialPid, onClose, onPosted }
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-gray-500">Line {i + 1}{p ? ` · ${p.soldByWeight ? 'sold by weight' : `per ${p.unit}`}` : ''}</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-[#c8151d]">{peso(value)}</span>
+                    <span className="text-sm font-semibold text-primary">{peso(value)}</span>
                     {lines.length > 1 && <Button variant="ghost" size="icon" aria-label="Remove line" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}><Trash2 className="text-[#dc2626]" {...ICON} /></Button>}
                   </div>
                 </div>
@@ -2744,7 +2744,7 @@ function ReceiveDialog({ s, branchId, threshold, initialPid, onClose, onPosted }
         <div className={cn('rounded-lg p-3 flex flex-wrap items-center justify-between gap-2', needsApproval ? 'bg-amber-50 border border-amber-200' : 'bg-red-50/60 border border-red-100')}>
           <div className="min-w-0">
             <p className="text-xs text-gray-500">Total value</p>
-            <p className="text-2xl font-bold text-[#c8151d]">{peso(total)}</p>
+            <p className="text-2xl font-bold text-primary">{peso(total)}</p>
           </div>
           <p className={cn('text-xs max-w-sm', needsApproval ? 'text-amber-900 font-medium' : 'text-gray-500')}>
             {needsApproval ? `Above ${pesoShort(threshold)}: saved as Pending approval. Stock is added after a manager approves.` : `Up to ${pesoShort(threshold)}: stock is added right away.`}

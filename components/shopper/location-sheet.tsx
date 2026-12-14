@@ -15,28 +15,28 @@ export function LocationSheet({ open, onClose, ctx }: { open: boolean; onClose: 
     <Sheet open={open} onClose={onClose} title="Delivery & branch">
       <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#f3ebe4] rounded-full mb-5">
         {(['delivery', 'pickup'] as const).map((m) => (
-          <button key={m} onClick={() => setMode(m)} className={cn('h-11 rounded-full text-sm font-semibold capitalize transition', mode === m ? 'bg-white shadow-sm text-[#c8151d]' : 'text-gray-600')}>{m}</button>
+          <button key={m} onClick={() => setMode(m)} className={cn('h-11 rounded-full text-sm font-semibold capitalize transition', mode === m ? 'bg-white shadow-sm text-primary' : 'text-gray-600')}>{m}</button>
         ))}
       </div>
 
       <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Deliver to</p>
       {!shopper && (
         <p className="text-xs text-gray-600 mb-2">
-          You are browsing as a guest. <Link href="/login" onClick={onClose} className="font-semibold text-[#c8151d] hover:underline">Login</Link> to use your saved address.
+          You are browsing as a guest. <Link href="/login" onClick={onClose} className="font-semibold text-primary hover:underline">Login</Link> to use your saved address.
         </p>
       )}
       <div className="space-y-2 mb-5">
         {addresses.map((a, i) => {
           const nb = nearestBranch(s, a, 'delivery');
           return (
-            <button key={i} onClick={() => setAddrIdx(i)} className={cn('w-full text-left rounded-2xl border p-3 flex gap-3', addrIdx === i ? 'border-[#c8151d] bg-[#fdf1f1]' : 'border-gray-200 hover:border-gray-300')}>
-              <MapPin className={cn('w-4 h-4 mt-0.5 shrink-0', addrIdx === i ? 'text-[#c8151d]' : 'text-gray-400')} />
+            <button key={i} onClick={() => setAddrIdx(i)} className={cn('w-full text-left rounded-2xl border p-3 flex gap-3', addrIdx === i ? 'border-primary bg-[#fdf1f1]' : 'border-gray-200 hover:border-gray-300')}>
+              <MapPin className={cn('w-4 h-4 mt-0.5 shrink-0', addrIdx === i ? 'text-primary' : 'text-gray-400')} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{shopper ? a.label : 'Digos City area'}{shopper && i >= savedCount && <span className="ml-1.5 text-[11px] font-medium text-gray-400">demo</span>}</p>
                 <p className="text-xs text-gray-500 truncate">{a.line}</p>
-                <p className={cn('text-[11px] mt-0.5 font-medium', nb ? 'text-emerald-700' : 'text-[#c8151d]')}>{nb ? `Delivered by ${nb.name} branch` : 'Outside all delivery zones — pickup only'}</p>
+                <p className={cn('text-[11px] mt-0.5 font-medium', nb ? 'text-emerald-700' : 'text-primary')}>{nb ? `Delivered by ${nb.name} branch` : 'Outside all delivery zones — pickup only'}</p>
               </div>
-              {addrIdx === i && <CircleCheck className="w-5 h-5 text-[#c8151d] shrink-0" />}
+              {addrIdx === i && <CircleCheck className="w-5 h-5 text-primary shrink-0" />}
             </button>
           );
         })}
@@ -50,13 +50,13 @@ export function LocationSheet({ open, onClose, ctx }: { open: boolean; onClose: 
       )}
 
       <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Branch</p>
-      <button onClick={() => setBranchOverride(undefined)} className={cn('w-full text-left rounded-2xl border p-3 mb-2 flex items-center gap-3', !branchOverride ? 'border-[#c8151d] bg-[#fdf1f1]' : 'border-gray-200 hover:border-gray-300')}>
-        <Store className="w-4 h-4 text-[#c8151d]" />
+      <button onClick={() => setBranchOverride(undefined)} className={cn('w-full text-left rounded-2xl border p-3 mb-2 flex items-center gap-3', !branchOverride ? 'border-primary bg-[#fdf1f1]' : 'border-gray-200 hover:border-gray-300')}>
+        <Store className="w-4 h-4 text-primary" />
         <div className="flex-1">
           <p className="text-sm font-semibold">Automatic</p>
           <p className="text-xs text-gray-500">Nearest open branch: {(autoBranch ?? pickupBranch)?.name ?? '—'}</p>
         </div>
-        {!branchOverride && <CircleCheck className="w-5 h-5 text-[#c8151d]" />}
+        {!branchOverride && <CircleCheck className="w-5 h-5 text-primary" />}
       </button>
       {cities.map((c) => (
         <div key={c.id} className="mb-2">
@@ -68,7 +68,7 @@ export function LocationSheet({ open, onClose, ctx }: { open: boolean; onClose: 
               const selected = branchOverride === b.id;
               return (
                 <button key={b.id} disabled={paused} onClick={() => setBranchOverride(b.id)}
-                  className={cn('w-full text-left rounded-2xl border p-3', selected ? 'border-[#c8151d] bg-[#fdf1f1]' : 'border-gray-200 hover:border-gray-300', paused && 'opacity-70 bg-gray-50')}>
+                  className={cn('w-full text-left rounded-2xl border p-3', selected ? 'border-primary bg-[#fdf1f1]' : 'border-gray-200 hover:border-gray-300', paused && 'opacity-70 bg-gray-50')}>
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-semibold">{b.name}</p>
                     <span className="text-[11px] text-gray-500">{distanceKm(b, address)} km</span>

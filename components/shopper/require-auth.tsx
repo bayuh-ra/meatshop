@@ -26,7 +26,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex-1 flex items-center justify-center py-24">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-[#c8151d] border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           <p className="text-sm text-gray-600">Taking you to the login page…</p>
         </div>
       </div>

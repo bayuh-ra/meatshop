@@ -191,18 +191,18 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
 
   return (
     <Ctx.Provider value={value}>
-      <div className="flex min-h-dvh flex-1 flex-col bg-[#f5f1ec] text-[#2a2322]">
+      <div className="flex min-h-dvh flex-1 flex-col bg-[#f5f1ec] text-brand-ink">
         {/* Sticky top bar */}
-        <header className="sticky top-0 z-40 bg-[#2a2322] pt-[env(safe-area-inset-top)] text-white">
+        <header className="sticky top-0 z-40 bg-brand-ink pt-[env(safe-area-inset-top)] text-white">
           <div className="mx-auto flex h-16 max-w-[1340px] items-center gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:gap-3 sm:px-6 md:h-20">
             {/* Left: logo, avatar, name */}
             <div className="flex min-w-0 flex-1 items-center gap-2.5 md:basis-0 lg:gap-3">
               <Link href="/rider" aria-label="Jobs" className="hidden shrink-0 sm:block">
                 <BrandLogo className="h-11 w-auto rounded-md" />
               </Link>
-              <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#c8151d] text-sm font-bold">
+              <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold">
                 {initials(r.name)}
-                <span className={cn('absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#2a2322]', online ? 'bg-green-500' : 'bg-stone-400')}
+                <span className={cn('absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-brand-ink', online ? 'bg-green-500' : 'bg-stone-400')}
                   aria-label={online ? 'Online' : 'Offline'} />
               </span>
               <div className="min-w-0">
@@ -223,7 +223,7 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
                       on ? 'bg-white/10 font-semibold text-white' : 'text-stone-300 hover:bg-white/5 hover:text-white')}>
                     <Icon className="h-5 w-5" strokeWidth={1.75} /> {label}
                     {href === '/rider' && badge > 0 && (
-                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#c8151d] px-1 text-[11px] font-bold text-white" aria-label={`${badge} new`}>{badge}</span>
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-white" aria-label={`${badge} new`}>{badge}</span>
                     )}
                   </Link>
                 );
@@ -242,7 +242,7 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
                 <span>{statusText}</span>
               </button>
               <button type="button" title="Send SOS to the dispatcher" onClick={() => setSosOpen(true)}
-                className="flex h-11 shrink-0 items-center rounded-full border-2 border-[#c8151d] px-3 text-sm font-bold tracking-wide text-[#ff5a5f] hover:bg-[#c8151d]/15 sm:px-4">
+                className="flex h-11 shrink-0 items-center rounded-full border-2 border-primary px-3 text-sm font-bold tracking-wide text-[#ff5a5f] hover:bg-primary/15 sm:px-4">
                 SOS
               </button>
             </div>
@@ -260,12 +260,12 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
               const on = isTabActive(path, href);
               return (
                 <Link key={href} href={href} aria-current={on ? 'page' : undefined}
-                  className={cn('relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium', on ? 'text-[#c8151d]' : 'text-stone-500')}>
-                  {on && <span className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-[#c8151d]" />}
+                  className={cn('relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium', on ? 'text-primary' : 'text-stone-500')}>
+                  {on && <span className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-primary" />}
                   <span className="relative">
                     <Icon className="h-6 w-6" strokeWidth={1.75} />
                     {href === '/rider' && badge > 0 && (
-                      <span className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[#fffdfb] bg-[#c8151d] px-0.5 text-[10px] font-bold text-white">{badge}</span>
+                      <span className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[#fffdfb] bg-primary px-0.5 text-[10px] font-bold text-white">{badge}</span>
                     )}
                   </span>
                   {label}

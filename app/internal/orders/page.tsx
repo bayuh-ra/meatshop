@@ -36,7 +36,7 @@ const COLUMNS: { key: ColumnKey; title: string; statuses: OrderStatus[]; dot: st
 ];
 
 const STATUS_PILL: Partial<Record<OrderStatus, string>> = {
-  awaiting_confirmation: 'bg-red-50 text-[#c8151d]', placed: 'bg-red-50 text-[#c8151d]', confirmed: 'bg-orange-50 text-[#b4651c]',
+  awaiting_confirmation: 'bg-red-50 text-primary', placed: 'bg-red-50 text-primary', confirmed: 'bg-orange-50 text-[#b4651c]',
   preparing: 'bg-fuchsia-50 text-[#8b2f6e]', awaiting_shopper: 'bg-fuchsia-50 text-[#8b2f6e]', ready: 'bg-teal-50 text-[#1f6f6a]',
   out_for_delivery: 'bg-blue-50 text-[#2c4f9e]', delivered: 'bg-green-50 text-[#2e6b3a]', collected: 'bg-green-50 text-[#2e6b3a]',
   cancelled: 'bg-stone-100 text-stone-600', failed_delivery: 'bg-orange-50 text-orange-700',
@@ -170,7 +170,7 @@ export default function OrdersPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between mb-5 md:mb-6">
         <div className="min-w-0">
-          <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-[#ae754d]">{branch?.name ?? 'Branch'} · Open {branch?.hours}</p>
+          <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary">{branch?.name ?? 'Branch'} · Open {branch?.hours}</p>
           <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-[#1d1716]" style={display}>Orders</h1>
           <p className="mt-2 text-sm text-gray-600">
             Confirm new orders within {timeoutMins} minutes or {/alert manager/i.test(timeoutAction) ? 'the manager is alerted' : `the order is handled by "${timeoutAction}"`} · {ordersToday} orders today
@@ -178,21 +178,21 @@ export default function OrdersPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {unacked > 0 && (
-            <button onClick={acknowledgeAll} className="inline-flex items-center gap-2 h-11 px-4 rounded-xl border border-red-200 bg-white text-sm font-semibold text-[#c8151d] hover:bg-red-50">
+            <button onClick={acknowledgeAll} className="inline-flex items-center gap-2 h-11 px-4 rounded-xl border border-red-200 bg-white text-sm font-semibold text-primary hover:bg-red-50">
               <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" /></span>
               Acknowledge {unacked} new
             </button>
           )}
-          <div className="inline-flex items-center gap-3 h-11 px-4 rounded-xl bg-[#2a2322] text-white">
+          <div className="inline-flex items-center gap-3 h-11 px-4 rounded-xl bg-brand-ink text-white">
             <span className="uppercase tracking-[0.15em] text-xs text-[#e0b38c]" style={display}>Sales today</span>
-            <span className="text-2xl font-bold text-[#ec1b26] tabular-nums" style={display}>₱{Math.round(salesToday).toLocaleString('en-PH')}</span>
+            <span className="text-2xl font-bold text-primary tabular-nums" style={display}>₱{Math.round(salesToday).toLocaleString('en-PH')}</span>
           </div>
           <div className="inline-flex rounded-xl bg-[#ece4dd] p-1">
             <button onClick={() => setView('board')} className={cn('h-9 px-4 rounded-lg text-sm inline-flex items-center gap-2', view === 'board' ? 'bg-white shadow-sm font-semibold text-[#1d1716]' : 'text-gray-600')}><Columns3 className="w-4 h-4" {...ICON} />Board</button>
             <button onClick={() => setView('list')} className={cn('h-9 px-4 rounded-lg text-sm inline-flex items-center gap-2', view === 'list' ? 'bg-white shadow-sm font-semibold text-[#1d1716]' : 'text-gray-600')}><List className="w-4 h-4" {...ICON} />List</button>
           </div>
           {can(s, 'orders.create') && moduleOn(s, 'walkin') && (
-            <button onClick={() => router.push('/internal/orders/new')} className="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-[#d6202a] hover:bg-[#c8151d] text-white text-sm font-semibold"><Plus className="w-4 h-4" />New order</button>
+            <button onClick={() => router.push('/internal/orders/new')} className="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-[#d6202a] hover:bg-primary text-white text-sm font-semibold"><Plus className="w-4 h-4" />New order</button>
           )}
         </div>
       </div>
@@ -215,7 +215,7 @@ export default function OrdersPage() {
                     <h2 className="text-xl font-medium text-[#1d1716] truncate" style={display}>{col.title}</h2>
                     <span className="min-w-6 h-6 px-1.5 rounded-full bg-white text-xs font-semibold text-gray-700 flex items-center justify-center">{list.length}</span>
                   </div>
-                  <p className={cn('mt-0.5 pl-[18px] text-sm', sub.warn ? 'text-[#c8151d]' : 'text-gray-500')}>{sub.text}</p>
+                  <p className={cn('mt-0.5 pl-[18px] text-sm', sub.warn ? 'text-primary' : 'text-gray-500')}>{sub.text}</p>
                 </div>
                 <div className="space-y-3">
                   {list.length === 0 && <p className="text-sm text-gray-400 text-center py-10">No orders</p>}
@@ -288,7 +288,7 @@ export default function OrdersPage() {
                   <tbody className="divide-y divide-[#f0e8e2]">
                     {listOrders.map((o) => (
                       <tr key={o.id} className="hover:bg-[#fbf7f3] cursor-pointer" onClick={() => router.push(`/internal/orders/${o.id}`)}>
-                        <td className="py-3 pl-5 font-bold text-[#c8151d] whitespace-nowrap">{o.number}</td>
+                        <td className="py-3 pl-5 font-bold text-primary whitespace-nowrap">{o.number}</td>
                         <td className="py-3"><p className="font-medium text-[#1d1716]">{o.customerName}</p><p className="text-xs text-gray-500">{o.customerMobile}</p></td>
                         <td className="py-3"><span className="inline-flex flex-wrap items-center gap-1.5"><FulfillPill o={o} />{o.coldChain && <ColdPill />}</span></td>
                         <td className="py-3"><span className={cn('inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-medium whitespace-nowrap', STATUS_PILL[o.status])}><span className="w-1.5 h-1.5 rounded-full bg-current" />{STATUS_LABEL[o.status]}</span></td>
@@ -306,7 +306,7 @@ export default function OrdersPage() {
                   <li key={o.id}>
                     <Link href={`/internal/orders/${o.id}`} className="block px-4 py-3.5 hover:bg-[#fbf7f3]">
                       <div className="flex items-baseline justify-between gap-2">
-                        <p><span className="font-bold text-[#c8151d]">{o.number}</span> <span className="text-sm text-gray-500 ml-1">{timeAgo(o.placedAt)}</span></p>
+                        <p><span className="font-bold text-primary">{o.number}</span> <span className="text-sm text-gray-500 ml-1">{timeAgo(o.placedAt)}</span></p>
                         <p className="font-bold tabular-nums">{peso(o.total)}</p>
                       </div>
                       <div className="flex items-center justify-between gap-2 mt-0.5">
@@ -373,7 +373,7 @@ function OrderCard({ o, now, timeoutMins, rider, bagRequired, canEdit, showChann
     <article className={cn('bg-white rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow', overdue ? 'border-red-200' : 'border-[#eadfd6]', flash && 'new-order-flash')}>
       <Link href={`/internal/orders/${o.id}`} className="block group">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-bold text-[#c8151d] group-hover:underline">{o.number}</span>
+          <span className="font-bold text-primary group-hover:underline">{o.number}</span>
           <span className="text-xs text-gray-500 inline-flex items-center gap-1 whitespace-nowrap"><Clock className="w-3.5 h-3.5" {...ICON} />{timeAgo(o.placedAt)}</span>
         </div>
         <div className="flex items-baseline justify-between gap-2 mt-1">
@@ -394,7 +394,7 @@ function OrderCard({ o, now, timeoutMins, rider, bagRequired, canEdit, showChann
 
       {/* Awaiting confirmation */}
       {awaiting && (
-        <div className={cn('mt-3 rounded-lg px-3 py-2 text-sm font-medium flex items-center gap-2', overdue ? 'bg-red-50 text-[#c8151d]' : warning ? 'bg-amber-50 text-amber-800' : 'bg-[#f6f0eb] text-gray-700')}>
+        <div className={cn('mt-3 rounded-lg px-3 py-2 text-sm font-medium flex items-center gap-2', overdue ? 'bg-red-50 text-primary' : warning ? 'bg-amber-50 text-amber-800' : 'bg-[#f6f0eb] text-gray-700')}>
           {overdue ? <AlertTriangle className="w-4 h-4 shrink-0" {...ICON} /> : <Clock className="w-4 h-4 shrink-0" {...ICON} />}
           {overdue ? `Overdue ${mmss(remainingSec)} · manager alerted` : `Confirm within ${mmss(remainingSec)}`}
           {!o.acknowledged && <span className="ml-auto rounded bg-[#d6202a] text-white px-1.5 py-px text-[10px] font-bold">NEW</span>}
@@ -402,8 +402,8 @@ function OrderCard({ o, now, timeoutMins, rider, bagRequired, canEdit, showChann
       )}
       {canEdit && awaiting && (
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <button onClick={onConfirm} className="h-11 rounded-lg bg-[#d6202a] hover:bg-[#c8151d] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"><Check className="w-4 h-4" strokeWidth={2.5} />Confirm</button>
-          <button onClick={onReject} className="h-11 rounded-lg border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] hover:bg-[#faf6f2] inline-flex items-center justify-center gap-1.5"><X className="w-4 h-4" {...ICON} />Reject</button>
+          <button onClick={onConfirm} className="h-11 rounded-lg bg-[#d6202a] hover:bg-primary text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"><Check className="w-4 h-4" strokeWidth={2.5} />Confirm</button>
+          <button onClick={onReject} className="h-11 rounded-lg border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] hover:bg-background inline-flex items-center justify-center gap-1.5"><X className="w-4 h-4" {...ICON} />Reject</button>
         </div>
       )}
 
@@ -425,7 +425,7 @@ function OrderCard({ o, now, timeoutMins, rider, bagRequired, canEdit, showChann
           )}
           {canEdit && (
             <button onClick={() => onReady(bagOk)} disabled={bagRequired && !bagOk}
-              className="mt-3 w-full h-11 rounded-lg border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] hover:bg-[#faf6f2] disabled:text-gray-400 disabled:hover:bg-white inline-flex items-center justify-center gap-2">
+              className="mt-3 w-full h-11 rounded-lg border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] hover:bg-background disabled:text-gray-400 disabled:hover:bg-white inline-flex items-center justify-center gap-2">
               <Package className="w-4 h-4" {...ICON} />{bagRequired && !bagOk ? 'Pack first, then mark ready' : 'Mark ready'}
             </button>
           )}
@@ -436,7 +436,7 @@ function OrderCard({ o, now, timeoutMins, rider, bagRequired, canEdit, showChann
       {o.status === 'ready' && o.fulfillment === 'pickup' && (
         <>
           {unpaid && <p className="mt-3 text-sm font-medium text-[#a0620f] inline-flex items-center gap-1.5"><HandCoins className="w-4 h-4" {...ICON} />Collect {pesoWhole(o.total)} at the counter</p>}
-          <Link href={`/internal/orders/${o.id}`} className="mt-3 w-full h-11 rounded-lg bg-[#2a2322] hover:bg-[#3d3432] text-white text-sm font-semibold inline-flex items-center justify-center gap-2"><Handshake className="w-4 h-4" {...ICON} />Hand over to customer</Link>
+          <Link href={`/internal/orders/${o.id}`} className="mt-3 w-full h-11 rounded-lg bg-brand-ink hover:bg-[#3d3432] text-white text-sm font-semibold inline-flex items-center justify-center gap-2"><Handshake className="w-4 h-4" {...ICON} />Hand over to customer</Link>
         </>
       )}
       {o.status === 'ready' && o.fulfillment === 'delivery' && (
@@ -444,8 +444,8 @@ function OrderCard({ o, now, timeoutMins, rider, bagRequired, canEdit, showChann
           <p className="mt-3 text-sm text-gray-600 inline-flex items-center gap-1.5"><Bike className="w-4 h-4" {...ICON} />{rider.name} is on the way to pick up</p>
         ) : (
           <>
-            <p className="mt-3 text-sm font-medium text-[#c8151d] inline-flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" {...ICON} />No rider assigned yet</p>
-            <Link href={`/internal/orders/${o.id}`} className="mt-3 w-full h-11 rounded-lg bg-[#2a2322] hover:bg-[#3d3432] text-white text-sm font-semibold inline-flex items-center justify-center gap-2"><Bike className="w-4 h-4" {...ICON} />Assign rider</Link>
+            <p className="mt-3 text-sm font-medium text-primary inline-flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" {...ICON} />No rider assigned yet</p>
+            <Link href={`/internal/orders/${o.id}`} className="mt-3 w-full h-11 rounded-lg bg-brand-ink hover:bg-[#3d3432] text-white text-sm font-semibold inline-flex items-center justify-center gap-2"><Bike className="w-4 h-4" {...ICON} />Assign rider</Link>
           </>
         )
       )}
@@ -464,12 +464,12 @@ function OrderCard({ o, now, timeoutMins, rider, bagRequired, canEdit, showChann
             </div>
           )}
           {canEdit && (
-            <button onClick={onDelivered} className="mt-3 w-full h-11 rounded-lg border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] hover:bg-[#faf6f2] inline-flex items-center justify-center gap-2"><CircleCheck className="w-4 h-4" {...ICON} />Mark delivered</button>
+            <button onClick={onDelivered} className="mt-3 w-full h-11 rounded-lg border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] hover:bg-background inline-flex items-center justify-center gap-2"><CircleCheck className="w-4 h-4" {...ICON} />Mark delivered</button>
           )}
         </>
       )}
       {o.status === 'failed_delivery' && (
-        <Link href={`/internal/orders/${o.id}`} className="mt-3 w-full h-11 rounded-lg bg-[#c8151d] text-white text-sm font-semibold inline-flex items-center justify-center">Resolve failed delivery</Link>
+        <Link href={`/internal/orders/${o.id}`} className="mt-3 w-full h-11 rounded-lg bg-primary text-white text-sm font-semibold inline-flex items-center justify-center">Resolve failed delivery</Link>
       )}
 
       {/* Completed */}

@@ -30,13 +30,13 @@ const STAGES: { key: string; label: string; color: string; match: (o: Order) => 
   { key: 'cancelled', label: 'Cancelled', color: '#b5aca8', match: (o) => o.status === 'cancelled' || o.status === 'failed_delivery' },
 ];
 
-const CAT_COLOR: Record<string, string> = { Pork: '#a8612e', Beef: '#c8151d', Chicken: '#e0a33a', 'Processed Meats': '#8b2f6e', Seafood: '#1f6f6a', Groceries: '#b5aca8' };
+const CAT_COLOR: Record<string, string> = { Pork: '#a8612e', Beef: '#e10600', Chicken: '#e0a33a', 'Processed Meats': '#8b2f6e', Seafood: '#1f6f6a', Groceries: '#b5aca8' };
 const CAT_SHORT: Record<string, string> = { 'Processed Meats': 'Processed' };
-const PAY_COLOR: Record<string, string> = { gcash: '#2c4f9e', cod: '#2a2322', card: '#a8612e', pay_at_pickup: '#cfc4bd', maya: '#2e6b3a', cash: '#7a6e6a' };
+const PAY_COLOR: Record<string, string> = { gcash: '#2c4f9e', cod: '#1a1a1a', card: '#a8612e', pay_at_pickup: '#cfc4bd', maya: '#2e6b3a', cash: '#7a6e6a' };
 
 const STATUS_PILL: Partial<Record<OrderStatus, { label: string; cls: string }>> = {
-  awaiting_confirmation: { label: 'Awaiting confirmation', cls: 'bg-red-50 text-[#c8151d]' },
-  placed: { label: 'Placed', cls: 'bg-red-50 text-[#c8151d]' },
+  awaiting_confirmation: { label: 'Awaiting confirmation', cls: 'bg-red-50 text-primary' },
+  placed: { label: 'Placed', cls: 'bg-red-50 text-primary' },
   confirmed: { label: 'Confirmed', cls: 'bg-orange-50 text-[#b4651c]' },
   preparing: { label: 'Preparing', cls: 'bg-fuchsia-50 text-[#8b2f6e]' },
   awaiting_shopper: { label: 'Calling customer', cls: 'bg-fuchsia-50 text-[#8b2f6e]' },
@@ -133,10 +133,10 @@ export default function DashboardPage() {
   const recent = tabs.find((t) => t.key === tab)!.list;
 
   const queues = [
-    { n: awaiting.length, title: 'Awaiting confirmation', sub: awaiting.length ? `Oldest placed ${timeAgo([...awaiting].sort((a, b) => a.placedAt.localeCompare(b.placedAt))[0].placedAt)}` : 'All caught up', cta: 'Review', href: '/internal/orders', tone: 'bg-[#fdeeee] text-[#c8151d]', btn: 'text-[#c8151d] border-red-200' },
+    { n: awaiting.length, title: 'Awaiting confirmation', sub: awaiting.length ? `Oldest placed ${timeAgo([...awaiting].sort((a, b) => a.placedAt.localeCompare(b.placedAt))[0].placedAt)}` : 'All caught up', cta: 'Review', href: '/internal/orders', tone: 'bg-[#fdeeee] text-primary', btn: 'text-primary border-red-200' },
     { n: waitingRider.length, title: 'Waiting for a rider', sub: 'Delivery orders, no rider yet', cta: 'Assign', href: '/internal/delivery/dispatch', tone: 'bg-[#fbf1e3] text-[#8a4b12]', btn: 'text-[#8a4b12] border-amber-200' },
     { n: delayed.length, title: 'Delayed order', sub: 'Past confirm / prep target', cta: 'View', href: '/internal/orders', tone: 'bg-[#f8eef4] text-[#8b2f6e]', btn: 'text-[#8b2f6e] border-fuchsia-200' },
-    { n: low.length, title: 'Low-stock products', sub: 'At or below reorder point', cta: 'Restock', href: '/internal/inventory', tone: 'bg-[#f2ede9] text-[#2a2322]', btn: 'text-[#2a2322] border-stone-300' },
+    { n: low.length, title: 'Low-stock products', sub: 'At or below reorder point', cta: 'Restock', href: '/internal/inventory', tone: 'bg-[#f2ede9] text-brand-ink', btn: 'text-brand-ink border-stone-300' },
   ];
   const queueTotal = queues.reduce((a, q) => a + q.n, 0);
   const dateLine = new Date(now).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
@@ -147,7 +147,7 @@ export default function DashboardPage() {
         {/* Header */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
-            <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-[#ae754d]">{dateLine} · {scopeLabel}</p>
+            <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary">{dateLine} · {scopeLabel}</p>
             <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-[#1d1716]" style={display}>Today at the shop</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -160,7 +160,7 @@ export default function DashboardPage() {
               </Link>
             )}
             {moduleOn(s, 'walkin') && (
-              <Link href="/internal/orders/new" className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-[#d6202a] hover:bg-[#c8151d] text-white text-sm font-semibold shadow-sm">
+              <Link href="/internal/orders/new" className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-[#d6202a] hover:bg-primary text-white text-sm font-semibold shadow-sm">
                 <Plus className="w-4 h-4" /> New order
               </Link>
             )}
@@ -169,12 +169,12 @@ export default function DashboardPage() {
 
         {/* Sales today + Needs your attention */}
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] gap-4 md:gap-5">
-          <div className="rounded-2xl bg-[#2a2322] border-4 border-[#1d1716] p-5 md:p-6 text-white shadow-sm">
+          <div className="rounded-2xl bg-brand-ink border-4 border-[#1d1716] p-5 md:p-6 text-white shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <p className="uppercase tracking-[0.15em] text-sm text-[#e0b38c]" style={display}>Sales today</p>
               <p className="text-xs text-white/70">net of refunds</p>
             </div>
-            <p className="mt-3 text-6xl md:text-7xl font-bold text-[#ec1b26] leading-none tabular-nums" style={display}>{pesoWhole(salesToday)}</p>
+            <p className="mt-3 text-6xl md:text-7xl font-bold text-primary leading-none tabular-nums" style={display}>{pesoWhole(salesToday)}</p>
             <div className="mt-6 grid grid-cols-2 border-t border-white/10 pt-4">
               <div className="pr-4 border-r border-white/10">
                 <p className="text-sm text-white/80">Orders today</p>
@@ -213,7 +213,7 @@ export default function DashboardPage() {
         <section className="rounded-2xl bg-[#fffdfb] border border-[#eadfd6] p-4 md:p-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
             <h2 className="text-2xl md:text-[26px] font-medium text-[#1d1716]" style={display}>Today&apos;s orders by stage</h2>
-            <Link href="/internal/orders" className="text-sm font-medium text-[#c8151d] hover:underline inline-flex items-center gap-1.5">Open order board <ArrowRight className="w-4 h-4" /></Link>
+            <Link href="/internal/orders" className="text-sm font-medium text-primary hover:underline inline-flex items-center gap-1.5">Open order board <ArrowRight className="w-4 h-4" /></Link>
           </div>
           <div className="flex gap-1 h-2.5 rounded-full overflow-hidden">
             {stages.map((st) => (
@@ -261,7 +261,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex gap-1.5 md:gap-3 mt-2">
                   {trend.map((d, i) => (
-                    <span key={d.day} className={cn('flex-1 text-center text-[11px]', d.today ? 'font-semibold text-[#c8151d]' : 'text-gray-500', !d.today && i % 2 === 1 && 'invisible sm:visible')}>
+                    <span key={d.day} className={cn('flex-1 text-center text-[11px]', d.today ? 'font-semibold text-primary' : 'text-gray-500', !d.today && i % 2 === 1 && 'invisible sm:visible')}>
                       {d.today ? <><span className="hidden sm:inline">Today</span><span className="sm:hidden">{d.day}</span></> : d.day}
                     </span>
                   ))}
@@ -276,7 +276,7 @@ export default function DashboardPage() {
               <span className="text-sm text-gray-500 mt-1">14 days</span>
             </div>
             <Mix title="By category" rows={mixCategory.map((m) => ({ label: CAT_SHORT[m.key] ?? m.key, pct: m.pct, color: CAT_COLOR[m.key] ?? '#b5aca8' }))} />
-            <Mix title="By fulfillment" rows={mixFulfillment.map((m) => ({ label: m.key === 'delivery' ? 'Delivery' : 'Pickup', pct: m.pct, color: m.key === 'delivery' ? '#2a2322' : '#cfc4bd' }))} />
+            <Mix title="By fulfillment" rows={mixFulfillment.map((m) => ({ label: m.key === 'delivery' ? 'Delivery' : 'Pickup', pct: m.pct, color: m.key === 'delivery' ? '#1a1a1a' : '#cfc4bd' }))} />
             <Mix title="By payment" rows={mixPayment.map((m) => ({ label: PAYMENT_LABEL[m.key as keyof typeof PAYMENT_LABEL] ?? m.key, pct: m.pct, color: PAY_COLOR[m.key] ?? '#b5aca8' }))} />
           </section>
         </div>
@@ -302,7 +302,7 @@ export default function DashboardPage() {
               <tbody className="divide-y divide-[#f0e8e2]">
                 {top.map((t, i) => (
                   <tr key={t.id}>
-                    <td className={cn('pl-6 py-3 text-xl font-bold', i === 0 ? 'text-[#c8151d]' : 'text-gray-400')} style={display}>{i + 1}</td>
+                    <td className={cn('pl-6 py-3 text-xl font-bold', i === 0 ? 'text-primary' : 'text-gray-400')} style={display}>{i + 1}</td>
                     <td className="py-3">
                       <div className="flex items-center gap-3">
                         <Thumb image={t.image} />
@@ -323,7 +323,7 @@ export default function DashboardPage() {
             <ul className="md:hidden divide-y divide-[#f0e8e2] border-t border-[#f0e8e2]">
               {top.map((t, i) => (
                 <li key={t.id} className="flex items-center gap-3 px-4 py-3">
-                  <span className={cn('w-5 text-xl font-bold shrink-0', i === 0 ? 'text-[#c8151d]' : 'text-gray-400')} style={display}>{i + 1}</span>
+                  <span className={cn('w-5 text-xl font-bold shrink-0', i === 0 ? 'text-primary' : 'text-gray-400')} style={display}>{i + 1}</span>
                   <Thumb image={t.image} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
@@ -343,7 +343,7 @@ export default function DashboardPage() {
           <section className="rounded-2xl bg-[#fffdfb] border border-[#eadfd6] p-4 md:p-6">
             <div className="flex items-start justify-between gap-2 mb-2">
               <h2 className="text-2xl md:text-[26px] font-medium text-[#1d1716]" style={display}>Low stock</h2>
-              <Link href="/internal/inventory" className="text-sm font-medium text-[#c8151d] hover:underline inline-flex items-center gap-1.5 mt-1">Inventory <ArrowRight className="w-4 h-4" /></Link>
+              <Link href="/internal/inventory" className="text-sm font-medium text-primary hover:underline inline-flex items-center gap-1.5 mt-1">Inventory <ArrowRight className="w-4 h-4" /></Link>
             </div>
             {low.length === 0 ? (
               <p className="text-sm text-gray-500 py-6 text-center">Every product is above its reorder point.</p>
@@ -358,14 +358,14 @@ export default function DashboardPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
                           <p className="font-semibold text-[#1d1716] truncate">{r.name}</p>
-                          <p className={cn('text-sm font-semibold shrink-0', out ? 'text-[#c8151d]' : pct < 50 ? 'text-[#b4510f]' : 'text-[#8a6a10]')}>{out ? 'Out of stock' : `${r.onHand} left`}</p>
+                          <p className={cn('text-sm font-semibold shrink-0', out ? 'text-primary' : pct < 50 ? 'text-[#b4510f]' : 'text-[#8a6a10]')}>{out ? 'Out of stock' : `${r.onHand} left`}</p>
                         </div>
                         <div className="flex items-center justify-between gap-2">
-                          <Bar pct={Math.max(pct, out ? 4 : 0)} color={out ? '#c8151d' : pct < 50 ? '#b4510f' : '#8a6a10'} className="flex-1" />
+                          <Bar pct={Math.max(pct, out ? 4 : 0)} color={out ? '#e10600' : pct < 50 ? '#b4510f' : '#8a6a10'} className="flex-1" />
                           <p className="text-xs text-gray-400 shrink-0">reorder at {r.threshold}</p>
                         </div>
                       </div>
-                      <Link href="/internal/inventory" className="shrink-0 h-11 px-4 rounded-lg border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] inline-flex items-center hover:bg-[#faf6f2]">Reorder</Link>
+                      <Link href="/internal/inventory" className="shrink-0 h-11 px-4 rounded-lg border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] inline-flex items-center hover:bg-background">Reorder</Link>
                     </li>
                   );
                 })}
@@ -387,7 +387,7 @@ export default function DashboardPage() {
                   </button>
                 ))}
               </div>
-              <Link href="/internal/orders" className="text-sm font-medium text-[#c8151d] hover:underline inline-flex items-center gap-1.5 shrink-0">All orders <ArrowRight className="w-4 h-4" /></Link>
+              <Link href="/internal/orders" className="text-sm font-medium text-primary hover:underline inline-flex items-center gap-1.5 shrink-0">All orders <ArrowRight className="w-4 h-4" /></Link>
             </div>
           </div>
 
@@ -411,7 +411,7 @@ export default function DashboardPage() {
                 <tbody className="divide-y divide-[#f0e8e2]">
                   {recent.map((o) => (
                     <tr key={o.id} className="hover:bg-[#fbf7f3] cursor-pointer" onClick={() => (window.location.href = `/internal/orders/${o.id}`)}>
-                      <td className="py-3.5 pl-6"><Link href={`/internal/orders/${o.id}`} className="font-bold text-[#c8151d] hover:underline">{o.number}</Link></td>
+                      <td className="py-3.5 pl-6"><Link href={`/internal/orders/${o.id}`} className="font-bold text-primary hover:underline">{o.number}</Link></td>
                       <td className="py-3.5 text-[#1d1716]">{o.customerName}</td>
                       <td className="py-3.5"><span className="inline-flex items-center gap-2"><FulfillIcon f={o.fulfillment} /> <span className="capitalize text-gray-700">{o.fulfillment}</span> {o.coldChain && <ColdPill />}</span></td>
                       <td className="py-3.5"><StatusPill status={o.status} /></td>
@@ -431,7 +431,7 @@ export default function DashboardPage() {
                 <li key={o.id}>
                   <Link href={`/internal/orders/${o.id}`} className="block px-4 py-3.5 hover:bg-[#fbf7f3]">
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className="min-w-0"><span className="font-bold text-[#c8151d]">{o.number}</span> <span className="text-sm text-gray-500 ml-1">{timeAgo(o.placedAt)}</span></p>
+                      <p className="min-w-0"><span className="font-bold text-primary">{o.number}</span> <span className="text-sm text-gray-500 ml-1">{timeAgo(o.placedAt)}</span></p>
                       <p className="font-bold tabular-nums shrink-0">{peso(o.total)}</p>
                     </div>
                     <div className="flex items-center justify-between gap-2 mt-0.5">

@@ -116,7 +116,7 @@ function Brand({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () 
       <Image src="/images/jovannes-icon.png" alt="Jovanne’s Meat Shop" width={512} height={512} className="h-9 w-9 rounded-lg shrink-0" />
       {!collapsed && (
         <span className="flex flex-col leading-none min-w-0">
-          <span className="text-[#ec1b26] font-bold uppercase tracking-wide text-base truncate" style={{ fontFamily: 'var(--font-oswald)' }}>Jovanne’s</span>
+          <span className="text-primary font-bold uppercase tracking-wide text-base truncate" style={{ fontFamily: 'var(--font-oswald)' }}>Jovanne’s</span>
           <span className="text-white text-sm -mt-0.5 truncate" style={{ fontFamily: 'var(--font-lobster)' }}>Meat Shop</span>
         </span>
       )}
@@ -133,8 +133,8 @@ function NavList({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
           const active = pathname === m.href;
           return (
             <Link key={m.key} href={m.href} title={collapsed ? m.label : undefined} onClick={onNavigate}
-              className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm mb-1 transition-colors ${active ? 'bg-white text-[#c8151d] font-semibold' : 'text-stone-200 hover:bg-white/10'}`}>
-              <span className={`relative shrink-0 ${active ? 'text-[#c8151d]' : 'text-stone-300'}`}>{m.icon}</span>
+              className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm mb-1 transition-colors ${active ? 'bg-white text-primary font-semibold' : 'text-stone-200 hover:bg-white/10'}`}>
+              <span className={`relative shrink-0 ${active ? 'text-primary' : 'text-stone-300'}`}>{m.icon}</span>
               {!collapsed && <span className="flex-1 truncate">{m.label}</span>}
             </Link>
           );
@@ -153,10 +153,10 @@ function NavList({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
                 return (
                   <li key={item.href}>
                     <Link href={item.href} title={collapsed ? item.label : undefined} onClick={onNavigate} target={item.newTab ? '_blank' : undefined}
-                      className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${active ? 'bg-white text-[#c8151d] font-semibold' : 'text-stone-200 hover:bg-white/10'}`}>
-                      <span className={`relative shrink-0 ${active ? 'text-[#c8151d]' : 'text-stone-300'}`}>
+                      className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${active ? 'bg-white text-primary font-semibold' : 'text-stone-200 hover:bg-white/10'}`}>
+                      <span className={`relative shrink-0 ${active ? 'text-primary' : 'text-stone-300'}`}>
                         {item.icon}
-                        {badge > 0 && collapsed && <span className="absolute -top-1 -right-1 w-2 h-2 bg-[#dc2626] rounded-full ring-2 ring-[#c8151d]" />}
+                        {badge > 0 && collapsed && <span className="absolute -top-1 -right-1 w-2 h-2 bg-[#dc2626] rounded-full ring-2 ring-primary" />}
                       </span>
                       {!collapsed && <span className="flex-1 truncate whitespace-nowrap">{item.label}</span>}
                       {!collapsed && badge > 0 && (
@@ -194,7 +194,7 @@ export function Sidebar() {
       onPointerEnter={handleEnter}
       onPointerLeave={handleLeave}
       style={{ width: collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
-      className="fixed inset-y-0 left-0 z-30 bg-[#2a2322] hidden md:flex flex-col shrink-0 transition-[width] duration-200"
+      className="fixed inset-y-0 left-0 z-30 bg-brand-ink hidden md:flex flex-col shrink-0 transition-[width] duration-200"
     >
       <div className="h-16 flex items-center justify-between px-3 shrink-0 border-b border-white/10">
         <Brand collapsed={collapsed} />
@@ -214,7 +214,7 @@ export function MobileNav() {
           <Menu className="w-5 h-5" strokeWidth={1.75} />
         </button>
       </SheetTrigger>
-      <SheetContent side="left" className="bg-[#2a2322] border-r-0 w-[260px] max-w-[85vw]">
+      <SheetContent side="left" className="bg-brand-ink border-r-0 w-[260px] max-w-[85vw]">
         <SheetTitle className="sr-only">Menu</SheetTitle>
         <SheetDescription className="sr-only">Jovanne’s Meat Shop navigation</SheetDescription>
         <div className="h-16 flex items-center justify-between px-3 shrink-0 border-b border-white/10">

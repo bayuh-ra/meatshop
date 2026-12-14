@@ -8,4 +8,5 @@ export const queryKeys = {
   suppliers: ['admin', 'suppliers'] as const,
   categories: ['admin', 'categories'] as const,
   cuts: ['admin', 'cuts'] as const,
+  products: ['admin', 'products'] as const,
 };

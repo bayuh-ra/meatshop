@@ -7,9 +7,9 @@
    are expressed as CSS custom properties + arbitrary-value
    Tailwind classes throughout the codebase, not a JS theme object.
    Palette:
-     royalBlue     #c8151d  primary (buttons, links, active nav)
-     royalBlueDeep #a3111a  primary hover / dark variant
-     royalBlueLight#ec1b26  accent / gradient partner for primary
+     Client palette (2026-12-15): red #e10600, ink #1a1a1a, background #f5f5f5.
+     primary       #e10600  buttons, links, active nav
+     primary-hover #b80500  hover / dark variant
      red           #dc2626  secondary brand ("Lap IT red")
      redDeep       #b91c1c  red hover
      cyan          #06b6d4  info
@@ -19,18 +19,18 @@
    ============================================================ */
 
 :root {
-  --background: #faf7f5;
+  --background: #f5f5f5;
   --foreground: #0f0f1a;
 
-  --color-royal-blue: #c8151d; /* Jovanne’s red (name kept for compatibility) */
-  --color-royal-blue-deep: #a3111a;
-  --color-royal-blue-light: #ec1b26;
+  --color-royal-blue: var(--primary); /* Jovanne’s red (name kept for compatibility) */
+  --color-royal-blue-deep: var(--primary-hover);
+  --color-royal-blue-light: var(--primary);
   --color-lap-red: #dc2626;
-  --color-brand-red: #ec1b26;
-  --color-brand-charcoal: #2a2322;
-  --color-brand-charcoal-soft: #372e2f;
-  --color-brand-copper: #ae754d;
-  --color-brand-cream: #faf6f2;
+  --color-brand-red: var(--primary);
+  --color-brand-charcoal: var(--brand-ink);
+  --color-brand-charcoal-soft: var(--brand-ink-soft);
+  --color-brand-copper: var(--primary);
+  --color-brand-cream: var(--background);
   --color-lap-red-deep: #b91c1c;
   --color-cyan: #06b6d4;
   --color-emerald: #10b981;
@@ -60,7 +60,9 @@
   --card-foreground: var(--foreground);
   --popover: #ffffff;
   --popover-foreground: var(--foreground);
-  --primary: #c8151d;
+  --primary: #e10600;
+  --primary-hover: #b80500;
+  --primary-soft: #fde8e7;
   --primary-foreground: #ffffff;
   --secondary: #f3f4f6;
   --secondary-foreground: #111827;
@@ -72,9 +74,10 @@
   --destructive-foreground: #ffffff;
   --border: #e5e7eb;
   --input: #e5e7eb;
-  --ring: #c8151d;
+  --ring: #e10600;
   /* Brand colours for page titles (back office). Change here, not in components. */
-  --brand-ink: var(--color-brand-charcoal);
+  --brand-ink: #1a1a1a;
+  --brand-ink-soft: #2b2b2b;
   --brand-accent: var(--color-brand-copper);
   --brand-muted: #5b4f4b;
 }
@@ -91,6 +94,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -103,6 +108,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-brand-ink: var(--brand-ink);
+  --color-brand-ink-soft: var(--brand-ink-soft);
   --color-brand-accent: var(--brand-accent);
   --color-brand-muted: var(--brand-muted);
 
@@ -137,7 +143,7 @@ input, textarea, select {
 .focus-glow:focus {
   outline: none;
   box-shadow: 0 0 0 4px rgba(200, 21, 29, 0.12);
-  border-color: #c8151d;
+  border-color: var(--primary);
 }
 
 /* Custom scrollbar — 10px, transparent track, rounded thumb with a

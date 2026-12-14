@@ -61,7 +61,7 @@ export default function ReportsPage() {
         {/* Header */}
         <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
-            <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-[#ae754d]">{eyebrow(ctx, branchId ? branchName(s, branchId) : '')}</p>
+            <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary">{eyebrow(ctx, branchId ? branchName(s, branchId) : '')}</p>
             <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-[#1d1716]" style={OSWALD}>Reports</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -82,9 +82,9 @@ export default function ReportsPage() {
               return (
                 <button key={t.key} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.key)}
                   className={cn('relative inline-flex items-center gap-2 h-11 px-3 sm:px-4 text-sm whitespace-nowrap transition-colors',
-                    on ? 'font-semibold text-[#c8151d]' : 'font-medium text-[#5b4f4b] hover:text-[#1d1716]')}>
+                    on ? 'font-semibold text-primary' : 'font-medium text-[#5b4f4b] hover:text-[#1d1716]')}>
                   <Icon className="w-4 h-4" {...ICON} />{t.label}
-                  {on && <span className="absolute left-2 right-2 -bottom-px h-[2px] rounded-full bg-[#c8151d]" aria-hidden />}
+                  {on && <span className="absolute left-2 right-2 -bottom-px h-[2px] rounded-full bg-primary" aria-hidden />}
                 </button>
               );
             })}

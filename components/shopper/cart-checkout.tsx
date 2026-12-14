@@ -37,8 +37,8 @@ function useCartLines() {
 /** Cold-chain notice for carts with fresh or frozen items. */
 function ColdChainNotice({ fulfillment, mins }: { fulfillment: Fulfillment; mins: number }) {
   return (
-    <div className="rounded-2xl bg-white border border-[#eadfd6] p-3 text-xs md:text-sm text-[#2a2322] flex gap-2">
-      <Snowflake className="w-4 h-4 shrink-0 text-[#ae754d] mt-0.5" />
+    <div className="rounded-2xl bg-white border border-[#eadfd6] p-3 text-xs md:text-sm text-brand-ink flex gap-2">
+      <Snowflake className="w-4 h-4 shrink-0 text-primary mt-0.5" />
       <p>
         {fulfillment === 'delivery'
           ? <>Packed in an insulated bag with ice packs and delivered within <b>{mins} minutes</b> of pickup.</>
@@ -112,7 +112,7 @@ export function CartScreen() {
           <ShoppingCart className="w-12 h-12 text-gray-300" aria-hidden />
           <p className="text-lg font-semibold mt-4">Your cart is empty</p>
           <p className="text-sm text-gray-600 mt-1">Fresh meat from our {branch.name} branch is a few clicks away.</p>
-          <Link href="/category" className="mt-6 h-12 px-8 rounded-lg bg-[#c8151d] hover:bg-[#a3111a] text-white font-semibold text-sm inline-flex items-center">Start shopping</Link>
+          <Link href="/category" className="mt-6 h-12 px-8 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-sm inline-flex items-center">Start shopping</Link>
         </div>
       </Container>
     );
@@ -122,7 +122,7 @@ export function CartScreen() {
   const checkoutBtn = (
     <button
       onClick={() => go({ name: 'checkout' })} disabled={belowMin || okLines.length === 0}
-      className="w-full h-12 md:h-14 rounded-lg bg-[#c8151d] hover:bg-[#a3111a] text-white font-semibold text-base disabled:bg-gray-300 disabled:text-gray-600 transition"
+      className="w-full h-12 md:h-14 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-base disabled:bg-gray-300 disabled:text-gray-600 transition"
     >
       {checkoutLabel}
     </button>
@@ -133,7 +133,7 @@ export function CartScreen() {
       <CartHeading
         sub={`${lines.length} item${lines.length === 1 ? '' : 's'} · ${delivery ? `Delivery to ${areaPart(address.line)}` : `Pickup at ${branch.name}`}`}
         right={
-          <button onClick={() => setClearOpen(true)} className="min-h-11 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-[#c8151d]">
+          <button onClick={() => setClearOpen(true)} className="min-h-11 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-primary">
             <Trash2 className="w-4 h-4" /> Remove all<span className="hidden sm:inline"> items</span>
           </button>
         }
@@ -143,7 +143,7 @@ export function CartScreen() {
         <div className="min-w-0 space-y-3">
           {(unavailable.length > 0 || short.length > 0) && (
             <div className="rounded-xl bg-[#fdecec] border border-[#f5c6c8] p-3 text-xs md:text-sm text-[#7d0d12] flex gap-2">
-              <TriangleAlert className="w-4 h-4 shrink-0 text-[#c8151d] mt-0.5" />
+              <TriangleAlert className="w-4 h-4 shrink-0 text-primary mt-0.5" />
               <div>
                 {unavailable.length > 0 && <p><b>{unavailable.length} item{unavailable.length > 1 ? 's are' : ' is'} no longer available</b> at {branch.name} and will not be ordered.</p>}
                 {short.length > 0 && <p className={unavailable.length ? 'mt-1' : ''}>Limited stock: quantities above what&apos;s available will be reduced.</p>}
@@ -167,13 +167,13 @@ export function CartScreen() {
                       <ProductImage emoji={l.p.image} size="sm" className="w-[72px] h-[72px] md:w-[110px] md:h-[110px] rounded-lg" />
                     </Link>
                     <div className="min-w-0 flex-1">
-                      <Link href={`/products/${l.p.id}`} className="text-base md:text-lg font-semibold text-[#2a2322] leading-snug hover:text-[#c8151d]">{l.p.name}</Link>
+                      <Link href={`/products/${l.p.id}`} className="text-base md:text-lg font-semibold text-brand-ink leading-snug hover:text-primary">{l.p.name}</Link>
                       <p className="text-sm text-gray-600 mt-0.5">
                         {money(l.info.price)} per {unitWord(l.p)}
                         {storage && <> · <span className="font-semibold text-[#1f6b3f]">{storage}</span></>}
                       </p>
                       {l.avail === 0 ? (
-                        <p className="text-xs font-semibold text-[#a3111a] mt-1">Unavailable at {branch.name}. Remove this item.</p>
+                        <p className="text-xs font-semibold text-primary-hover mt-1">Unavailable at {branch.name}. Remove this item.</p>
                       ) : !l.p.soldByWeight && l.c.qty > l.avail ? (
                         <p className="text-xs font-semibold text-amber-800 mt-1">Only {l.avail} available</p>
                       ) : null}
@@ -182,7 +182,7 @@ export function CartScreen() {
                           <span className="font-medium text-gray-700">Preparation</span>
                           <select
                             value={l.c.cutId ?? ''} onChange={(e) => cartUpdate(l.key, { cutId: e.target.value || null })}
-                            className="h-11 min-w-0 flex-1 sm:flex-none max-w-[220px] rounded-lg border border-[#d9ccc1] bg-white pl-3 pr-8 text-base md:text-sm text-[#2a2322] outline-none focus:border-[#2a2322]"
+                            className="h-11 min-w-0 flex-1 sm:flex-none max-w-[220px] rounded-lg border border-[#d9ccc1] bg-white pl-3 pr-8 text-base md:text-sm text-brand-ink outline-none focus:border-brand-ink"
                           >
                             {!l.c.cutId && <option value="">Choose</option>}
                             {cuts.map((c) => <option key={c.id} value={c.id}>{c.name}{cutFeeText(c) ? ` (${cutFeeText(c)})` : ''}</option>)}
@@ -190,7 +190,7 @@ export function CartScreen() {
                         </label>
                       )}
                       {l.avail > 0 && (
-                        <label className="mt-2.5 flex items-center gap-2 h-11 max-w-[550px] rounded-lg border border-dashed border-[#d9ccc1] px-3 focus-within:border-[#2a2322] focus-within:border-solid">
+                        <label className="mt-2.5 flex items-center gap-2 h-11 max-w-[550px] rounded-lg border border-dashed border-[#d9ccc1] px-3 focus-within:border-brand-ink focus-within:border-solid">
                           <SquarePen className="w-4 h-4 text-gray-400 shrink-0" aria-hidden />
                           <span className="sr-only">Note for the butcher</span>
                           <input
@@ -201,7 +201,7 @@ export function CartScreen() {
                           />
                         </label>
                       )}
-                      <button onClick={() => cartRemove(l.key)} className="mt-1.5 min-h-9 text-sm text-gray-700 underline underline-offset-4 hover:text-[#c8151d]" aria-label={`Remove ${l.p.name}`}>Remove</button>
+                      <button onClick={() => cartRemove(l.key)} className="mt-1.5 min-h-9 text-sm text-gray-700 underline underline-offset-4 hover:text-primary" aria-label={`Remove ${l.p.name}`}>Remove</button>
                     </div>
                   </div>
 
@@ -223,7 +223,7 @@ export function CartScreen() {
                       ))}
                     </div>
                     <div className="text-right md:self-start md:pt-2.5">
-                      <p className={cn('text-lg font-bold tabular-nums whitespace-nowrap',l.avail === 0 ? 'text-gray-400 line-through' : 'text-[#2a2322]')}>{l.p.soldByWeight ? '≈ ' : ''}{money(l.total)}</p>
+                      <p className={cn('text-lg font-bold tabular-nums whitespace-nowrap',l.avail === 0 ? 'text-gray-400 line-through' : 'text-brand-ink')}>{l.p.soldByWeight ? '≈ ' : ''}{money(l.total)}</p>
                       {l.p.soldByWeight && <p className="text-xs text-gray-500">by weight</p>}
                     </div>
                   </div>
@@ -242,7 +242,7 @@ export function CartScreen() {
         {/* Summary */}
         <div className="lg:sticky lg:top-[140px] space-y-3">
           <section className="rounded-xl border border-[#eadfd6] bg-[#fffdfb]" aria-labelledby="cart-summary">
-            <h2 id="cart-summary" className="px-5 py-4 border-b border-[#eadfd6] text-lg md:text-xl font-semibold text-[#2a2322]">Order summary</h2>
+            <h2 id="cart-summary" className="px-5 py-4 border-b border-[#eadfd6] text-lg md:text-xl font-semibold text-brand-ink">Order summary</h2>
             <div className="p-5">
               <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#efe9e4] p-1" role="radiogroup" aria-label="Delivery or pickup">
                 <ModeBtn on={delivery} disabled={!deliveryOk} onClick={() => setMode('delivery')} label="Delivery" sub={deliveryOk ? `about ${eta} min` : 'Not available'} />
@@ -251,12 +251,12 @@ export function CartScreen() {
               {!deliveryOk && deliveryBlockReason && <p className="mt-2 text-xs text-amber-800">{deliveryBlockReason}</p>}
 
               <div className="mt-3 rounded-lg border border-[#eadfd6] bg-white p-3.5 flex items-center gap-3">
-                {delivery ? <MapPin className="w-5 h-5 text-[#2a2322] shrink-0" aria-hidden /> : <Store className="w-5 h-5 text-[#2a2322] shrink-0" aria-hidden />}
+                {delivery ? <MapPin className="w-5 h-5 text-brand-ink shrink-0" aria-hidden /> : <Store className="w-5 h-5 text-brand-ink shrink-0" aria-hidden />}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[#2a2322] truncate">{delivery ? `${address.label} · ${streetPart(address.line)}` : `${branch.name} branch`}</p>
+                  <p className="text-sm font-semibold text-brand-ink truncate">{delivery ? `${address.label} · ${streetPart(address.line)}` : `${branch.name} branch`}</p>
                   <p className="text-xs text-gray-600 truncate">{delivery ? `${dz?.distance ?? 0} km · about ${eta} min` : `${branch.address} · ready in ${prep} min`}</p>
                 </div>
-                <button onClick={openLocation} className="min-h-11 px-1 text-sm font-semibold text-[#c8151d] hover:underline shrink-0">Change</button>
+                <button onClick={openLocation} className="min-h-11 px-1 text-sm font-semibold text-primary hover:underline shrink-0">Change</button>
               </div>
 
               <div className="mt-4 space-y-2.5 text-sm">
@@ -264,13 +264,13 @@ export function CartScreen() {
                 {delivery && <div className="flex justify-between gap-2"><span className="text-gray-700">Delivery fee</span><span className={cn('tabular-nums', deliveryFee === 0 && 'text-[#1f6b3f] font-semibold')}>{deliveryFee === 0 ? 'Free' : money(deliveryFee)}</span></div>}
               </div>
               <div className="mt-3 pt-3 border-t border-[#eadfd6] flex justify-between items-baseline gap-2">
-                <span className="text-base md:text-lg font-semibold text-[#2a2322]">Estimated total</span>
-                <span className="text-lg md:text-xl font-bold tabular-nums text-[#2a2322]">{approx}{money(estTotal)}</span>
+                <span className="text-base md:text-lg font-semibold text-brand-ink">Estimated total</span>
+                <span className="text-lg md:text-xl font-bold tabular-nums text-brand-ink">{approx}{money(estTotal)}</span>
               </div>
 
               {!!freeAbove && (
                 <div className="mt-3">
-                  <p className="text-xs text-[#2a2322]">{subtotal >= freeAbove ? 'You get free delivery' : `${money(freeAbove - subtotal)} more for free delivery`}</p>
+                  <p className="text-xs text-brand-ink">{subtotal >= freeAbove ? 'You get free delivery' : `${money(freeAbove - subtotal)} more for free delivery`}</p>
                   <div className="h-1.5 bg-[#ece5de] rounded-full mt-1.5 overflow-hidden"><div className="h-full bg-[#1f6b3f] rounded-full" style={{ width: `${Math.min(100, (subtotal / freeAbove) * 100)}%` }} /></div>
                 </div>
               )}
@@ -289,7 +289,7 @@ export function CartScreen() {
           </section>
 
           {cold && (
-            <div className="rounded-xl border border-[#eadfd6] bg-[#fffdfb] px-4 py-3.5 flex gap-3 text-sm text-[#2a2322]">
+            <div className="rounded-xl border border-[#eadfd6] bg-[#fffdfb] px-4 py-3.5 flex gap-3 text-sm text-brand-ink">
               <Snowflake className="w-5 h-5 shrink-0 text-[#2c4f9e]" aria-hidden />
               <p>
                 {delivery
@@ -298,7 +298,7 @@ export function CartScreen() {
               </p>
             </div>
           )}
-          <Link href="/category" className="flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-[#c8151d] hover:underline">
+          <Link href="/category" className="flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-primary hover:underline">
             <ArrowLeft className="w-4 h-4" /> Continue shopping
           </Link>
         </div>
@@ -315,8 +315,8 @@ export function CartScreen() {
       <Sheet open={clearOpen} onClose={() => setClearOpen(false)} title="Remove all items?">
         <p className="text-sm text-gray-700">This empties your cart ({lines.length} item{lines.length === 1 ? '' : 's'}). You can&apos;t undo this.</p>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <button onClick={() => setClearOpen(false)} className="h-12 rounded-lg border border-[#d9ccc1] text-sm font-semibold text-[#2a2322]">Keep items</button>
-          <button onClick={() => { mutate((d) => { d.cart = []; }); setClearOpen(false); flash('Cart cleared', 'info'); }} className="h-12 rounded-lg bg-[#c8151d] hover:bg-[#a3111a] text-white font-semibold text-sm">Remove all</button>
+          <button onClick={() => setClearOpen(false)} className="h-12 rounded-lg border border-[#d9ccc1] text-sm font-semibold text-brand-ink">Keep items</button>
+          <button onClick={() => { mutate((d) => { d.cart = []; }); setClearOpen(false); flash('Cart cleared', 'info'); }} className="h-12 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-sm">Remove all</button>
         </div>
       </Sheet>
     </Container>
@@ -327,13 +327,13 @@ function CartHeading({ sub, right }: { sub?: string; right?: React.ReactNode }) 
   return (
     <>
       <nav className="hidden md:flex items-center gap-1.5 text-sm text-gray-500 pt-6" aria-label="Breadcrumb">
-        <Link href="/" className="hover:text-[#c8151d]">Home</Link>
+        <Link href="/" className="hover:text-primary">Home</Link>
         <ChevronRight className="w-3.5 h-3.5" aria-hidden />
-        <span className="font-semibold text-[#2a2322]">Shopping cart</span>
+        <span className="font-semibold text-brand-ink">Shopping cart</span>
       </nav>
       <div className="flex items-end justify-between gap-3 pt-4 md:pt-5">
         <div className="min-w-0">
-          <h1 className="text-[26px] md:text-[32px] font-semibold text-[#2a2322] leading-tight">Shopping cart</h1>
+          <h1 className="text-[26px] md:text-[32px] font-semibold text-brand-ink leading-tight">Shopping cart</h1>
           {sub && <p className="text-sm text-gray-600 mt-1 truncate">{sub}</p>}
         </div>
         {right}
@@ -346,7 +346,7 @@ function ModeBtn({ on, disabled, onClick, label, sub }: { on: boolean; disabled?
   return (
     <button
       role="radio" aria-checked={on} disabled={disabled} onClick={onClick}
-      className={cn('rounded-md px-2 py-2 min-h-12 text-center transition', on ? 'bg-white shadow-sm text-[#2a2322]' : 'text-gray-600 hover:text-[#2a2322]', disabled && 'opacity-40')}
+      className={cn('rounded-md px-2 py-2 min-h-12 text-center transition', on ? 'bg-white shadow-sm text-brand-ink' : 'text-gray-600 hover:text-brand-ink', disabled && 'opacity-40')}
     >
       <span className="block text-sm font-semibold">{label}</span>
       <span className="block text-xs text-gray-500">{sub}</span>
@@ -358,9 +358,9 @@ function ModeBtn({ on, disabled, onClick, label, sub }: { on: boolean; disabled?
 const PAY_ICON: Record<string, React.ReactNode> = {
   gcash: <span className="w-9 h-9 rounded-lg bg-[#007dfe] text-white text-xs font-black flex items-center justify-center">G</span>,
   maya: <span className="w-9 h-9 rounded-lg bg-[#0f9d58] text-white text-xs font-black flex items-center justify-center">M</span>,
-  card: <span className="w-9 h-9 rounded-lg bg-[#2a2322] text-white flex items-center justify-center"><CreditCard className="w-4 h-4" /></span>,
+  card: <span className="w-9 h-9 rounded-lg bg-brand-ink text-white flex items-center justify-center"><CreditCard className="w-4 h-4" /></span>,
   cod: <span className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center"><Wallet className="w-4 h-4" /></span>,
-  pay_at_pickup: <span className="w-9 h-9 rounded-lg bg-[#fdecec] text-[#c8151d] flex items-center justify-center"><Store className="w-4 h-4" /></span>,
+  pay_at_pickup: <span className="w-9 h-9 rounded-lg bg-[#fdecec] text-primary flex items-center justify-center"><Store className="w-4 h-4" /></span>,
 };
 
 export function CheckoutScreen() {
@@ -410,7 +410,7 @@ export function CheckoutScreen() {
         <div className="text-center py-16">
           <span className="text-6xl" aria-hidden>🛒</span>
           <p className="text-lg font-semibold mt-4">Your cart is empty</p>
-          <Link href="/category" className="mt-6 h-12 px-8 rounded-full bg-[#c8151d] hover:bg-[#a3111a] text-white font-semibold text-sm inline-flex items-center">Start shopping</Link>
+          <Link href="/category" className="mt-6 h-12 px-8 rounded-full bg-primary hover:bg-primary-hover text-white font-semibold text-sm inline-flex items-center">Start shopping</Link>
         </div>
       </Container>
     );
@@ -470,20 +470,20 @@ export function CheckoutScreen() {
           {/* Address / branch */}
           {fulfillment === 'delivery' ? (
             <Card className="p-4">
-              <Row icon={<MapPin className="w-4 h-4 text-[#c8151d]" />} title={`Deliver to ${address.label}`} sub={address.line} action={<button onClick={openLocation} className="min-h-11 px-2 text-sm font-semibold text-[#c8151d] hover:underline">Change</button>} />
+              <Row icon={<MapPin className="w-4 h-4 text-primary" />} title={`Deliver to ${address.label}`} sub={address.line} action={<button onClick={openLocation} className="min-h-11 px-2 text-sm font-semibold text-primary hover:underline">Change</button>} />
               <label htmlFor="rider-instr" className="sr-only">Instructions for the rider</label>
-              <textarea id="rider-instr" value={instr} onChange={(e) => setInstr(e.target.value)} rows={2} placeholder="Instructions for the rider (gate, landmark, call on arrival…)" className="mt-3 w-full rounded-xl border border-gray-200 px-3 py-2 text-base md:text-sm outline-none focus:border-[#c8151d] resize-none" />
+              <textarea id="rider-instr" value={instr} onChange={(e) => setInstr(e.target.value)} rows={2} placeholder="Instructions for the rider (gate, landmark, call on arrival…)" className="mt-3 w-full rounded-xl border border-gray-200 px-3 py-2 text-base md:text-sm outline-none focus:border-primary resize-none" />
             </Card>
           ) : (
             <Card className="p-4">
-              <Row icon={<Store className="w-4 h-4 text-[#c8151d]" />} title={`Pick up at ${branch.name}`} sub={branch.address} action={<button onClick={openLocation} className="min-h-11 px-2 text-sm font-semibold text-[#c8151d] hover:underline">Change</button>} />
+              <Row icon={<Store className="w-4 h-4 text-primary" />} title={`Pick up at ${branch.name}`} sub={branch.address} action={<button onClick={openLocation} className="min-h-11 px-2 text-sm font-semibold text-primary hover:underline">Change</button>} />
               <div className="mt-3 rounded-xl bg-[#f6ece4] px-3 py-2 text-xs text-[#5c3b24]">📍 {branch.pickupInstructions} · Open {branch.hours}</div>
             </Card>
           )}
 
           {/* Slot */}
           <Card className="p-4">
-            <p className="text-sm font-semibold flex items-center gap-2"><Clock className="w-4 h-4 text-[#c8151d]" /> {fulfillment === 'delivery' ? 'Delivery time' : 'Pickup time'}</p>
+            <p className="text-sm font-semibold flex items-center gap-2"><Clock className="w-4 h-4 text-primary" /> {fulfillment === 'delivery' ? 'Delivery time' : 'Pickup time'}</p>
             <div className="flex gap-2 overflow-x-auto fm-noscroll mt-3 -mx-1 px-1 md:flex-wrap">
               <SlotBtn on={slot === 'ASAP'} onClick={() => setSlot('ASAP')} top={fulfillment === 'delivery' ? 'ASAP' : 'Earliest'} bottom={fulfillment === 'delivery' ? `about ${feeInfo?.zone?.etaMins ?? 45} min` : `about ${prep} min`} />
               {scheduledOn && slots.map((sl) => {
@@ -498,23 +498,23 @@ export function CheckoutScreen() {
           {/* Voucher (Phase 2: only when the Promotions module is on) */}
           {promosOn && (
             <Card className="p-4">
-              <p className="text-sm font-semibold flex items-center gap-2"><Ticket className="w-4 h-4 text-[#c8151d]" /> Voucher</p>
+              <p className="text-sm font-semibold flex items-center gap-2"><Ticket className="w-4 h-4 text-primary" /> Voucher</p>
               <form onSubmit={(e) => { e.preventDefault(); setApplied(code.trim()); }} className="flex gap-2 mt-3">
-                <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Enter code" aria-label="Voucher code" className="flex-1 min-w-0 h-11 rounded-xl border border-gray-200 px-3 text-base md:text-sm uppercase outline-none focus:border-[#c8151d]" />
+                <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Enter code" aria-label="Voucher code" className="flex-1 min-w-0 h-11 rounded-xl border border-gray-200 px-3 text-base md:text-sm uppercase outline-none focus:border-primary" />
                 {applied && vres?.ok ? (
                   <button type="button" onClick={() => { setApplied(''); setCode(''); }} className="h-11 px-4 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700">Remove</button>
                 ) : (
-                  <button type="submit" disabled={!code.trim()} className="h-11 px-4 rounded-xl bg-[#2a2322] text-white text-sm font-semibold disabled:bg-gray-300 disabled:text-gray-600">Apply</button>
+                  <button type="submit" disabled={!code.trim()} className="h-11 px-4 rounded-xl bg-brand-ink text-white text-sm font-semibold disabled:bg-gray-300 disabled:text-gray-600">Apply</button>
                 )}
               </form>
               {vres && (vres.ok ? (
                 <p className="mt-2 text-xs text-emerald-800 flex items-center gap-1"><CircleCheck className="w-3.5 h-3.5" /> {vres.voucher.code} applied — you save {peso(vres.discount)} ({vres.voucher.description})</p>
               ) : (
-                <p className="mt-2 text-xs text-[#a3111a] flex items-center gap-1"><TriangleAlert className="w-3.5 h-3.5" /> {applied}: {vres.reason}</p>
+                <p className="mt-2 text-xs text-primary-hover flex items-center gap-1"><TriangleAlert className="w-3.5 h-3.5" /> {applied}: {vres.reason}</p>
               ))}
               <div className="flex gap-1.5 mt-3 flex-wrap">
                 {[...walletVouchers.map((v) => v.code), 'PAYDAY50'].filter((c, i, a) => a.indexOf(c) === i).map((c) => (
-                  <button key={c} onClick={() => { setCode(c); setApplied(c); }} className="h-9 text-xs font-semibold px-3 rounded-lg border border-dashed border-[#c8151d]/50 text-[#a3111a] bg-[#fdf5f5]">{c}</button>
+                  <button key={c} onClick={() => { setCode(c); setApplied(c); }} className="h-9 text-xs font-semibold px-3 rounded-lg border border-dashed border-primary/50 text-primary-hover bg-[#fdf5f5]">{c}</button>
                 ))}
               </div>
             </Card>
@@ -527,7 +527,7 @@ export function CheckoutScreen() {
               {methods.map((m) => {
                 const codBlocked = m === 'cod' && total > codLimit;
                 return (
-                  <button key={m} role="radio" aria-checked={payMethod === m} disabled={codBlocked} onClick={() => setPay(m)} className={cn('w-full flex items-center gap-3 rounded-xl border p-3 text-left min-h-14', payMethod === m ? 'border-[#c8151d] bg-[#fdf5f5]' : 'border-gray-200 hover:border-gray-300', codBlocked && 'opacity-50')}>
+                  <button key={m} role="radio" aria-checked={payMethod === m} disabled={codBlocked} onClick={() => setPay(m)} className={cn('w-full flex items-center gap-3 rounded-xl border p-3 text-left min-h-14', payMethod === m ? 'border-primary bg-[#fdf5f5]' : 'border-gray-200 hover:border-gray-300', codBlocked && 'opacity-50')}>
                     {PAY_ICON[m]}
                     <span className="flex-1 min-w-0">
                       <span className="block text-sm font-semibold">{m === 'card' ? 'Credit / Debit card' : PAYMENT_LABEL[m]}</span>
@@ -535,7 +535,7 @@ export function CheckoutScreen() {
                         {m === 'card' ? 'Online · Visa or Mastercard, handled by the payment gateway' : m === 'gcash' ? 'Online · pay with your GCash wallet' : m === 'maya' ? 'Online · pay with your Maya wallet' : codBlocked ? `Not available above ${pesoShort(codLimit)}` : m === 'cod' ? `Pay the rider in cash · up to ${pesoShort(codLimit)}` : 'Pay cash at the branch counter'}
                       </span>
                     </span>
-                    <span className={cn('w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0', payMethod === m ? 'border-[#c8151d] bg-[#c8151d]' : 'border-gray-300')}>{payMethod === m && <Check className="w-3 h-3 text-white" strokeWidth={3} />}</span>
+                    <span className={cn('w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0', payMethod === m ? 'border-primary bg-primary' : 'border-gray-300')}>{payMethod === m && <Check className="w-3 h-3 text-white" strokeWidth={3} />}</span>
                   </button>
                 );
               })}
@@ -563,12 +563,12 @@ export function CheckoutScreen() {
               {voucherDisc > 0 && <SumRow label={`Voucher ${applied.toUpperCase()}`} value={`−${peso(voucherDisc)}`} green />}
               <div className="flex justify-between pt-2 border-t border-[#f1e8e1]">
                 <span className="font-semibold">Total</span>
-                <span className="text-xl font-bold text-[#c8151d]">{peso(total)}</span>
+                <span className="text-xl font-bold text-primary">{peso(total)}</span>
               </div>
               <p className="text-[11px] text-gray-500">Prices are VAT inclusive. Final price is set when your meat is weighed.</p>
             </div>
             <label className="mt-4 flex items-start gap-2.5 text-xs text-gray-700 cursor-pointer">
-              <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-[#c8151d]" />
+              <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-primary" />
               <span>I agree to the Jovanne’s Meat Shop <u>Terms of Service</u> and <u>Privacy Policy</u>. If an item is unavailable, the branch will call me at {shopper.mobile || 'my mobile number'}.</span>
             </label>
             <div className="hidden md:block mt-4">{placeBtn}</div>
@@ -589,7 +589,7 @@ export function CheckoutScreen() {
 
 function PaymentSheet({ method, total, branchName, done }: { method: PaymentMethod; total: number; branchName: string; done: boolean }) {
   const online = ONLINE_METHODS.includes(method);
-  const brand = method === 'gcash' ? { name: 'GCash', color: '#007dfe' } : method === 'maya' ? { name: 'Maya', color: '#0f9d58' } : method === 'card' ? { name: 'Card payment', color: '#2a2322' } : { name: 'Jovanne’s Meat Shop', color: '#c8151d' };
+  const brand = method === 'gcash' ? { name: 'GCash', color: '#007dfe' } : method === 'maya' ? { name: 'Maya', color: '#0f9d58' } : method === 'card' ? { name: 'Card payment', color: '#1a1a1a' } : { name: 'Jovanne’s Meat Shop', color: '#e10600' };
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end md:justify-center md:items-center md:p-6" role="dialog" aria-modal="true" aria-label="Payment">
       <div className="absolute inset-0 bg-black/50 fm-fade" />
@@ -624,7 +624,7 @@ function PaymentSheet({ method, total, branchName, done }: { method: PaymentMeth
 
 function FulBtn({ on, disabled, onClick, icon, label, sub }: { on: boolean; disabled?: boolean; onClick: () => void; icon: React.ReactNode; label: string; sub: string }) {
   return (
-    <button disabled={disabled} onClick={onClick} aria-pressed={on} className={cn('rounded-xl p-3 text-left transition min-h-14', on ? 'bg-[#c8151d] text-white shadow' : 'bg-transparent text-gray-800 hover:bg-gray-50', disabled && 'opacity-40')}>
+    <button disabled={disabled} onClick={onClick} aria-pressed={on} className={cn('rounded-xl p-3 text-left transition min-h-14', on ? 'bg-primary text-white shadow' : 'bg-transparent text-gray-800 hover:bg-gray-50', disabled && 'opacity-40')}>
       <span className="flex items-center gap-1.5 text-sm font-semibold">{icon} {label}</span>
       <span className={cn('block text-xs mt-0.5', on ? 'text-white/85' : 'text-gray-600')}>{sub}</span>
     </button>
@@ -632,7 +632,7 @@ function FulBtn({ on, disabled, onClick, icon, label, sub }: { on: boolean; disa
 }
 function SlotBtn({ on, onClick, top, bottom }: { on: boolean; onClick: () => void; top: string; bottom: string }) {
   return (
-    <button onClick={onClick} aria-pressed={on} className={cn('shrink-0 rounded-xl border px-3 py-2 text-left min-w-[104px] min-h-12', on ? 'border-[#c8151d] bg-[#fdecec] text-[#a3111a]' : 'border-gray-200 text-gray-700 hover:border-gray-300')}>
+    <button onClick={onClick} aria-pressed={on} className={cn('shrink-0 rounded-xl border px-3 py-2 text-left min-w-[104px] min-h-12', on ? 'border-primary bg-[#fdecec] text-primary-hover' : 'border-gray-200 text-gray-700 hover:border-gray-300')}>
       <span className="block text-xs font-semibold">{top}</span>
       <span className="block text-xs whitespace-nowrap">{bottom}</span>
     </button>
@@ -664,7 +664,7 @@ function SumRow({ label, value, sub, green }: { label: string; value: string; su
 export function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; label?: string }) {
   return (
     <button onClick={onClick} className="w-14 h-11 -mr-1.5 flex items-center justify-center shrink-0" role="switch" aria-checked={on} aria-label={label}>
-      <span className={cn('w-11 h-6 rounded-full relative transition', on ? 'bg-[#c8151d]' : 'bg-gray-300')}>
+      <span className={cn('w-11 h-6 rounded-full relative transition', on ? 'bg-primary' : 'bg-gray-300')}>
         <span className={cn('absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all', on ? 'left-[22px]' : 'left-0.5')} />
       </span>
     </button>
@@ -686,7 +686,7 @@ export function ConfirmScreen({ orderId }: { orderId: string }) {
         <Card className="w-full mt-6 p-4 text-left">
           <div className="flex justify-between items-center gap-2">
             <span className="text-xs text-gray-600">Order number</span>
-            <span className="text-base font-bold text-[#c8151d] tracking-wide">{o.number}</span>
+            <span className="text-base font-bold text-primary tracking-wide">{o.number}</span>
           </div>
           <div className="flex justify-between items-center gap-2 mt-2 text-sm">
             <span className="text-gray-600 text-xs">{o.fulfillment === 'delivery' ? 'Delivery' : 'Pickup'} · {o.slot}</span>
@@ -700,7 +700,7 @@ export function ConfirmScreen({ orderId }: { orderId: string }) {
             {o.autoConfirmed ? '✅ Confirmed because you paid online. Our butchers are preparing your order now.' : '⏳ Waiting for the branch to confirm your order. You will get a notification.'}
           </div>
           {o.coldChain && (
-            <p className="mt-3 text-xs text-[#2a2322] bg-[#f6ece4] rounded-xl px-3 py-2">
+            <p className="mt-3 text-xs text-brand-ink bg-[#f6ece4] rounded-xl px-3 py-2">
               🧊 Packed in an insulated bag with ice packs{o.fulfillment === 'delivery' ? ` and delivered within ${o.maxDeliveryMins ?? meatMaxMins(s, o.branchId)} minutes of pickup` : ''}.
             </p>
           )}

@@ -106,7 +106,7 @@ export function FinanceTab({ ctx }: { ctx: Ctx }) {
     { label: 'Net to bank', sub: 'what lands in the bank', v: m.net, color: C.green, sign: '', strong: true },
   ];
   const toCollect = [
-    { key: 'riders', label: 'COD cash with riders', sub: <>{codRiders.length} rider{codRiders.length === 1 ? '' : 's'} · collect in <Link href="/internal/delivery/riders?tab=cod" className="text-[#c8151d] hover:underline">Riders → COD</Link></>, v: codTotal },
+    { key: 'riders', label: 'COD cash with riders', sub: <>{codRiders.length} rider{codRiders.length === 1 ? '' : 's'} · collect in <Link href="/internal/delivery/riders?tab=cod" className="text-primary hover:underline">Riders → COD</Link></>, v: codTotal },
     { key: 'cod', label: 'COD on orders still out', sub: `${codOpen.length} order${codOpen.length === 1 ? '' : 's'} not yet delivered`, v: sum(codOpen, (o) => o.total) },
     { key: 'pickup', label: 'Pay at pickup, not collected', sub: `${pickupOpen.length} order${pickupOpen.length === 1 ? '' : 's'} awaiting pickup`, v: sum(pickupOpen, (o) => o.total) },
     ...(otherOpen.length ? [{ key: 'other', label: 'Other unpaid orders', sub: `${otherOpen.length} order${otherOpen.length === 1 ? '' : 's'}`, v: sum(otherOpen, (o) => o.total) }] : []),
@@ -143,7 +143,7 @@ export function FinanceTab({ ctx }: { ctx: Ctx }) {
                 <div className="h-3.5">
                   <div className="h-3.5 rounded-[3px]" style={{ width: `${f.v > 0 ? Math.max(0.6, Math.min(100, pct(f.v, m.gross))) : 0}%`, background: f.color }} />
                 </div>
-                <span className={cn('text-right text-sm tabular-nums whitespace-nowrap', f.strong ? 'font-bold text-[#1f6b3f]' : f.sign ? 'font-semibold text-[#c8151d]' : 'font-semibold text-[#1d1716]',
+                <span className={cn('text-right text-sm tabular-nums whitespace-nowrap', f.strong ? 'font-bold text-[#1f6b3f]' : f.sign ? 'font-semibold text-primary' : 'font-semibold text-[#1d1716]',
                   f.color === C.brown && 'text-[#b5561c]')}>
                   {f.sign && f.v ? f.sign : ''}{pesoShort(f.v)}
                 </span>
@@ -160,10 +160,10 @@ export function FinanceTab({ ctx }: { ctx: Ctx }) {
                 {toCollect.map((r) => (
                   <tr key={r.key}>
                     <Td><p className="font-medium text-[#1d1716]">{r.label}</p><p className="text-xs text-gray-500">{r.sub}</p></Td>
-                    <Td right className={r.v ? 'font-semibold text-[#ae754d] whitespace-nowrap' : 'text-gray-400'}>{r.v ? pesoShort(r.v) : '–'}</Td>
+                    <Td right className={r.v ? 'font-semibold text-primary whitespace-nowrap' : 'text-gray-400'}>{r.v ? pesoShort(r.v) : '–'}</Td>
                   </tr>
                 ))}
-                <tr><Td className="font-bold text-[#1d1716]">Total</Td><Td right className="font-bold text-[#ae754d]">{pesoShort(m.notCollected)}</Td></tr>
+                <tr><Td className="font-bold text-[#1d1716]">Total</Td><Td right className="font-bold text-primary">{pesoShort(m.notCollected)}</Td></tr>
               </tbody>
             </TableWrap>
           </Card>
@@ -181,7 +181,7 @@ export function FinanceTab({ ctx }: { ctx: Ctx }) {
                 </li>
               ))}
             </ul>
-            <p className={cn('mt-3 text-xs font-medium', m.feeIncome - m.riderCost >= 0 ? 'text-[#1f6b3f]' : 'text-[#c8151d]')}>
+            <p className={cn('mt-3 text-xs font-medium', m.feeIncome - m.riderCost >= 0 ? 'text-[#1f6b3f]' : 'text-primary')}>
               Net delivery {m.feeIncome - m.riderCost >= 0 ? 'margin' : 'subsidy'}: {peso(Math.abs(m.feeIncome - m.riderCost))}
             </p>
           </Card>
@@ -198,11 +198,11 @@ export function FinanceTab({ ctx }: { ctx: Ctx }) {
                 <Td right>{r.orders}</Td>
                 <Td right className="font-semibold text-[#1d1716]">{pesoShort(r.collected)}</Td>
                 <Td right className="whitespace-nowrap">
-                  {r.pending ? <span className="font-semibold text-[#ae754d]">{pesoShort(r.pending)}</span> : <span className="text-gray-400">–</span>}
+                  {r.pending ? <span className="font-semibold text-primary">{pesoShort(r.pending)}</span> : <span className="text-gray-400">–</span>}
                   {r.key === 'cod' && r.held > 0 && <span className="block text-[11px] text-gray-500">{pesoShort(r.held)} with riders</span>}
                   {r.key === 'pay_at_pickup' && r.pending > 0 && <span className="block text-[11px] text-gray-500">awaiting pickup</span>}
                 </Td>
-                <Td right className={r.fees ? 'text-[#c8151d]' : 'text-gray-400'}>{r.fees ? `−${pesoShort(r.fees)}` : '–'}</Td>
+                <Td right className={r.fees ? 'text-primary' : 'text-gray-400'}>{r.fees ? `−${pesoShort(r.fees)}` : '–'}</Td>
                 <Td right className="text-gray-600">{r.fees ? pctOf(r.fees, r.collected) : '–'}</Td>
                 <Td right className="font-semibold text-[#1d1716]">{pesoShort(r.net)}</Td>
                 <Td right className="text-xs whitespace-nowrap"><VsPrev cur={r.collected} prev={prevMethods.get(r.key)?.collected ?? 0} /></Td>
@@ -210,12 +210,12 @@ export function FinanceTab({ ctx }: { ctx: Ctx }) {
             ))}
             {methods.length === 0 && <EmptyRow cols={8} text="No payments in this period" />}
             {methods.length > 0 && (
-              <tr className="bg-[#faf6f2] font-bold text-[#1d1716]">
+              <tr className="bg-background font-bold text-[#1d1716]">
                 <Td>Total</Td>
                 <Td right>{tot.orders}</Td>
                 <Td right>{pesoShort(tot.collected)}</Td>
-                <Td right className="text-[#ae754d]">{tot.pending ? pesoShort(tot.pending) : '–'}</Td>
-                <Td right className="text-[#c8151d]">{tot.fees ? `−${pesoShort(tot.fees)}` : '–'}</Td>
+                <Td right className="text-primary">{tot.pending ? pesoShort(tot.pending) : '–'}</Td>
+                <Td right className="text-primary">{tot.fees ? `−${pesoShort(tot.fees)}` : '–'}</Td>
                 <Td right>{tot.fees ? pctOf(tot.fees, tot.collected) : '–'}</Td>
                 <Td right>{pesoShort(tot.net)}</Td>
                 <Td right className="text-xs"><VsPrev cur={tot.collected} prev={tot.prev} /></Td>
@@ -235,7 +235,7 @@ export function FinanceTab({ ctx }: { ctx: Ctx }) {
                 <Td className="text-gray-600">{o.rejectReason ?? '—'}</Td>
                 <Td className="text-gray-600 whitespace-nowrap">{PAY_NAME[o.paymentMethod]}</Td>
                 <Td><PayChip status={o.paymentStatus} /></Td>
-                <Td right className="font-semibold text-[#c8151d] whitespace-nowrap">−{peso(o.refundedAmount)}</Td>
+                <Td right className="font-semibold text-primary whitespace-nowrap">−{peso(o.refundedAmount)}</Td>
               </tr>
             ))}
             {m.refundOrders.length === 0 && <EmptyRow cols={5} text="No refunds in this period" />}

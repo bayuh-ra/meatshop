@@ -32,8 +32,8 @@ const REGULAR = 'Regulars';
 const GROUPS = [REGULAR, 'High spenders', 'VIP', 'Senior citizen', 'Corporate', 'Sari-sari store owner'];
 const PAGE_SIZES = [10, 25, 50, 100];
 const smallCaps = 'text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500';
-const selRowCls = (on: boolean) => cn('border-l-[3px] transition-colors cursor-pointer', on ? 'bg-[#fdf1f0] border-l-[#c8151d]' : 'border-l-transparent hover:bg-[#faf6f2]');
-const outlineBtn = 'inline-flex items-center justify-center gap-2 rounded-lg border border-[#e3d6cc] bg-white px-3 h-10 text-sm font-semibold text-[#1d1716] hover:bg-[#faf6f2]';
+const selRowCls = (on: boolean) => cn('border-l-[3px] transition-colors cursor-pointer', on ? 'bg-[#fdf1f0] border-l-primary' : 'border-l-transparent hover:bg-background');
+const outlineBtn = 'inline-flex items-center justify-center gap-2 rounded-lg border border-[#e3d6cc] bg-white px-3 h-10 text-sm font-semibold text-[#1d1716] hover:bg-background';
 
 type Segment = 'all' | 'high' | 'regular' | 'new' | 'inactive' | 'blocked';
 type Sort = 'recent' | 'spend' | 'orders' | 'az';
@@ -143,11 +143,11 @@ function CustomersInner({ s }: { s: AppState }) {
   const blockedCount = all.filter((r) => r.c.blocked).length;
   const chips: { key: Segment; label: string; icon: typeof Users; iconCls: string }[] = [
     { key: 'all', label: 'All customers', icon: Users, iconCls: 'text-[#5b4f4b]' },
-    { key: 'high', label: `High spenders · ₱${HIGH_SPENDER / 1000}k+`, icon: Crown, iconCls: 'text-[#ae754d]' },
-    { key: 'regular', label: 'Regulars', icon: Star, iconCls: 'text-[#ae754d]' },
+    { key: 'high', label: `High spenders · ₱${HIGH_SPENDER / 1000}k+`, icon: Crown, iconCls: 'text-primary' },
+    { key: 'regular', label: 'Regulars', icon: Star, iconCls: 'text-primary' },
     { key: 'new', label: 'New · 1–2 orders', icon: Sparkles, iconCls: 'text-[#2c4f9e]' },
     { key: 'inactive', label: 'Inactive 30 days', icon: Moon, iconCls: 'text-[#5b4f4b]' },
-    { key: 'blocked', label: 'Blocked', icon: Ban, iconCls: 'text-[#c8151d]' },
+    { key: 'blocked', label: 'Blocked', icon: Ban, iconCls: 'text-primary' },
   ];
 
   const reset = () => setPage(1);
@@ -170,7 +170,7 @@ function CustomersInner({ s }: { s: AppState }) {
       {/* Header */}
       <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-[#ae754d]">
+          <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary">
             {all.length} customers · {pesoShort(lifetime)} lifetime · {blockedCount} blocked
           </p>
           <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-[#1d1716]" style={OSWALD}>Customers</h1>
@@ -188,7 +188,7 @@ function CustomersInner({ s }: { s: AppState }) {
           return (
             <button key={ch.key} type="button" aria-pressed={on} onClick={() => { setSegment(ch.key); reset(); }}
               className={cn('inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border text-sm whitespace-nowrap transition-colors',
-                on ? 'bg-[#2a2322] border-[#2a2322] text-white font-semibold' : 'bg-white border-[#eadfd6] text-[#3d3230] hover:border-[#d9cabe]')}>
+                on ? 'bg-brand-ink border-brand-ink text-white font-semibold' : 'bg-white border-[#eadfd6] text-[#3d3230] hover:border-[#d9cabe]')}>
               <Icon className={cn('w-4 h-4 shrink-0', on ? 'text-white' : ch.iconCls)} {...ICON} />{ch.label}
               <span className={cn('tabular-nums', on ? 'text-white/80' : 'text-gray-500')}>{all.filter((r) => inSegment(r, ch.key)).length}</span>
             </button>
@@ -203,7 +203,7 @@ function CustomersInner({ s }: { s: AppState }) {
             <label className="relative block w-full xl:max-w-xs">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" {...ICON} />
               <input value={q} onChange={(e) => { setQ(e.target.value); reset(); }} placeholder="Search name, mobile, email" aria-label="Search customers"
-                className="h-11 w-full rounded-lg border border-[#eadfd6] bg-white pl-10 pr-3 text-sm placeholder:text-gray-400 outline-none focus:border-[#c8151d]/50 focus:ring-2 focus:ring-[#c8151d]/10" />
+                className="h-11 w-full rounded-lg border border-[#eadfd6] bg-white pl-10 pr-3 text-sm placeholder:text-gray-400 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10" />
             </label>
             <div className="overflow-x-auto [scrollbar-width:none] -mx-1 px-1">
               <div role="group" aria-label="Sort customers" className="inline-flex gap-1 rounded-lg bg-[#ebe4dd] p-1 min-w-max">
@@ -236,7 +236,7 @@ function CustomersInner({ s }: { s: AppState }) {
                       const on = sel?.c.id === r.c.id;
                       return (
                         <tr key={r.c.id} tabIndex={0} aria-selected={on} onClick={() => pick(r.c.id)} onKeyDown={(e) => { if (e.key === 'Enter') pick(r.c.id); }}
-                          className={cn(selRowCls(on), 'outline-none focus-visible:bg-[#faf6f2]')}>
+                          className={cn(selRowCls(on), 'outline-none focus-visible:bg-background')}>
                           <td className="pl-[17px] pr-3 py-3"><CustomerCell r={r} /></td>
                           <td className="px-2 py-3 text-right tabular-nums text-[#1d1716]">{r.st.orders}</td>
                           <td className="px-2 py-3 text-right tabular-nums font-bold text-[#1d1716]">{pesoShort(r.st.spend)}</td>
@@ -289,16 +289,16 @@ function CustomersInner({ s }: { s: AppState }) {
 function Avatar({ name, light, lg }: { name: string; light?: boolean; lg?: boolean }) {
   return (
     <span className={cn('rounded-full flex items-center justify-center shrink-0 font-semibold', lg ? 'w-14 h-14 text-lg' : 'w-10 h-10 text-sm',
-      light ? 'bg-[#fbe3e1] text-[#c8151d]' : 'bg-[#2a2322] text-white')} style={OSWALD}>{initials(name)}</span>
+      light ? 'bg-[#fbe3e1] text-primary' : 'bg-brand-ink text-white')} style={OSWALD}>{initials(name)}</span>
   );
 }
 
 function TagChip({ r }: { r: Row }) {
-  if (r.regular) return <span className="inline-flex items-center rounded-md px-1.5 h-5 text-[11px] font-semibold bg-[#fbf0dc] text-[#ae754d] whitespace-nowrap">Regulars</span>;
+  if (r.regular) return <span className="inline-flex items-center rounded-md px-1.5 h-5 text-[11px] font-semibold bg-[#fbf0dc] text-primary whitespace-nowrap">Regulars</span>;
   if (r.isNew) return <span className="inline-flex items-center rounded-md px-1.5 h-5 text-[11px] font-semibold bg-[#e6ecf8] text-[#2c4f9e] whitespace-nowrap">New</span>;
   return null;
 }
-const BlockedChip = () => <span className="inline-flex items-center gap-1 rounded-md px-1.5 h-5 text-[11px] font-semibold bg-[#fde7e6] text-[#c8151d] whitespace-nowrap"><Ban className="w-3 h-3" />Blocked</span>;
+const BlockedChip = () => <span className="inline-flex items-center gap-1 rounded-md px-1.5 h-5 text-[11px] font-semibold bg-[#fde7e6] text-primary whitespace-nowrap"><Ban className="w-3 h-3" />Blocked</span>;
 
 function CustomerCell({ r }: { r: Row }) {
   return (
@@ -407,7 +407,7 @@ function CustomerDetail({ s, r, now }: { s: AppState; r: Row; now: number }) {
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" aria-label="More actions" className="w-9 h-9 rounded-lg border border-[#eadfd6] bg-white flex items-center justify-center text-[#5b4f4b] hover:bg-[#faf6f2] shrink-0">
+            <button type="button" aria-label="More actions" className="w-9 h-9 rounded-lg border border-[#eadfd6] bg-white flex items-center justify-center text-[#5b4f4b] hover:bg-background shrink-0">
               <MoreHorizontal className="w-4 h-4" {...ICON} />
             </button>
           </DropdownMenuTrigger>
@@ -450,7 +450,7 @@ function CustomerDetail({ s, r, now }: { s: AppState; r: Row; now: number }) {
           <div key={x.label} className="px-3 py-2.5 min-w-0">
             <p className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-gray-500">
               <span className="truncate">{x.label}</span>
-              {x.edit && <button type="button" onClick={() => setCreditOpen(true)} className="normal-case tracking-normal text-[11px] font-medium text-[#c8151d] hover:underline">Adjust</button>}
+              {x.edit && <button type="button" onClick={() => setCreditOpen(true)} className="normal-case tracking-normal text-[11px] font-medium text-primary hover:underline">Adjust</button>}
             </p>
             <p className="mt-0.5 text-lg sm:text-xl leading-tight tabular-nums truncate text-[#1d1716]" style={OSWALD}>{x.value}</p>
           </div>
@@ -468,7 +468,7 @@ function CustomerDetail({ s, r, now }: { s: AppState; r: Row; now: number }) {
 
       {addr && (
         <div className="mx-4 sm:mx-5 mt-5 flex items-start gap-3 rounded-xl border border-[#eadfd6] bg-white px-3 py-2.5">
-          <MapPin className="w-4 h-4 mt-0.5 text-[#c8151d] shrink-0" {...ICON} />
+          <MapPin className="w-4 h-4 mt-0.5 text-primary shrink-0" {...ICON} />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-[#1d1716] break-words">{addr.label} · {areaLine(addr.line)}</p>
             {addrSub && <p className="text-xs text-gray-500">{addrSub}</p>}
@@ -482,7 +482,7 @@ function CustomerDetail({ s, r, now }: { s: AppState; r: Row; now: number }) {
           <ul className="mt-1 divide-y divide-[#f0e8e2]">
             {st.list.slice(0, 4).map((o) => (
               <li key={o.id}>
-                <Link href={`/internal/orders/${o.id}`} className="flex items-center gap-3 py-2.5 text-sm hover:bg-[#faf6f2] -mx-2 px-2 rounded-md">
+                <Link href={`/internal/orders/${o.id}`} className="flex items-center gap-3 py-2.5 text-sm hover:bg-background -mx-2 px-2 rounded-md">
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-[#1d1716]">{o.number}</p>
                     <p className="text-xs text-gray-500 truncate">{dayLabel(o.placedAt, now)} · {STATUS_LABEL[o.status]}</p>
@@ -504,7 +504,7 @@ function CustomerDetail({ s, r, now }: { s: AppState; r: Row; now: number }) {
       <div className="mt-5 px-4 sm:px-5 py-4 border-t border-[#f0e8e2] flex flex-wrap items-center justify-between gap-3">
         {c.blocked ? (
           <>
-            <p className="text-sm text-[#c8151d] font-medium min-w-0 break-words">Blocked · {c.blockReason || 'No reason given'}</p>
+            <p className="text-sm text-primary font-medium min-w-0 break-words">Blocked · {c.blockReason || 'No reason given'}</p>
             {canEdit && <button type="button" onClick={unblock} className={cn(outlineBtn, 'ml-auto')}><ShieldCheck className="w-4 h-4" {...ICON} />Unblock</button>}
           </>
         ) : (
@@ -512,7 +512,7 @@ function CustomerDetail({ s, r, now }: { s: AppState; r: Row; now: number }) {
             <p className="text-sm text-gray-500">Blocks new orders from this account.</p>
             {canEdit && (
               <button type="button" onClick={() => setBlockOpen(true)}
-                className="ml-auto inline-flex items-center justify-center gap-2 rounded-lg border border-[#e9b9b6] bg-white px-3 h-10 text-sm font-semibold text-[#c8151d] hover:bg-[#fdf1f0]">
+                className="ml-auto inline-flex items-center justify-center gap-2 rounded-lg border border-[#e9b9b6] bg-white px-3 h-10 text-sm font-semibold text-primary hover:bg-[#fdf1f0]">
                 <Ban className="w-4 h-4" {...ICON} />Block customer
               </button>
             )}
@@ -543,7 +543,7 @@ function NoteBox({ c, disabled }: { c: Customer; disabled: boolean }) {
   return (
     <textarea id={`note-${c.id}`} value={text} onChange={(e) => setText(e.target.value)} onBlur={save} disabled={disabled} rows={3}
       placeholder="e.g. Prefers thin-cut liempo. Call at the gate."
-      className="mt-2 w-full rounded-lg border border-[#e3d6cc] bg-white px-3 py-2 text-sm text-[#1d1716] placeholder:text-gray-400 outline-none focus:border-[#c8151d]/50 focus:ring-2 focus:ring-[#c8151d]/10 disabled:bg-[#f6f0eb] resize-y" />
+      className="mt-2 w-full rounded-lg border border-[#e3d6cc] bg-white px-3 py-2 text-sm text-[#1d1716] placeholder:text-gray-400 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10 disabled:bg-[#f6f0eb] resize-y" />
   );
 }
 
@@ -578,13 +578,13 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
   const btn = 'h-10 min-w-10 px-2 inline-flex items-center justify-center rounded-lg text-sm tabular-nums';
   return (
     <nav aria-label="Pages" className="flex items-center gap-1">
-      <button type="button" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Previous page" className={cn(btn, 'border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-[#faf6f2] disabled:opacity-40')}><ChevronLeft className="w-4 h-4" {...ICON} /></button>
+      <button type="button" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Previous page" className={cn(btn, 'border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-background disabled:opacity-40')}><ChevronLeft className="w-4 h-4" {...ICON} /></button>
       <span className="sm:hidden px-2 text-sm text-gray-600 tabular-nums">{page} / {pages}</span>
       {list.map((n, i) => (n === '…'
         ? <span key={`gap-${i}`} className="hidden sm:inline-flex w-8 justify-center text-gray-400">…</span>
         : <button key={n} type="button" onClick={() => onPage(n)} aria-current={n === page ? 'page' : undefined}
-            className={cn(btn, 'hidden sm:inline-flex', n === page ? 'bg-[#2a2322] text-white font-semibold' : 'text-[#1d1716] hover:bg-[#f3ece6]')}>{n}</button>))}
-      <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label="Next page" className={cn(btn, 'border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-[#faf6f2] disabled:opacity-40')}><ChevronRight className="w-4 h-4" {...ICON} /></button>
+            className={cn(btn, 'hidden sm:inline-flex', n === page ? 'bg-brand-ink text-white font-semibold' : 'text-[#1d1716] hover:bg-[#f3ece6]')}>{n}</button>))}
+      <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label="Next page" className={cn(btn, 'border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-background disabled:opacity-40')}><ChevronRight className="w-4 h-4" {...ICON} /></button>
     </nav>
   );
 }
@@ -633,7 +633,7 @@ function CreditDialog({ open, onOpenChange, customer }: { open: boolean; onOpenC
             </select>
           </label>
           {reason === 'Other' && <input className={cn(inputClass, 'w-full')} placeholder="Describe the reason" value={other} onChange={(e) => setOther(e.target.value)} />}
-          {amt > 0 && <p className="text-sm text-gray-600">New balance: <span className="font-semibold text-[#c8151d]">{peso(customer.storeCredit + (mode === 'add' ? amt : -amt))}</span></p>}
+          {amt > 0 && <p className="text-sm text-gray-600">New balance: <span className="font-semibold text-primary">{peso(customer.storeCredit + (mode === 'add' ? amt : -amt))}</span></p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

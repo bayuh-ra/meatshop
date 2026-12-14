@@ -2,8 +2,8 @@
 import type { AppState, Order } from '@/types';
 import { getSetting, num, OPEN_STATUSES, lineTotal } from '@/lib/logic';
 
-export const BLUE = '#c8151d';
-export const CHART_COLORS = ['#c8151d', '#0891b2', '#16a34a', '#f59e0b', '#9333ea', '#dc2626', '#64748b'];
+export const BLUE = '#e10600';
+export const CHART_COLORS = ['#e10600', '#0891b2', '#16a34a', '#f59e0b', '#9333ea', '#dc2626', '#64748b'];
 
 export const DAY = 86_400_000;
 

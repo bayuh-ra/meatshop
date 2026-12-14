@@ -158,7 +158,7 @@ export default function SettingsPage() {
             <div className="inline-flex rounded-lg border border-gray-200 p-0.5 bg-gray-50">
               {([['global', 'Global', Globe2], ['city', 'City', Building2], ['branch', 'Branch', Store]] as const).map(([k, label, Icon]) => (
                 <button key={k} onClick={() => setKind(k)}
-                  className={cn('flex items-center gap-1.5 px-3 h-8 rounded-md text-sm font-medium transition-colors', kind === k ? 'bg-white shadow-sm text-[#c8151d]' : 'text-gray-500 hover:text-gray-800')}>
+                  className={cn('flex items-center gap-1.5 px-3 h-8 rounded-md text-sm font-medium transition-colors', kind === k ? 'bg-white shadow-sm text-primary' : 'text-gray-500 hover:text-gray-800')}>
                   <Icon className="w-4 h-4" strokeWidth={1.75} />{label}
                 </button>
               ))}
@@ -193,7 +193,7 @@ export default function SettingsPage() {
           <p className="basis-full text-xs text-gray-500 flex items-start gap-1.5">
             <Info className="w-3.5 h-3.5 mt-px shrink-0" strokeWidth={1.75} />
             <span>
-              Most specific value wins: <b>Branch override</b> → <b>City override</b> → <b>Global default</b>. You are editing <b className="text-[#c8151d]">{scopeName}</b>{kind !== 'global' && ' — changes here create an override for this scope only'}.
+              Most specific value wins: <b>Branch override</b> → <b>City override</b> → <b>Global default</b>. You are editing <b className="text-primary">{scopeName}</b>{kind !== 'global' && ' — changes here create an override for this scope only'}.
               {futureDate && <span className="text-amber-700 font-medium"> Changes will be logged as scheduled for {futureDate}.</span>}
             </span>
           </p>
@@ -207,7 +207,7 @@ export default function SettingsPage() {
               const n = overrideCount(g);
               return (
                 <button key={g} onClick={() => { setGroup(g); setQ(''); }}
-                  className={cn('shrink-0 lg:w-full text-left px-3 py-2 rounded-lg text-sm flex items-center justify-between gap-2 whitespace-nowrap transition-colors', !q && group === g ? 'bg-[#c8151d]/10 text-[#c8151d] font-medium' : 'text-gray-700 hover:bg-gray-50')}>
+                  className={cn('shrink-0 lg:w-full text-left px-3 py-2 rounded-lg text-sm flex items-center justify-between gap-2 whitespace-nowrap transition-colors', !q && group === g ? 'bg-primary/10 text-primary font-medium' : 'text-gray-700 hover:bg-gray-50')}>
                   <span>{g}</span>
                   <span className="text-[10px] text-gray-400">{s.settings.filter((x) => x.group === g).length}{n ? ` · ${n}↓` : ''}</span>
                 </button>
@@ -322,7 +322,7 @@ function PaymentsMatrix({ editable }: { editable: boolean }) {
     toast.success(`${method.label} ${next ? 'enabled' : 'disabled'} at ${b.name}`, { description: 'Checkout updates instantly in the Customer App.' });
   };
   return (
-    <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><CreditCard className="w-4 h-4 text-[#c8151d]" strokeWidth={1.75} />Payment methods per branch</h2>} bodyClass="p-0 overflow-x-auto">
+    <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><CreditCard className="w-4 h-4 text-primary" strokeWidth={1.75} />Payment methods per branch</h2>} bodyClass="p-0 overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>

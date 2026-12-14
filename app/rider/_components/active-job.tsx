@@ -57,9 +57,9 @@ function Steps({ step }: { step: number }) {
         const cur = i === step;
         return (
           <li key={l} aria-current={cur ? 'step' : undefined}>
-            <div className={cn('h-1 rounded-full', done ? 'bg-[#1f6b3f]' : cur ? 'bg-[#c8151d]' : 'bg-[#e5d6c8]')} />
-            <p className={cn('mt-2 flex items-center gap-1.5 text-sm', done ? 'font-medium text-[#1f6b3f]' : cur ? 'font-semibold text-[#2a2322]' : 'text-stone-500')}>
-              {done ? <Check className="h-4 w-4" /> : cur ? <span className="h-2.5 w-2.5 rounded-full bg-[#2a2322]" /> : <Circle className="h-3.5 w-3.5" />}
+            <div className={cn('h-1 rounded-full', done ? 'bg-[#1f6b3f]' : cur ? 'bg-primary' : 'bg-[#e5d6c8]')} />
+            <p className={cn('mt-2 flex items-center gap-1.5 text-sm', done ? 'font-medium text-[#1f6b3f]' : cur ? 'font-semibold text-brand-ink' : 'text-stone-500')}>
+              {done ? <Check className="h-4 w-4" /> : cur ? <span className="h-2.5 w-2.5 rounded-full bg-brand-ink" /> : <Circle className="h-3.5 w-3.5" />}
               {l}
             </p>
           </li>
@@ -88,8 +88,8 @@ function ItemsCard({ o, open, onToggle, check }: { o: Order; open: boolean; onTo
   return (
     <section className={cn(card, 'overflow-hidden')}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:bg-[#f8f3ee] sm:px-5">
-        <Package className="h-5 w-5 shrink-0 text-[#2a2322]" strokeWidth={1.75} />
-        <span className="flex-1 text-[15px] font-semibold text-[#2a2322] sm:text-base">
+        <Package className="h-5 w-5 shrink-0 text-brand-ink" strokeWidth={1.75} />
+        <span className="flex-1 text-[15px] font-semibold text-brand-ink sm:text-base">
           {check ? `Check ${items.length} items vs packing slip` : `${items.length} item${items.length === 1 ? '' : 's'} in this order`}
           {check && <span className="ml-2 text-sm font-normal text-stone-600">{Object.values(check.checked).filter(Boolean).length}/{items.length}</span>}
         </span>
@@ -102,13 +102,13 @@ function ItemsCard({ o, open, onToggle, check }: { o: Order; open: boolean; onTo
               <button type="button" role="checkbox" aria-checked={!!check.checked[i]} onClick={() => check.set({ ...check.checked, [i]: !check.checked[i] })}
                 className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-[#f8f3ee] sm:px-5">
                 <CheckBox on={!!check.checked[i]} />
-                <span className="min-w-0 flex-1 text-[15px] text-[#2a2322]">{itemName(it)}</span>
+                <span className="min-w-0 flex-1 text-[15px] text-brand-ink">{itemName(it)}</span>
                 <span className="shrink-0 text-sm text-stone-600">{itemDetail(it)}</span>
               </button>
             </li>
           ) : (
             <li key={i} className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
-              <span className="min-w-0 text-[15px] text-[#2a2322]">{itemName(it)}</span>
+              <span className="min-w-0 text-[15px] text-brand-ink">{itemName(it)}</span>
               <span className="shrink-0 text-right text-[15px] text-stone-600">{itemDetail(it)}</span>
             </li>
           ))}
@@ -168,17 +168,17 @@ export function ActiveJob({ order, rider }: { order: Order; rider: Rider }) {
 
   // ---------- Map ----------
   const markers = [
-    { id: 'b', lat: b.lat, lng: b.lng, label: '', html: pin('#2a2322', ICON_STORE), size: [40, 40] as [number, number], title: `Jovanne’s ${b.name}`, z: 1 },
+    { id: 'b', lat: b.lat, lng: b.lng, label: '', html: pin('#1a1a1a', ICON_STORE), size: [40, 40] as [number, number], title: `Jovanne’s ${b.name}`, z: 1 },
     ...(o.address ? [{ id: 'd', lat: dest.lat, lng: dest.lng, label: '', html: pin('#1f6b3f', ICON_HOME), size: [40, 40] as [number, number], title: o.address.line, z: 2 }] : []),
-    { id: 'r', lat: pos.lat, lng: pos.lng, label: '', html: pin('#c8151d', ICON_BIKE, true), size: [40, 40] as [number, number], title: 'You', z: 3 },
+    { id: 'r', lat: pos.lat, lng: pos.lng, label: '', html: pin('#e10600', ICON_BIKE, true), size: [40, 40] as [number, number], title: 'You', z: 3 },
   ];
   const lines = delivering
     ? [
       { points: [[b.lat, b.lng], [pos.lat, pos.lng]] as [number, number][], color: '#9b8f88', dashed: true, weight: 3 },
-      { points: [[pos.lat, pos.lng], [dest.lat, dest.lng]] as [number, number][], color: '#c8151d', weight: 5 },
+      { points: [[pos.lat, pos.lng], [dest.lat, dest.lng]] as [number, number][], color: '#e10600', weight: 5 },
     ]
     : [
-      { points: [[pos.lat, pos.lng], [b.lat, b.lng]] as [number, number][], color: '#c8151d', weight: 5 },
+      { points: [[pos.lat, pos.lng], [b.lat, b.lng]] as [number, number][], color: '#e10600', weight: 5 },
       ...(o.address ? [{ points: [[b.lat, b.lng], [dest.lat, dest.lng]] as [number, number][], color: '#9b8f88', dashed: true, weight: 3 }] : []),
     ];
   const mapCard = (
@@ -186,7 +186,7 @@ export function ActiveJob({ order, rider }: { order: Order; rider: Rider }) {
       <MapView center={[pos.lat, pos.lng]} zoom={14} fitToMarkers zoomPosition="bottomright" markers={markers} lines={lines}
         frameClass="rounded-xl border border-[#eadfd6]" className="h-64 sm:h-80 lg:h-[calc(100dvh-15rem)] lg:min-h-[520px] lg:max-h-[720px]" />
       <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-lg bg-white px-3.5 py-2 shadow-md">
-        <p className="text-2xl font-bold leading-tight text-[#2a2322] sm:text-[28px]" style={HEADING}>{atTarget ? 'Arrived' : `${etaMins} min`}</p>
+        <p className="text-2xl font-bold leading-tight text-brand-ink sm:text-[28px]" style={HEADING}>{atTarget ? 'Arrived' : `${etaMins} min`}</p>
         <p className="text-xs text-stone-600 sm:text-sm">{atTarget ? (pickup ? 'at the shop' : 'at the customer') : `${kmLeft} km to ${delivering ? 'go' : 'the shop'}`}</p>
       </div>
     </div>
@@ -216,15 +216,15 @@ export function ActiveJob({ order, rider }: { order: Order; rider: Rider }) {
     <section className={cn(card, 'space-y-3 p-4 sm:p-5')}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-semibold text-[#2a2322] sm:text-xl">{o.customerName}</p>
-          <p className="text-[15px] text-[#2a2322]">{o.address?.line}</p>
+          <p className="text-lg font-semibold text-brand-ink sm:text-xl">{o.customerName}</p>
+          <p className="text-[15px] text-brand-ink">{o.address?.line}</p>
           {o.address?.landmark && <p className="mt-1 text-sm text-stone-600">Landmark: {o.address.landmark.charAt(0).toLowerCase() + o.address.landmark.slice(1)}</p>}
         </div>
         <div className="flex shrink-0 gap-2">
           <a href={`tel:${o.customerMobile.replace(/[^\d+]/g, '')}`} aria-label={`Call ${o.customerName}`}
             className="flex h-12 w-12 items-center justify-center rounded-full bg-[#e3efe6] text-[#1f6b3f] hover:bg-[#d3e6d9] sm:h-14 sm:w-14"><Phone className="h-5 w-5" /></a>
           {chatOn && <button type="button" aria-label={`Message ${o.customerName}`} aria-expanded={chatOpen} onClick={() => setChatOpen((v) => !v)}
-            className={cn('flex h-12 w-12 items-center justify-center rounded-full text-[#2a2322] sm:h-14 sm:w-14', chatOpen ? 'bg-[#e5d6c8]' : 'bg-[#f1e9e1] hover:bg-[#e9ded3]')}><MessageSquareText className="h-5 w-5" /></button>}
+            className={cn('flex h-12 w-12 items-center justify-center rounded-full text-brand-ink sm:h-14 sm:w-14', chatOpen ? 'bg-[#e5d6c8]' : 'bg-[#f1e9e1] hover:bg-[#e9ded3]')}><MessageSquareText className="h-5 w-5" /></button>}
         </div>
       </div>
       {chatOn && chatOpen && (
@@ -236,14 +236,14 @@ export function ActiveJob({ order, rider }: { order: Order; rider: Rider }) {
           ))}
         </div>
       )}
-      {o.riderInstructions && <p className="rounded-lg bg-[#fbf3e8] px-4 py-3 text-[15px] text-[#2a2322]">“{o.riderInstructions}”</p>}
+      {o.riderInstructions && <p className="rounded-lg bg-[#fbf3e8] px-4 py-3 text-[15px] text-brand-ink">“{o.riderInstructions}”</p>}
       {codBox}
       {withNav && <NavButtons lat={dest.lat} lng={dest.lng} to={o.customerName} pref={pref} />}
     </section>
   );
 
   const reportLink = (
-    <button type="button" onClick={() => setFailing(true)} className="min-h-11 w-full text-center text-[15px] font-semibold text-[#c8151d] hover:underline">
+    <button type="button" onClick={() => setFailing(true)} className="min-h-11 w-full text-center text-[15px] font-semibold text-primary hover:underline">
       Can’t complete this? Report a problem
     </button>
   );
@@ -262,7 +262,7 @@ export function ActiveJob({ order, rider }: { order: Order; rider: Rider }) {
           <p className="mt-2 text-sm text-orange-800">Bring the items back to Jovanne’s {b.name}. The branch will re-attempt, restock or cancel per policy.</p>
         </section>
         <section className={cn(card, 'p-4 sm:p-5')}>
-          <p className="mb-3 text-[15px] font-semibold text-[#2a2322]">Back to Jovanne’s {b.name}</p>
+          <p className="mb-3 text-[15px] font-semibold text-brand-ink">Back to Jovanne’s {b.name}</p>
           <NavButtons lat={b.lat} lng={b.lng} to={b.name} pref={pref} />
         </section>
       </>
@@ -276,11 +276,11 @@ export function ActiveJob({ order, rider }: { order: Order; rider: Rider }) {
   } else if (failing) {
     detail = (
       <section className={cn(card, 'space-y-3 p-4 sm:p-5')}>
-        <p className="text-lg font-semibold text-[#2a2322]">Report a problem</p>
+        <p className="text-lg font-semibold text-brand-ink">Report a problem</p>
         <div className="space-y-2" role="radiogroup" aria-label="Reason">
           {FAIL_REASONS.map((x) => (
             <button type="button" role="radio" aria-checked={failReason === x} key={x} onClick={() => setFailReason(x)}
-              className={cn('min-h-12 w-full rounded-lg border px-3 py-2.5 text-left text-[15px]', failReason === x ? 'border-[#c8151d] bg-red-50 font-semibold text-[#a3111a]' : 'border-[#eadfd6] bg-white')}>{x}</button>
+              className={cn('min-h-12 w-full rounded-lg border px-3 py-2.5 text-left text-[15px]', failReason === x ? 'border-primary bg-red-50 font-semibold text-primary-hover' : 'border-[#eadfd6] bg-white')}>{x}</button>
           ))}
         </div>
         <PhotoCapture value={failPhoto} onChange={setFailPhoto} label="Photo evidence (gate / location)" />
@@ -309,12 +309,12 @@ export function ActiveJob({ order, rider }: { order: Order; rider: Rider }) {
         </section>
         <section className={cn(card, 'space-y-3 p-4 sm:p-5')}>
           <div>
-            <p className="text-lg font-semibold text-[#2a2322] sm:text-xl">Pick up at Jovanne’s {b.name}</p>
-            <p className="text-[15px] text-[#2a2322]">{b.address}</p>
+            <p className="text-lg font-semibold text-brand-ink sm:text-xl">Pick up at Jovanne’s {b.name}</p>
+            <p className="text-[15px] text-brand-ink">{b.address}</p>
             {b.pickupInstructions && <p className="mt-1 text-sm text-stone-600">{b.pickupInstructions}</p>}
           </div>
           <p className="rounded-lg bg-[#f8f3ee] px-4 py-3 text-sm text-stone-700">
-            Then deliver to <b className="text-[#2a2322]">{o.customerName}</b> · {areaOf(o)} · {orderDistance(s, o)} km · {o.bagCount ?? 1} bag{(o.bagCount ?? 1) > 1 ? 's' : ''}
+            Then deliver to <b className="text-brand-ink">{o.customerName}</b> · {areaOf(o)} · {orderDistance(s, o)} km · {o.bagCount ?? 1} bag{(o.bagCount ?? 1) > 1 ? 's' : ''}
           </p>
           {codBox}
           {!arrivedBranch && <NavButtons lat={b.lat} lng={b.lng} to={`Jovanne’s ${b.name}`} pref={pref} />}
@@ -323,13 +323,13 @@ export function ActiveJob({ order, rider }: { order: Order; rider: Rider }) {
           <>
             <ItemsCard o={o} open={checkOpen} onToggle={() => setCheckOpen((v) => !v)} check={{ checked, set: setChecked }} />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <button type="button" className="min-h-11 px-1 text-sm font-semibold text-[#c8151d] hover:underline" onClick={() => setChecked(Object.fromEntries(items.map((_, i) => [i, true])))}>Check all</button>
+              <button type="button" className="min-h-11 px-1 text-sm font-semibold text-primary hover:underline" onClick={() => setChecked(Object.fromEntries(items.map((_, i) => [i, true])))}>Check all</button>
             </div>
             {needsBag && (
               <button type="button" role="checkbox" aria-checked={bagOk} onClick={() => setBagOk((v) => !v)}
                 className={cn(card, 'flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left sm:px-5')}>
                 <CheckBox on={bagOk} />
-                <span className="text-[15px] font-medium text-[#2a2322]">Insulated bag with ice packs received</span>
+                <span className="text-[15px] font-medium text-brand-ink">Insulated bag with ice packs received</span>
               </button>
             )}
           </>
@@ -382,7 +382,7 @@ export function ActiveJob({ order, rider }: { order: Order; rider: Rider }) {
         {windowCard}
         {customerCard(false)}
         <section className={cn(card, 'space-y-3 p-4 sm:p-5')}>
-          <p className="text-lg font-semibold text-[#2a2322]">Proof of delivery <span className="text-sm font-normal text-stone-600">· {method}</span></p>
+          <p className="text-lg font-semibold text-brand-ink">Proof of delivery <span className="text-sm font-normal text-stone-600">· {method}</span></p>
           {method.includes('Photo') && <PhotoCapture value={photo} onChange={setPhoto} />}
           {method.includes('PIN') && <PinEntry value={pinCode} onChange={setPinCode} expected={o.pickupPin} />}
           {method === 'Signature' && <SignaturePad onChange={setSigned} />}
@@ -395,11 +395,11 @@ export function ActiveJob({ order, rider }: { order: Order; rider: Rider }) {
             </div>
             <label className="block text-sm text-stone-700">Cash received
               <input inputMode="decimal" value={cash} onChange={(e) => setCash(e.target.value.replace(/[^\d.]/g, ''))} placeholder="0.00"
-                className="mt-1 h-12 w-full rounded-lg border border-[#e0c9ad] bg-white px-3 text-lg font-semibold outline-none focus:border-[#c8151d] focus:ring-2 focus:ring-[#c8151d]/20" />
+                className="mt-1 h-12 w-full rounded-lg border border-[#e0c9ad] bg-white px-3 text-lg font-semibold outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
             </label>
             <div className="flex gap-2">
               {[o.total, Math.ceil(o.total / 100) * 100, Math.ceil(o.total / 500) * 500, Math.ceil(o.total / 1000) * 1000].filter((v, i, a) => a.indexOf(v) === i).slice(0, 3).map((v) => (
-                <button type="button" key={v} onClick={() => setCash(String(v))} className="min-h-11 flex-1 rounded-lg border border-[#e0c9ad] bg-white text-sm font-semibold hover:border-[#c8151d]">{v === o.total ? 'Exact' : pesoShort(v)}</button>
+                <button type="button" key={v} onClick={() => setCash(String(v))} className="min-h-11 flex-1 rounded-lg border border-[#e0c9ad] bg-white text-sm font-semibold hover:border-primary">{v === o.total ? 'Exact' : pesoShort(v)}</button>
               ))}
             </div>
             <div className="flex justify-between text-sm"><span className="text-stone-700">Change to give</span><b className={cashNum >= o.total ? 'text-[#1f6b3f]' : 'text-stone-400'}>{cashNum >= o.total ? peso(cashNum - o.total) : '—'}</b></div>
@@ -423,10 +423,10 @@ export function ActiveJob({ order, rider }: { order: Order; rider: Rider }) {
     <div className="pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0">
       {/* Job header */}
       <div className="flex items-center gap-3 sm:gap-4">
-        <Link href="/rider" aria-label="Back to jobs" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#eadfd6] bg-[#fffdfb] text-[#2a2322] hover:bg-white sm:h-14 sm:w-14"><ArrowLeft className="h-5 w-5" /></Link>
+        <Link href="/rider" aria-label="Back to jobs" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#eadfd6] bg-[#fffdfb] text-brand-ink hover:bg-white sm:h-14 sm:w-14"><ArrowLeft className="h-5 w-5" /></Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-bold uppercase tracking-[0.08em] text-[#c8151d] sm:text-sm">{o.number} · {stageOf(o)}</p>
-          <h1 className="truncate text-[28px] font-bold uppercase leading-tight text-[#2a2322] sm:text-4xl" style={HEADING}>{o.customerName}</h1>
+          <p className="truncate text-xs font-bold uppercase tracking-[0.08em] text-primary sm:text-sm">{o.number} · {stageOf(o)}</p>
+          <h1 className="truncate text-[28px] font-bold uppercase leading-tight text-brand-ink sm:text-4xl" style={HEADING}>{o.customerName}</h1>
         </div>
         <span className="shrink-0 rounded-full bg-[#e3efe6] px-3 py-1.5 text-sm font-bold text-[#1f6b3f] sm:text-base">+{pesoShort(pay)}</span>
       </div>

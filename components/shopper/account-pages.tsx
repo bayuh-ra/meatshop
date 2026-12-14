@@ -20,10 +20,10 @@ import { googleSignInEnabled } from '@/constants/flags';
 import { customerInitials, customerSinceLabel, DEFAULT_NOTIFY_PREFS, fmtPhonePH, paymentMethodsOf, updateCustomer } from './account-helpers';
 
 // ---------- shared styles ----------
-const inputCls = 'w-full h-[52px] rounded-lg border border-[#d9cdc3] bg-white px-4 text-base text-[#2a2322] outline-none focus:border-[#2a2322] focus:ring-2 focus:ring-[#2a2322]/10 placeholder:text-gray-400';
-const labelCls = 'block text-sm font-medium text-[#2a2322] mb-1.5';
-const primaryBtn = 'h-12 px-6 rounded-lg bg-[#c8151d] hover:bg-[#a3111a] text-white text-[15px] font-semibold transition disabled:bg-[#b9aea8] disabled:cursor-not-allowed';
-const outlineBtn = 'h-12 px-5 rounded-lg border border-[#2a2322] bg-white text-[#2a2322] text-[15px] font-semibold hover:bg-[#f5f1ec] flex items-center justify-center gap-2 transition';
+const inputCls = 'w-full h-[52px] rounded-lg border border-[#d9cdc3] bg-white px-4 text-base text-brand-ink outline-none focus:border-brand-ink focus:ring-2 focus:ring-brand-ink/10 placeholder:text-gray-400';
+const labelCls = 'block text-sm font-medium text-brand-ink mb-1.5';
+const primaryBtn = 'h-12 px-6 rounded-lg bg-primary hover:bg-primary-hover text-white text-[15px] font-semibold transition disabled:bg-[#b9aea8] disabled:cursor-not-allowed';
+const outlineBtn = 'h-12 px-5 rounded-lg border border-brand-ink bg-white text-brand-ink text-[15px] font-semibold hover:bg-[#f5f1ec] flex items-center justify-center gap-2 transition';
 
 type NavKey = 'profile' | 'addresses' | 'payments' | 'notifications' | 'security' | 'orders';
 const NAV: { key: NavKey; label: string; href: string; icon: typeof User }[] = [
@@ -48,15 +48,15 @@ export function AccountLayout({ active, children }: { active: NavKey; children: 
   return (
     <Container className="max-w-[1280px] pt-4 md:pt-6 pb-4">
       <nav aria-label="Breadcrumb" className="text-sm text-gray-600 flex items-center gap-2">
-        <Link href="/" className="hover:text-[#c8151d]">Home</Link>
+        <Link href="/" className="hover:text-primary">Home</Link>
         <ChevronRight className="w-3.5 h-3.5 text-gray-400" aria-hidden />
-        <span className="font-semibold text-[#2a2322]" aria-current="page">My account</span>
+        <span className="font-semibold text-brand-ink" aria-current="page">My account</span>
       </nav>
 
       <div className="flex items-center gap-4 md:gap-5 mt-5 md:mt-7">
         <span className="w-14 h-14 md:w-[70px] md:h-[70px] rounded-full bg-[#b5121b] text-white text-lg md:text-[22px] font-bold flex items-center justify-center shrink-0" aria-hidden>{customerInitials(me)}</span>
         <div className="min-w-0">
-          <h1 className="text-2xl md:text-[32px] leading-tight font-semibold text-[#2a2322] truncate">{me.name}</h1>
+          <h1 className="text-2xl md:text-[32px] leading-tight font-semibold text-brand-ink truncate">{me.name}</h1>
           <p className="text-sm md:text-[15px] text-gray-600 mt-0.5">
             {fmtPhonePH(me.mobile)}<span className="hidden min-[400px]:inline"> · </span><br className="min-[400px]:hidden" />Customer since {customerSinceLabel(me)}
           </p>
@@ -69,7 +69,7 @@ export function AccountLayout({ active, children }: { active: NavKey; children: 
           {NAV.map(({ key, label, href, icon: Icon }) => (
             <Link key={key} href={href} aria-current={key === active ? 'page' : undefined}
               className={cn('shrink-0 h-10 px-3.5 rounded-full border text-sm flex items-center gap-1.5 whitespace-nowrap',
-                key === active ? 'bg-[#2a2322] border-[#2a2322] text-white font-semibold' : 'bg-[#fffdfb] border-[#eadfd6] text-[#2a2322]')}>
+                key === active ? 'bg-brand-ink border-brand-ink text-white font-semibold' : 'bg-[#fffdfb] border-[#eadfd6] text-brand-ink')}>
               <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden /> {label}
             </Link>
           ))}
@@ -81,7 +81,7 @@ export function AccountLayout({ active, children }: { active: NavKey; children: 
             return (
               <Link key={key} href={href} aria-current={on ? 'page' : undefined}
                 className={cn('h-[57px] pl-5 pr-4 flex items-center gap-3.5 text-[15px] lg:text-base border-b border-[#eadfd6] last:border-b-0 border-l-[3px] transition',
-                  on ? 'border-l-[#c8151d] bg-[#f5f1ec] font-semibold text-[#2a2322]' : 'border-l-transparent text-[#2a2322]/85 hover:bg-[#f9f5f1]')}>
+                  on ? 'border-l-primary bg-[#f5f1ec] font-semibold text-brand-ink' : 'border-l-transparent text-brand-ink/85 hover:bg-[#f9f5f1]')}>
                 <Icon className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden /> {label}
               </Link>
             );
@@ -101,7 +101,7 @@ export function AccountCard({ title, sub, action, children, footer, bodyClass }:
     <section className="rounded-lg border border-[#eadfd6] bg-[#fffdfb] overflow-hidden">
       <header className="px-4 md:px-6 py-4 md:py-5 border-b border-[#eadfd6] flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-xl md:text-[22px] font-semibold text-[#2a2322]">{title}</h2>
+          <h2 className="text-xl md:text-[22px] font-semibold text-brand-ink">{title}</h2>
           {sub && <p className="text-sm text-gray-600 mt-0.5">{sub}</p>}
         </div>
         {action}
@@ -160,12 +160,12 @@ function PersonalDetailsForm({ me }: { me: Customer }) {
           <div>
             <label htmlFor="pd-name" className={labelCls}>Full name</label>
             <input id="pd-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={inputCls} aria-invalid={!!error.name} />
-            {error.name && <p className="text-xs text-[#a3111a] mt-1">{error.name}</p>}
+            {error.name && <p className="text-xs text-primary-hover mt-1">{error.name}</p>}
           </div>
           <div>
             <label htmlFor="pd-email" className={labelCls}>Email (for receipts)</label>
             <input id="pd-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" className={inputCls} aria-invalid={!!error.email} />
-            {error.email && <p className="text-xs text-[#a3111a] mt-1">{error.email}</p>}
+            {error.email && <p className="text-xs text-primary-hover mt-1">{error.email}</p>}
           </div>
           <div>
             <label htmlFor="pd-mobile" className={labelCls}>Mobile number</label>
@@ -176,7 +176,7 @@ function PersonalDetailsForm({ me }: { me: Customer }) {
               </span>
             </div>
             <button type="button" onClick={() => flash(`To change your number, call ${branch.phone} — we verify new numbers by phone`, 'info')}
-              className="mt-2 text-[15px] font-semibold text-[#a3111a] hover:underline">Change number</button>
+              className="mt-2 text-[15px] font-semibold text-primary-hover hover:underline">Change number</button>
           </div>
           <div>
             <label htmlFor="pd-bday" className={labelCls}>Birthday (optional)</label>
@@ -230,13 +230,13 @@ export function SavedAddressesScreen() {
               const Icon = addressIcon(a.label);
               const meta = [a.landmark, a.recipient, a.phone].filter(Boolean).join(' · ');
               return (
-                <article key={`${i}-${a.label}-${a.line}`} className={cn('rounded-lg bg-[#fffdfb] p-4 md:p-5 flex flex-col min-w-0', isDefault ? 'border-[1.5px] border-[#2a2322]' : 'border border-[#eadfd6]')}>
+                <article key={`${i}-${a.label}-${a.line}`} className={cn('rounded-lg bg-[#fffdfb] p-4 md:p-5 flex flex-col min-w-0', isDefault ? 'border-[1.5px] border-brand-ink' : 'border border-[#eadfd6]')}>
                   <div className="flex items-center gap-2.5">
-                    <Icon className="w-5 h-5 text-[#2a2322] shrink-0" strokeWidth={1.75} aria-hidden />
-                    <h3 className="text-[17px] font-semibold text-[#2a2322]">{a.label}</h3>
-                    {isDefault && <span className="text-[11px] font-bold tracking-wide bg-[#2a2322] text-white rounded px-2 py-0.5">DEFAULT</span>}
+                    <Icon className="w-5 h-5 text-brand-ink shrink-0" strokeWidth={1.75} aria-hidden />
+                    <h3 className="text-[17px] font-semibold text-brand-ink">{a.label}</h3>
+                    {isDefault && <span className="text-[11px] font-bold tracking-wide bg-brand-ink text-white rounded px-2 py-0.5">DEFAULT</span>}
                   </div>
-                  <p className="text-[15px] text-[#2a2322] mt-2.5 break-words">{a.line}</p>
+                  <p className="text-[15px] text-brand-ink mt-2.5 break-words">{a.line}</p>
                   {meta && <p className="text-[13px] text-gray-500 mt-2 break-words">{meta}</p>}
                   <div className="mt-auto pt-3">
                     <div className="border-t border-[#eadfd6] pt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px] font-semibold">
@@ -244,13 +244,13 @@ export function SavedAddressesScreen() {
                         <>
                           <span className="text-sm font-normal text-gray-700 mr-auto">Remove this address?</span>
                           <button type="button" onClick={() => setConfirmRemove(null)} className="min-h-9 text-gray-600 hover:underline">Cancel</button>
-                          <button type="button" onClick={() => remove(i)} className="min-h-9 text-[#a3111a] hover:underline">Remove</button>
+                          <button type="button" onClick={() => remove(i)} className="min-h-9 text-primary-hover hover:underline">Remove</button>
                         </>
                       ) : (
                         <>
-                          <button type="button" onClick={() => setEdit(i)} className="min-h-9 text-[#a3111a] hover:underline">Edit</button>
-                          {!isDefault && <button type="button" onClick={() => setDefault(i)} className="min-h-9 text-[#2a2322] hover:underline">Set as default</button>}
-                          {!isDefault && <button type="button" onClick={() => setConfirmRemove(i)} className="min-h-9 ml-auto font-normal text-gray-600 hover:text-[#2a2322] hover:underline">Remove</button>}
+                          <button type="button" onClick={() => setEdit(i)} className="min-h-9 text-primary-hover hover:underline">Edit</button>
+                          {!isDefault && <button type="button" onClick={() => setDefault(i)} className="min-h-9 text-brand-ink hover:underline">Set as default</button>}
+                          {!isDefault && <button type="button" onClick={() => setConfirmRemove(i)} className="min-h-9 ml-auto font-normal text-gray-600 hover:text-brand-ink hover:underline">Remove</button>}
                         </>
                       )}
                     </div>
@@ -309,14 +309,14 @@ function AddressSheet({ me, index, onClose }: { me: Customer; index: number | nu
           <div className="flex gap-2">
             {labels.map((l) => (
               <button key={l} type="button" onClick={() => setLabel(l)} aria-pressed={label === l}
-                className={cn('h-10 px-4 rounded-lg border text-sm font-semibold', label === l ? 'bg-[#2a2322] border-[#2a2322] text-white' : 'bg-white border-[#d9cdc3] text-[#2a2322]')}>{l}</button>
+                className={cn('h-10 px-4 rounded-lg border text-sm font-semibold', label === l ? 'bg-brand-ink border-brand-ink text-white' : 'bg-white border-[#d9cdc3] text-brand-ink')}>{l}</button>
             ))}
           </div>
         </fieldset>
         <div>
           <label htmlFor="ad-line" className={labelCls}>House no., street, barangay</label>
           <input id="ad-line" value={line} onChange={(e) => setLine(e.target.value)} autoComplete="street-address" placeholder="e.g. Purok 3, Dawis, Digos City" className={inputCls} />
-          {err.line && <p className="text-xs text-[#a3111a] mt-1">{err.line}</p>}
+          {err.line && <p className="text-xs text-primary-hover mt-1">{err.line}</p>}
         </div>
         <div>
           <label htmlFor="ad-note" className={labelCls}>Note for the rider (optional)</label>
@@ -330,13 +330,13 @@ function AddressSheet({ me, index, onClose }: { me: Customer; index: number | nu
           <div>
             <label htmlFor="ad-phone" className={labelCls}>Recipient mobile (optional)</label>
             <input id="ad-phone" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="09XX XXX XXXX" className={inputCls} />
-            {err.phone && <p className="text-xs text-[#a3111a] mt-1">{err.phone}</p>}
+            {err.phone && <p className="text-xs text-primary-hover mt-1">{err.phone}</p>}
           </div>
         </div>
         <div>
           <span className={labelCls}>Map pin</span>
           <PinPicker value={pin} onChange={setPin} className="h-48 md:h-56" />
-          <p className={cn('text-xs font-medium mt-1.5', nb ? 'text-[#1f6b3f]' : 'text-[#a3111a]')}>
+          <p className={cn('text-xs font-medium mt-1.5', nb ? 'text-[#1f6b3f]' : 'text-primary-hover')}>
             {nb ? `Delivered by our ${nb.name} branch` : 'Outside our delivery areas — pickup only'}
           </p>
         </div>
@@ -380,17 +380,17 @@ export function PaymentMethodsScreen() {
             const Icon = payIcon(m.kind);
             return (
               <li key={m.id} className="px-4 md:px-6 py-4 border-b border-[#eadfd6] last:border-b-0 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <span className="w-10 h-10 rounded-lg bg-[#f5f1ec] flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-[#2a2322]" strokeWidth={1.75} aria-hidden /></span>
+                <span className="w-10 h-10 rounded-lg bg-[#f5f1ec] flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-brand-ink" strokeWidth={1.75} aria-hidden /></span>
                 <div className="flex-1 min-w-[140px]">
-                  <p className="text-[15px] font-semibold text-[#2a2322] flex items-center gap-2 flex-wrap">
+                  <p className="text-[15px] font-semibold text-brand-ink flex items-center gap-2 flex-wrap">
                     {m.label}
-                    {m.isDefault && <span className="text-[11px] font-bold tracking-wide bg-[#2a2322] text-white rounded px-2 py-0.5">DEFAULT</span>}
+                    {m.isDefault && <span className="text-[11px] font-bold tracking-wide bg-brand-ink text-white rounded px-2 py-0.5">DEFAULT</span>}
                   </p>
                   <p className="text-[13px] text-gray-500">{m.detail ?? (m.kind === 'cod' ? 'Pay the rider in cash, or pay at the counter for pickup' : '')}</p>
                 </div>
                 <div className="flex items-center gap-5 text-[15px] font-semibold">
-                  {!m.isDefault && <button type="button" onClick={() => setDefault(m.id)} className="min-h-9 text-[#2a2322] hover:underline">Set as default</button>}
-                  {m.kind !== 'cod' && <button type="button" onClick={() => remove(m)} className="min-h-9 font-normal text-gray-600 hover:text-[#2a2322] hover:underline">Remove</button>}
+                  {!m.isDefault && <button type="button" onClick={() => setDefault(m.id)} className="min-h-9 text-brand-ink hover:underline">Set as default</button>}
+                  {m.kind !== 'cod' && <button type="button" onClick={() => remove(m)} className="min-h-9 font-normal text-gray-600 hover:text-brand-ink hover:underline">Remove</button>}
                 </div>
               </li>
             );
@@ -424,13 +424,13 @@ function AddWalletSheet({ me, methods, onClose }: { me: Customer; methods: Saved
         <div className="flex gap-2">
           {(['gcash', 'maya'] as const).map((k) => (
             <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k}
-              className={cn('flex-1 h-12 rounded-lg border text-sm font-semibold', kind === k ? 'bg-[#2a2322] border-[#2a2322] text-white' : 'bg-white border-[#d9cdc3] text-[#2a2322]')}>{k === 'gcash' ? 'GCash' : 'Maya'}</button>
+              className={cn('flex-1 h-12 rounded-lg border text-sm font-semibold', kind === k ? 'bg-brand-ink border-brand-ink text-white' : 'bg-white border-[#d9cdc3] text-brand-ink')}>{k === 'gcash' ? 'GCash' : 'Maya'}</button>
           ))}
         </div>
         <div>
           <label htmlFor="pm-num" className={labelCls}>{label} mobile number</label>
           <input id="pm-num" value={num} onChange={(e) => { setNum(e.target.value); setErr(''); }} inputMode="tel" autoComplete="tel" className={inputCls} />
-          {err && <p className="text-xs text-[#a3111a] mt-1">{err}</p>}
+          {err && <p className="text-xs text-primary-hover mt-1">{err}</p>}
           <p className="text-xs text-gray-500 mt-1.5">You approve each payment in the {label} app at checkout.</p>
         </div>
         <button type="submit" className={cn(primaryBtn, 'w-full')}>Save {label}</button>
@@ -475,7 +475,7 @@ export function NotificationSettingsScreen() {
           {rows.map((r) => (
             <li key={r.key} className="px-4 md:px-6 py-4 border-b border-[#eadfd6] last:border-b-0 flex items-center gap-4">
               <div className="flex-1 min-w-0">
-                <p className="text-[15px] md:text-base font-semibold text-[#2a2322]">{r.title}</p>
+                <p className="text-[15px] md:text-base font-semibold text-brand-ink">{r.title}</p>
                 <p className="text-[13px] md:text-sm text-gray-600 mt-0.5">{r.sub}</p>
               </div>
               {r.key === 'orders'
@@ -497,10 +497,10 @@ export function NotificationSettingsScreen() {
                 <li key={p.id} className="px-4 md:px-6 py-3.5 border-b border-[#eadfd6] last:border-b-0 flex items-center gap-3">
                   <Link href={`/products/${p.id}`} className="shrink-0"><ProductImage emoji={p.image} size="sm" className="w-12 h-12 rounded-lg" /></Link>
                   <div className="flex-1 min-w-0">
-                    <Link href={`/products/${p.id}`} className="block text-[15px] font-semibold text-[#2a2322] truncate hover:text-[#c8151d]">{p.name}</Link>
+                    <Link href={`/products/${p.id}`} className="block text-[15px] font-semibold text-brand-ink truncate hover:text-primary">{p.name}</Link>
                     <p className={cn('text-[13px]', back ? 'text-[#1f6b3f] font-medium' : 'text-gray-500')}>{back ? `Back in stock at ${branch.name}` : `Out of stock at ${branch.name}`}</p>
                   </div>
-                  <button type="button" onClick={() => removeAlert(p.id, p.name)} className="shrink-0 min-h-9 text-[15px] text-gray-600 hover:text-[#2a2322] hover:underline">Remove</button>
+                  <button type="button" onClick={() => removeAlert(p.id, p.name)} className="shrink-0 min-h-9 text-[15px] text-gray-600 hover:text-brand-ink hover:underline">Remove</button>
                 </li>
               );
             })}
@@ -532,9 +532,9 @@ function RecentMessages() {
           const linked = !!n.orderId && s.orders.some((o) => o.id === n.orderId);
           const body = (
             <>
-              <span className={cn('w-2 h-2 rounded-full mt-2 shrink-0', n.read ? 'bg-transparent' : 'bg-[#c8151d]')} aria-label={n.read ? undefined : 'Unread'} />
+              <span className={cn('w-2 h-2 rounded-full mt-2 shrink-0', n.read ? 'bg-transparent' : 'bg-primary')} aria-label={n.read ? undefined : 'Unread'} />
               <span className="flex-1 min-w-0">
-                <span className="flex justify-between gap-3"><span className="text-[15px] font-semibold text-[#2a2322]">{n.title}</span><span className="text-xs text-gray-500 shrink-0">{timeAgo(n.at)}</span></span>
+                <span className="flex justify-between gap-3"><span className="text-[15px] font-semibold text-brand-ink">{n.title}</span><span className="text-xs text-gray-500 shrink-0">{timeAgo(n.at)}</span></span>
                 <span className="block text-[13px] text-gray-600">{n.body}</span>
               </span>
             </>
@@ -561,26 +561,26 @@ export function SecurityScreen() {
     <AccountLayout active="security">
       <AccountCard title="Login & security" sub="How you log in to your account." bodyClass="p-0 md:p-0">
         <div className={row}>
-          <Smartphone className="w-5 h-5 text-[#2a2322] shrink-0" strokeWidth={1.75} aria-hidden />
+          <Smartphone className="w-5 h-5 text-brand-ink shrink-0" strokeWidth={1.75} aria-hidden />
           <div className="flex-1 min-w-[160px]">
-            <p className="text-[15px] font-semibold text-[#2a2322]">Mobile number</p>
+            <p className="text-[15px] font-semibold text-brand-ink">Mobile number</p>
             <p className="text-[13px] text-gray-600">{fmtPhonePH(me.mobile)} · used to log in and for order texts</p>
           </div>
           <span className="flex items-center gap-1 text-sm font-semibold text-[#1f6b3f]"><BadgeCheck className="w-4 h-4 fill-[#1f6b3f] text-white" aria-hidden /> Verified</span>
         </div>
         <div className={row}>
-          <KeyRound className="w-5 h-5 text-[#2a2322] shrink-0" strokeWidth={1.75} aria-hidden />
+          <KeyRound className="w-5 h-5 text-brand-ink shrink-0" strokeWidth={1.75} aria-hidden />
           <div className="flex-1 min-w-[160px]">
-            <p className="text-[15px] font-semibold text-[#2a2322]">Username and password</p>
+            <p className="text-[15px] font-semibold text-brand-ink">Username and password</p>
             <p className="text-[13px] text-gray-600">@{me.username ?? '—'} · {me.password ? 'password set' : 'no password yet'}</p>
           </div>
           <button type="button" onClick={() => setPw(true)} className={cn(outlineBtn, 'h-10 px-4 text-sm')}>Change password</button>
         </div>
         {googleSignInEnabled && me.googleEmail && (
           <div className={row}>
-            <User className="w-5 h-5 text-[#2a2322] shrink-0" strokeWidth={1.75} aria-hidden />
+            <User className="w-5 h-5 text-brand-ink shrink-0" strokeWidth={1.75} aria-hidden />
             <div className="flex-1 min-w-[160px]">
-              <p className="text-[15px] font-semibold text-[#2a2322]">Google account</p>
+              <p className="text-[15px] font-semibold text-brand-ink">Google account</p>
               <p className="text-[13px] text-gray-600 break-all">{me.googleEmail}</p>
             </div>
           </div>
@@ -589,7 +589,7 @@ export function SecurityScreen() {
 
       <AccountCard title="Sign out" sub="Lost a phone or used a shared computer? Sign out everywhere." bodyClass="flex flex-col sm:flex-row gap-3">
         <button type="button" onClick={signOut} className={outlineBtn}><LogOut className="w-4 h-4" aria-hidden /> Sign out</button>
-        <button type="button" onClick={() => { signOut(); flash('Signed out of all devices', 'info'); }} className="h-12 px-5 rounded-lg text-[15px] font-semibold text-[#a3111a] hover:bg-[#fdecec]">Sign out of all devices</button>
+        <button type="button" onClick={() => { signOut(); flash('Signed out of all devices', 'info'); }} className="h-12 px-5 rounded-lg text-[15px] font-semibold text-primary-hover hover:bg-[#fdecec]">Sign out of all devices</button>
       </AccountCard>
       {pw && <PasswordSheet me={me} onClose={() => setPw(false)} />}
     </AccountLayout>
@@ -627,7 +627,7 @@ function PasswordSheet({ me, onClose }: { me: Customer; onClose: () => void }) {
           <label htmlFor="pw-conf" className={labelCls}>Confirm new password</label>
           <input id="pw-conf" type="password" value={confirm} onChange={(e) => { setConfirm(e.target.value); setErr(''); }} autoComplete="new-password" className={inputCls} />
         </div>
-        {err && <p className="text-sm text-[#a3111a]" role="alert">{err}</p>}
+        {err && <p className="text-sm text-primary-hover" role="alert">{err}</p>}
         <button type="submit" className={cn(primaryBtn, 'w-full')}>Save new password</button>
       </form>
     </Sheet>

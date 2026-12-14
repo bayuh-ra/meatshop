@@ -20,7 +20,7 @@ export function AddSuperAdmin() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="h-10 px-4 rounded-lg bg-[#c8151d] text-white text-sm font-semibold flex items-center gap-2 hover:bg-[#a3111a] self-start">
+      <button type="button" onClick={() => setOpen(true)} className="h-10 px-4 rounded-lg bg-primary text-white text-sm font-semibold flex items-center gap-2 hover:bg-primary-hover self-start">
         <Plus className="w-4 h-4" /> Add super admin
       </button>
       {open && (

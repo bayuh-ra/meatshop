@@ -26,17 +26,17 @@ export function RiderLogin() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="bg-[#2a2322] px-4 pb-10 pt-[calc(2rem+env(safe-area-inset-top))] text-white">
+      <div className="bg-brand-ink px-4 pb-10 pt-[calc(2rem+env(safe-area-inset-top))] text-white">
         <div className="mx-auto flex max-w-md flex-col items-center text-center">
           <BrandIcon className="h-16 w-16 rounded-2xl" />
           <BrandWordmark size="lg" className="mt-3 items-center" />
-          <p className="mt-3 text-sm uppercase tracking-[0.2em] text-[#ae754d]" style={HEADING}>Rider login</p>
+          <p className="mt-3 text-sm uppercase tracking-[0.2em] text-primary" style={HEADING}>Rider login</p>
         </div>
       </div>
 
       <div className="mx-auto -mt-6 w-full max-w-md flex-1 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))]">
         <div className={cn(card, 'p-4')}>
-          <h1 className="text-xl font-bold uppercase tracking-wide text-[#2a2322]" style={HEADING}>Who’s riding today?</h1>
+          <h1 className="text-xl font-bold uppercase tracking-wide text-brand-ink" style={HEADING}>Who’s riding today?</h1>
           <p className="mt-1 text-sm text-stone-600">Choose your name to start.</p>
           <ul className="mt-4 space-y-2">
             {riders.map((r) => {
@@ -45,9 +45,9 @@ export function RiderLogin() {
               return (
                 <li key={r.id}>
                   <button type="button" onClick={() => { logIn(r.id); router.replace('/rider'); }}
-                    className={cn('flex min-h-16 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors hover:border-[#c8151d] hover:bg-red-50/40',
-                      current ? 'border-[#c8151d]/50 bg-red-50/30' : 'border-stone-200 bg-white')}>
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#2a2322] text-sm font-bold text-white">{initials(r.name)}</span>
+                    className={cn('flex min-h-16 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors hover:border-primary hover:bg-red-50/40',
+                      current ? 'border-primary/50 bg-red-50/30' : 'border-stone-200 bg-white')}>
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-ink text-sm font-bold text-white">{initials(r.name)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-stone-900">{r.name}</span>
                       <span className="block truncate text-xs text-stone-600">{r.phone} · {r.branchIds.map((id) => branchName(s, id)).join(' & ')}</span>
@@ -62,7 +62,7 @@ export function RiderLogin() {
           {riders.length === 0 && <p className="mt-4 text-sm text-stone-500">No shop riders are set up yet. Ask the branch manager to add you.</p>}
         </div>
         <p className="mt-4 flex items-start gap-2 rounded-xl bg-white/70 px-3 py-2.5 text-xs text-stone-600">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#ae754d]" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           <span>Demo login. On the live site, riders log in with their phone number or username and a password given by the branch.</span>
         </p>
       </div>

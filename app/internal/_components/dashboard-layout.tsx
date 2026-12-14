@@ -108,7 +108,7 @@ function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean 
                     {i > 0 && <ChevronRight className="w-4 h-4 shrink-0 text-gray-400" aria-hidden />}
                     <li className={isLast ? 'font-semibold text-[#1d1716] truncate' : 'text-gray-500 whitespace-nowrap'}>
                       {c.href && !isLast
-                        ? <Link href={c.href} className="hover:text-[#c8151d]">{c.label}</Link>
+                        ? <Link href={c.href} className="hover:text-primary">{c.label}</Link>
                         : <span aria-current={isLast ? 'page' : undefined}>{c.label}</span>}
                     </li>
                   </Fragment>
@@ -132,8 +132,8 @@ function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean 
           {!hideBranch && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="hidden md:flex items-center gap-2 h-11 px-4 rounded-xl border border-[#e3d6cc] bg-white hover:bg-[#faf6f2] text-[15px] text-[#1d1716]">
-                  <Store className="w-4 h-4 text-[#c8151d]" strokeWidth={1.75} />
+                <button className="hidden md:flex items-center gap-2 h-11 px-4 rounded-xl border border-[#e3d6cc] bg-white hover:bg-background text-[15px] text-[#1d1716]">
+                  <Store className="w-4 h-4 text-primary" strokeWidth={1.75} />
                   <span className="font-semibold">{branch?.name ?? 'Branch'}</span>
                   {branch?.status === 'paused' && <span className="text-[10px] font-bold text-amber-600">PAUSED</span>}
                   <ChevronDown className="w-4 h-4 text-gray-400" />
@@ -151,7 +151,7 @@ function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean 
                         <DropdownMenuItem key={b.id} onClick={() => mutate((d) => { d.session.branchId = b.id; })}>
                           <span className="flex-1">{b.name}</span>
                           {b.status !== 'active' && <span className="text-[10px] text-amber-600 uppercase">{b.status}</span>}
-                          {b.id === s.session.branchId && <span className="text-[#c8151d]">●</span>}
+                          {b.id === s.session.branchId && <span className="text-primary">●</span>}
                         </DropdownMenuItem>
                       ))}
                     </div>
@@ -194,7 +194,7 @@ function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean 
                   <p className="text-[15px] font-semibold text-[#1d1716] leading-tight">{myName}</p>
                   <p className="text-xs text-gray-500 leading-tight">{me?.roleName}</p>
                 </div>
-                <div className="w-10 h-10 md:w-11 md:h-11 rounded-full bg-[#2a2322] text-white flex items-center justify-center text-sm md:text-base font-bold" style={{ fontFamily: 'var(--font-oswald)' }}>
+                <div className="w-10 h-10 md:w-11 md:h-11 rounded-full bg-brand-ink text-white flex items-center justify-center text-sm md:text-base font-bold" style={{ fontFamily: 'var(--font-oswald)' }}>
                   {initials}
                 </div>
               </button>
@@ -301,9 +301,9 @@ function GlobalSearch({ autoFocus, onDone }: { autoFocus?: boolean; onDone?: () 
         }}
         placeholder="Search orders, customers, cuts…"
         aria-label="Search orders, customers and cuts"
-        className="w-full h-11 rounded-xl border border-[#e3d6cc] bg-white pl-11 pr-16 text-[15px] text-[#1d1716] placeholder:text-gray-400 outline-none focus:border-[#c8151d]/50 focus:ring-4 focus:ring-[#c8151d]/10"
+        className="w-full h-11 rounded-xl border border-[#e3d6cc] bg-white pl-11 pr-16 text-[15px] text-[#1d1716] placeholder:text-gray-400 outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10"
       />
-      <kbd className="hidden md:inline-flex absolute right-3 top-1/2 -translate-y-1/2 h-6 px-1.5 items-center rounded-md border border-[#e3d6cc] bg-[#faf6f2] text-[11px] font-medium text-gray-500">{mac ? '⌘K' : 'Ctrl K'}</kbd>
+      <kbd className="hidden md:inline-flex absolute right-3 top-1/2 -translate-y-1/2 h-6 px-1.5 items-center rounded-md border border-[#e3d6cc] bg-background text-[11px] font-medium text-gray-500">{mac ? '⌘K' : 'Ctrl K'}</kbd>
       {show && (
         <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-xl shadow-xl border border-[#eadfd6] overflow-hidden z-50 max-h-[70vh] overflow-y-auto">
           {results.length === 0 ? (
@@ -321,7 +321,7 @@ function GlobalSearch({ autoFocus, onDone }: { autoFocus?: boolean; onDone?: () 
                     onMouseEnter={() => setActive(i)}
                     className={`w-full text-left px-4 py-2.5 flex items-center gap-3 ${i === active ? 'bg-[#faf1ec]' : ''}`}
                   >
-                    <Icon className="w-4 h-4 text-[#ae754d] shrink-0" strokeWidth={1.75} />
+                    <Icon className="w-4 h-4 text-primary shrink-0" strokeWidth={1.75} />
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold text-[#1d1716] truncate">{r.label}</span>
                       <span className="block text-xs text-gray-500 truncate">{r.sub}</span>

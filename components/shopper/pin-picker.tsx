@@ -12,7 +12,7 @@ import { DIGOS_CENTER } from './shared';
 
 export interface Pin { lat: number; lng: number }
 
-const PIN_HTML = '<div style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;background:#c8151d;color:#fff;font-size:16px;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">🏠</div>';
+const PIN_HTML = '<div style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;background:#e10600;color:#fff;font-size:16px;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">🏠</div>';
 
 export function PinPicker({ value, onChange, className = 'h-44' }: { value: Pin; onChange: (p: Pin) => void; className?: string }) {
   const el = useRef<HTMLDivElement>(null);
@@ -85,7 +85,7 @@ export function PinPicker({ value, onChange, className = 'h-44' }: { value: Pin;
       <div ref={el} className={`w-full rounded-xl overflow-hidden border border-gray-200 z-0 ${className}`} />
       <div className="flex items-center justify-between gap-2 mt-1.5">
         <p className="text-xs text-gray-600">Tap the map or drag the pin to your gate.</p>
-        <button type="button" onClick={useMyLocation} disabled={locating} className="shrink-0 h-11 md:h-8 px-3 rounded-full border border-gray-200 bg-white text-xs font-semibold text-[#c8151d] hover:border-[#c8151d] flex items-center gap-1 disabled:opacity-50">
+        <button type="button" onClick={useMyLocation} disabled={locating} className="shrink-0 h-11 md:h-8 px-3 rounded-full border border-gray-200 bg-white text-xs font-semibold text-primary hover:border-primary flex items-center gap-1 disabled:opacity-50">
           <LocateFixed className="w-3.5 h-3.5" /> {locating ? 'Locating…' : 'Use my location'}
         </button>
       </div>

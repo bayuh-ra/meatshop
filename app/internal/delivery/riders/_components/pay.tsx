@@ -121,8 +121,8 @@ export function PayTab({ s, now, onCod }: { s: AppState; now: number; onCod: (ri
         <div className="flex flex-wrap items-start justify-between gap-3 px-4 sm:px-5 py-4">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-[#1d1716]">{week === 'last' ? 'Last week' : 'This week'} · {label}</h2>
-            <p className="mt-0.5 text-xs font-medium text-[#ae754d]">
-              {payText}{week === 'this' ? ' · running total' : ''}{holds > 0 && <span className="text-[#c8151d]"> · {holds} on hold</span>}
+            <p className="mt-0.5 text-xs font-medium text-primary">
+              {payText}{week === 'this' ? ' · running total' : ''}{holds > 0 && <span className="text-primary"> · {holds} on hold</span>}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -133,7 +133,7 @@ export function PayTab({ s, now, onCod }: { s: AppState; now: number; onCod: (ri
               ))}
             </div>
             <button type="button" onClick={exportStatement} aria-label="Export statement CSV" title="Export statement CSV"
-              className="w-10 h-10 rounded-lg border border-[#e3d6cc] bg-white flex items-center justify-center text-[#1d1716] hover:bg-[#faf6f2]">
+              className="w-10 h-10 rounded-lg border border-[#e3d6cc] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background">
               <Download className="w-4 h-4" {...ICON} />
             </button>
           </div>
@@ -159,12 +159,12 @@ export function PayTab({ s, now, onCod }: { s: AppState; now: number; onCod: (ri
         </ul>
         {zero.length > 0 && (
           <div className="border-t border-[#f0e8e2] py-2 text-center">
-            <button type="button" onClick={() => setShowZero((v) => !v)} className="h-9 px-3 text-sm font-medium text-[#c8151d] hover:underline underline-offset-2">
+            <button type="button" onClick={() => setShowZero((v) => !v)} className="h-9 px-3 text-sm font-medium text-primary hover:underline underline-offset-2">
               {showZero ? 'Hide riders with no trips' : `Show ${zero.length} ${zero.length === 1 ? 'rider' : 'riders'} with no trips`}
             </button>
           </div>
         )}
-        <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_6.5rem] gap-2 px-4 sm:px-5 py-3 border-t border-[#eadfd6] bg-[#faf6f2] text-sm font-semibold text-[#1d1716]">
+        <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_6.5rem] gap-2 px-4 sm:px-5 py-3 border-t border-[#eadfd6] bg-background text-sm font-semibold text-[#1d1716]">
           <span>Total · {withTrips.length} {withTrips.length === 1 ? 'rider' : 'riders'}</span>
           <span className="text-right tabular-nums">{totalTrips}</span>
           <span className="text-right tabular-nums">{peso(totalNet)}</span>
@@ -191,7 +191,7 @@ function PayDetail({ s, x, week, rate, onCod }: { s: AppState; x: PayRow; week: 
     { label: 'Base', sub: `${x.trips} ${x.trips === 1 ? 'trip' : 'trips'} × ${pesoShort(rate.base)}`, amount: peso(x.base) },
     { label: 'Distance', sub: `${x.km} km × ${pesoShort(rate.perKm)}`, amount: peso(x.distance) },
     { label: 'Tips', sub: 'Passed in full', amount: `+${peso(x.tips)}`, cls: 'text-[#1f6b3f]' },
-    { label: 'Late deliveries', sub: `${x.late} × ${pesoShort(rate.late)}`, amount: x.penalties ? `−${peso(x.penalties)}` : peso(0), cls: x.penalties ? 'text-[#c8151d]' : undefined },
+    { label: 'Late deliveries', sub: `${x.late} × ${pesoShort(rate.late)}`, amount: x.penalties ? `−${peso(x.penalties)}` : peso(0), cls: x.penalties ? 'text-primary' : undefined },
   ];
   const maxTrips = Math.max(1, ...x.days.map((d) => d.trips));
 
@@ -225,9 +225,9 @@ function PayDetail({ s, x, week, rate, onCod }: { s: AppState; x: PayRow; week: 
       </div>
       {x.hold && (
         <div className="mx-4 sm:mx-5 mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-[#fdf4ea] border border-[#f1dcc4] px-3 py-2.5 text-sm text-[#8a5a37]">
-          <Info className="w-4 h-4 shrink-0 text-[#ae754d]" {...ICON} />
+          <Info className="w-4 h-4 shrink-0 text-primary" {...ICON} />
           <span className="flex-1 min-w-0">On hold until {pesoShort(r.codHeld)} COD is remitted</span>
-          <button type="button" onClick={() => onCod(r.id)} className="font-semibold text-[#c8151d] hover:underline underline-offset-2">Go to COD remittance</button>
+          <button type="button" onClick={() => onCod(r.id)} className="font-semibold text-primary hover:underline underline-offset-2">Go to COD remittance</button>
         </div>
       )}
 
@@ -237,7 +237,7 @@ function PayDetail({ s, x, week, rate, onCod }: { s: AppState; x: PayRow; week: 
           {x.days.map((d) => (
             <div key={d.label} className="flex flex-col items-center justify-end h-full min-w-0">
               <span className={cn('text-xs tabular-nums mb-1', d.future ? 'text-gray-300' : 'text-[#3d3230] font-semibold')}>{d.future ? '' : d.trips}</span>
-              <div className="w-full max-w-9 rounded-t-md bg-[#2a2322]" style={{ height: `${(d.trips / maxTrips) * 96}px`, minHeight: d.trips ? 4 : 0 }} />
+              <div className="w-full max-w-9 rounded-t-md bg-brand-ink" style={{ height: `${(d.trips / maxTrips) * 96}px`, minHeight: d.trips ? 4 : 0 }} />
               <div className="w-full max-w-9 h-px bg-[#e3d6cc]" />
               <span className={cn('mt-1.5 text-xs', d.future ? 'text-gray-300' : 'text-gray-500')}>{d.label}</span>
             </div>

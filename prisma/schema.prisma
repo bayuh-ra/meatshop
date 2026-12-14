@@ -84,6 +84,8 @@ model User {
   rider                                  Rider?                          @relation("Rider_user")
   codRemittancesReceivedBy               CodRemittance[]                 @relation("CodRemittance_receivedBy")
   productsCreatedBy                      Product[]                       @relation("Product_createdBy")
+  productsUpdatedBy                      Product[]                       @relation("Product_updatedBy")
+  posImports                             PosImport[]                     @relation("PosImport_importedBy")
   branchProductsUpdatedBy                BranchProduct[]                 @relation("BranchProduct_updatedBy")
   discountsCreatedBy                     Discount[]                      @relation("Discount_createdBy")
   specialDiscountProgramsUpdatedBy       SpecialDiscountProgram[]        @relation("SpecialDiscountProgram_updatedBy")
@@ -1019,11 +1021,18 @@ model Product {
   storage                 StorageType
   specialDiscountEligible Boolean     @map("special_discount_eligible")
   isActive                Boolean     @map("is_active")
+  /// Item name as typed in iBS POS (Xname). Overwritten on every import; `name` is the website display name.
+  posName                 String      @map("pos_name")
+  /// iBS tax code (e.g. NV, VI). Stored only; no tax logic yet.
+  posTaxCode              String?     @map("pos_tax_code")
+  lastImportedAt          DateTime?   @map("last_imported_at") @db.Timestamptz
   createdById             String?     @map("created_by") @db.Uuid
+  updatedById             String?     @map("updated_by_id") @db.Uuid
   createdAt               DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt               DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 
   createdBy         User?              @relation("Product_createdBy", fields: [createdById], references: [id])
+  updatedBy         User?              @relation("Product_updatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   orderItems        OrderItem[]        @relation("OrderItem_product")
   productImages     ProductImage[]     @relation("ProductImage_product")
   productCategories ProductCategory[]  @relation("ProductCategory_product")
@@ -1031,7 +1040,44 @@ model Product {
   branchProducts    BranchProduct[]    @relation("BranchProduct_product")
 
   @@index([createdById])
+  @@index([updatedById])
   @@map("products")
+}
+
+/// How an iBS POS item class (inv_refitem.Class) maps onto a website category. Set in the import preview.
+model PosClassMap {
+  posClass   String       @id @map("pos_class")
+  categoryId String?      @map("category_id") @db.Uuid
+  storage    StorageType?
+  /// "Don't import": items of this class are skipped.
+  skip       Boolean      @default(false)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  category Category? @relation("PosClassMap_category", fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([categoryId])
+  @@map("pos_class_maps")
+}
+
+/// One confirmed iBS item import.
+model PosImport {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  fileName     String   @map("file_name")
+  fileHash     String   @map("file_hash")
+  created      Int
+  updated      Int
+  unchanged    Int
+  skipped      Int
+  errors       Int
+  wentOffline  Int      @map("went_offline")
+  importedById String   @map("imported_by_id") @db.Uuid
+  importedAt   DateTime @default(now()) @map("imported_at") @db.Timestamptz
+
+  importedBy User @relation("PosImport_importedBy", fields: [importedById], references: [id])
+
+  @@index([importedById])
+  @@index([importedAt])
+  @@map("pos_imports")
 }
 
 model ProductImage {
@@ -1077,6 +1123,7 @@ model Category {
   productCategories                ProductCategory[]                @relation("ProductCategory_category")
   specialDiscountProgramCategories SpecialDiscountProgramCategory[] @relation("SpecialDiscountProgramCategory_category")
   cutOptionCategories              CutOptionCategory[]              @relation("CutOptionCategory_category")
+  posClassMaps                     PosClassMap[]                    @relation("PosClassMap_category")
 
   @@index([parentId])
   @@map("categories")

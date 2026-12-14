@@ -16,7 +16,7 @@ function Notice({ icon, tone, title, body, nextId }: { icon: React.ReactNode; to
   return (
     <div className={cn(card, 'mx-auto max-w-lg p-6 text-center')}>
       <div className={cn('mx-auto flex h-16 w-16 items-center justify-center rounded-full', tone === 'ok' ? 'bg-[#e3efe6] text-[#1f6b3f]' : 'bg-[#efe7df] text-stone-600')}>{icon}</div>
-      <h1 className="mt-3 text-3xl font-bold uppercase text-[#2a2322]" style={HEADING}>{title}</h1>
+      <h1 className="mt-3 text-3xl font-bold uppercase text-brand-ink" style={HEADING}>{title}</h1>
       <p className="mt-1 text-sm text-stone-600">{body}</p>
       <div className="mt-5 grid gap-2">
         {nextId && <Link href={`/rider/jobs/${nextId}`} className={btn.primary}>Next job <ArrowRight className="h-5 w-5" /></Link>}

@@ -134,7 +134,7 @@ function PurchasingInner({ s }: { s: AppState }) {
                     const rec = po.lines.reduce((n, l) => n + l.received, 0);
                     return (
                       <TableRow key={po.id}>
-                        <TableCell className="pl-5"><button className="font-mono text-sm font-medium text-[#c8151d] hover:underline" onClick={() => setViewing(po)}>{po.number}</button></TableCell>
+                        <TableCell className="pl-5"><button className="font-mono text-sm font-medium text-primary hover:underline" onClick={() => setViewing(po)}>{po.number}</button></TableCell>
                         <TableCell className="text-sm">{supplierName(s, po.supplierId)}</TableCell>
                         <TableCell className="text-sm text-gray-600">{branchName(s, po.branchId)}</TableCell>
                         <TableCell className="text-xs text-gray-500">{fmtDateTime(po.createdAt)}</TableCell>
@@ -181,7 +181,7 @@ function PurchasingInner({ s }: { s: AppState }) {
                       <TableCell><Pill>{x.terms}</Pill></TableCell>
                       <TableCell className="text-right text-sm">{x.leadDays} day{x.leadDays > 1 ? 's' : ''}</TableCell>
                       <TableCell className="text-sm">{prods.slice(0, 6).map((p) => p.image).join(' ')} <span className="text-xs text-gray-400">{prods.length} SKUs</span></TableCell>
-                      <TableCell className="text-right font-semibold text-[#c8151d]">{openPos}</TableCell>
+                      <TableCell className="text-right font-semibold text-primary">{openPos}</TableCell>
                       <TableCell>{canEdit && <Button variant="outline" size="sm" onClick={() => setCreating({ supplierId: x.id })}><Plus {...ICON} /> PO</Button>}</TableCell>
                     </TableRow>
                   );
@@ -253,7 +253,7 @@ function CreatePODialog({ s, branchId, init, onClose, onCreated }: { s: AppState
         </Table>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button variant="outline" size="sm" onClick={() => { const p = firstProduct(); if (p) setLines((ls) => [...ls, { productId: p.id, qty: 12, cost: p.costPrice }]); }}><Plus {...ICON} /> Add line</Button>
-          <p className="text-sm text-gray-600">Total <span className="text-lg font-bold text-[#c8151d] ml-2">{peso(total)}</span></p>
+          <p className="text-sm text-gray-600">Total <span className="text-lg font-bold text-primary ml-2">{peso(total)}</span></p>
         </div>
         <DialogFooter className="flex-wrap justify-end">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
@@ -359,7 +359,7 @@ function PODetail({ s, po: initial, onClose }: { s: AppState; po: PurchaseOrder;
             ); })}
           </TableBody>
         </Table>
-        <p className="text-right text-sm">PO total <b className="text-[#c8151d] text-lg ml-2">{peso(poTotal(po))}</b></p>
+        <p className="text-right text-sm">PO total <b className="text-primary text-lg ml-2">{peso(poTotal(po))}</b></p>
         {grns.length > 0 && (
           <div className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600 space-y-1">
             <p className="font-semibold text-gray-800">Receipts</p>

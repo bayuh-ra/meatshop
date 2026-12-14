@@ -80,7 +80,7 @@ export function ColorPicker({ id, value, onChange, inUse, invalid }: Props) {
           color={value ?? ''}
           onChange={emit}
           prefixed
-          placeholder="#c8151d"
+          placeholder="#e10600"
           aria-invalid={invalid}
           className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 font-mono text-sm uppercase outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />

@@ -9,7 +9,7 @@ import type { OrderStatus, PaymentStatus } from '@/types';
 import { STATUS_CLASS, STATUS_LABEL } from '@/lib/logic';
 import { cn } from '@/lib/utils';
 
-export function StatCard({ title, value, sub, href, accent = 'border-l-[#c8151d]', valueClass, icon }: {
+export function StatCard({ title, value, sub, href, accent = 'border-l-primary', valueClass, icon }: {
   title: string; value: React.ReactNode; sub?: React.ReactNode; href?: string; accent?: string; valueClass?: string; icon?: React.ReactNode;
 }) {
   const inner = (
@@ -18,7 +18,7 @@ export function StatCard({ title, value, sub, href, accent = 'border-l-[#c8151d]
         <p className="text-xs sm:text-sm font-medium text-gray-500">{title}</p>
         {icon && <span className="text-gray-300 hidden sm:inline">{icon}</span>}
       </div>
-      <p className={cn('text-xl sm:text-3xl font-bold mt-2 break-words', valueClass ?? 'text-[#c8151d]')}>{value}</p>
+      <p className={cn('text-xl sm:text-3xl font-bold mt-2 break-words', valueClass ?? 'text-primary')}>{value}</p>
       {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
     </div>
   );

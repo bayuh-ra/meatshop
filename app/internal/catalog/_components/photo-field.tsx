@@ -56,7 +56,7 @@ export function PhotoField({ value, fallbackEmoji, onChange, disabled }: {
 
   return (
     <div className="flex items-center gap-3">
-      <div className="relative w-20 h-20 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-[#faf6f2] text-4xl flex items-center justify-center">
+      <div className="relative w-20 h-20 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-background text-4xl flex items-center justify-center">
         <ProductImage image={photo ? value : (value || fallbackEmoji)} fill alt="Product photo" />
       </div>
       <div className="flex flex-col gap-1.5 min-w-0">
@@ -67,7 +67,7 @@ export function PhotoField({ value, fallbackEmoji, onChange, disabled }: {
         </button>
         {photo && (
           <button type="button" disabled={disabled} onClick={() => onChange(fallbackEmoji)}
-            className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-[#c8151d] disabled:opacity-50">
+            className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-primary disabled:opacity-50">
             <Trash2 className="w-3.5 h-3.5" /> Remove photo
           </button>
         )}

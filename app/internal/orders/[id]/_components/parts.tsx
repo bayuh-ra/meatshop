@@ -44,9 +44,9 @@ export const PAY_STATE: Record<PaymentStatus, { label: string; cls: string }> = 
 
 /** Header status pill: tinted background + coloured dot. */
 export const STATUS_PILL: Record<OrderStatus, { cls: string; dot: string }> = {
-  placed: { cls: 'bg-red-50 text-[#c8151d]', dot: 'bg-[#d6202a]' },
-  awaiting_confirmation: { cls: 'bg-red-50 text-[#c8151d]', dot: 'bg-[#d6202a]' },
-  confirmed: { cls: 'bg-red-50 text-[#a3121a]', dot: 'bg-[#c8151d]' },
+  placed: { cls: 'bg-red-50 text-primary', dot: 'bg-[#d6202a]' },
+  awaiting_confirmation: { cls: 'bg-red-50 text-primary', dot: 'bg-[#d6202a]' },
+  confirmed: { cls: 'bg-red-50 text-[#a3121a]', dot: 'bg-primary' },
   preparing: { cls: 'bg-purple-50 text-purple-800', dot: 'bg-purple-500' },
   awaiting_shopper: { cls: 'bg-amber-50 text-amber-800', dot: 'bg-amber-500' },
   ready: { cls: 'bg-teal-50 text-teal-800', dot: 'bg-teal-500' },
@@ -81,10 +81,10 @@ export function LightButton({ className, tone = 'default', ...rest }: ButtonHTML
     <button type="button" {...rest}
       className={cn(
         'inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 h-11 sm:h-9 text-sm font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none',
-        tone === 'danger' && 'border-[#eadfd6] bg-white text-[#c8151d] hover:bg-red-50 hover:border-red-200',
+        tone === 'danger' && 'border-[#eadfd6] bg-white text-primary hover:bg-red-50 hover:border-red-200',
         tone === 'success' && 'border-green-200 bg-white text-green-700 hover:bg-green-50',
         tone === 'ghost' && 'border-transparent bg-transparent text-gray-500 hover:bg-[#f3ece6]',
-        tone === 'default' && 'border-[#eadfd6] bg-white text-[#1d1716] hover:bg-[#faf6f2]',
+        tone === 'default' && 'border-[#eadfd6] bg-white text-[#1d1716] hover:bg-background',
         className,
       )} />
   );
@@ -94,14 +94,14 @@ export function LightButton({ className, tone = 'default', ...rest }: ButtonHTML
 export function RedButton({ className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button type="button" {...rest}
-      className={cn('inline-flex items-center justify-center gap-2 rounded-xl bg-[#d6202a] px-5 h-11 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#c8151d] disabled:opacity-45 disabled:pointer-events-none', className)} />
+      className={cn('inline-flex items-center justify-center gap-2 rounded-xl bg-[#d6202a] px-5 h-11 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary disabled:opacity-45 disabled:pointer-events-none', className)} />
   );
 }
 
 // ---------------- Dark stage banner ----------------
 export function Banner({ children, tone = 'dark' }: { children: ReactNode; tone?: 'dark' | 'blue' | 'green' }) {
   return (
-    <section className={cn('rounded-2xl p-4 sm:p-5 lg:px-6 shadow-sm', tone === 'green' ? 'border-2 border-[#bfe0cb] bg-[#e4f2e9] text-[#1d4d33]' : tone === 'blue' ? 'border-4 border-[#172c5a] bg-[#1f3b78] text-white' : 'border-4 border-[#1d1716] bg-[#2a2322] text-white')}>
+    <section className={cn('rounded-2xl p-4 sm:p-5 lg:px-6 shadow-sm', tone === 'green' ? 'border-2 border-[#bfe0cb] bg-[#e4f2e9] text-[#1d4d33]' : tone === 'blue' ? 'border-4 border-[#172c5a] bg-[#1f3b78] text-white' : 'border-4 border-[#1d1716] bg-brand-ink text-white')}>
       {children}
     </section>
   );
@@ -155,7 +155,7 @@ export function DarkChip({ children, tone = 'default' }: { children: ReactNode; 
       tone === 'red' && 'bg-[#d6202a] text-white',
       tone === 'amber' && 'bg-amber-400/15 text-amber-200',
       tone === 'green' && 'bg-green-400/15 text-green-200',
-      tone === 'copper' && 'bg-[#e3ad8c] text-[#2a2322]',
+      tone === 'copper' && 'bg-[#e3ad8c] text-brand-ink',
       tone === 'sky' && 'bg-white/10 text-sky-200',
       tone === 'default' && 'bg-white/10 text-white/90',
     )}>{children}</span>
@@ -217,7 +217,7 @@ export function Timeline({ rows }: { rows: TimelineRow[] }) {
           <li key={r.key} className="relative flex gap-3.5 pb-5 last:pb-0">
             {!last && <span aria-hidden className={cn('absolute left-[6px] top-4 bottom-0 w-px', r.kind === 'next' ? 'bg-[#eadfd6]' : 'bg-[#d9ccc1]')} />}
             <span aria-hidden className={cn('relative z-[1] mt-1 w-[13px] h-[13px] rounded-full shrink-0',
-              r.kind === 'done' && 'bg-[#2a2322]',
+              r.kind === 'done' && 'bg-brand-ink',
               r.kind === 'end' && 'bg-green-600',
               r.kind === 'alert' && 'bg-[#d6202a]',
               r.kind === 'warn' && 'bg-orange-400',
@@ -229,11 +229,11 @@ export function Timeline({ rows }: { rows: TimelineRow[] }) {
             <div className="flex-1 min-w-0 flex flex-wrap items-baseline justify-between gap-x-3">
               <div className="min-w-0 flex-1">
                 <p className={cn('text-sm font-medium break-words',
-                  r.kind === 'alert' ? 'text-[#c8151d]' : r.kind === 'next' ? 'text-gray-400 font-normal' : 'text-[#1d1716]')}>{r.title}</p>
+                  r.kind === 'alert' ? 'text-primary' : r.kind === 'next' ? 'text-gray-400 font-normal' : 'text-[#1d1716]')}>{r.title}</p>
                 {r.sub && <p className="text-xs text-gray-500 mt-0.5 break-words">{r.sub}</p>}
                 {r.extra}
               </div>
-              {r.time && <p className={cn('text-xs whitespace-nowrap', r.kind === 'now' ? (r.tone === 'purple' ? 'text-purple-700 font-medium' : 'text-[#c8151d] font-medium') : 'text-gray-400')}>{r.time}</p>}
+              {r.time && <p className={cn('text-xs whitespace-nowrap', r.kind === 'now' ? (r.tone === 'purple' ? 'text-purple-700 font-medium' : 'text-primary font-medium') : 'text-gray-400')}>{r.time}</p>}
             </div>
           </li>
         );

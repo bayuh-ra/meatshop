@@ -46,7 +46,7 @@ export default function CounterPage() {
   return (
     <DashboardLayout title={ticket ? `Counter · Ticket ${ticket}` : 'Counter'} eyebrow="Orders" bare>
       {/* Fills the screen below the staff top bar (56px phones, 64px md+). */}
-      <div className="h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-4rem)] flex flex-col bg-[#f5f1ec] text-[#2a2322] overflow-hidden">
+      <div className="h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-4rem)] flex flex-col bg-[#f5f1ec] text-brand-ink overflow-hidden">
         {!can(s, 'orders.create') ? (
           <div className="p-4 sm:p-8 overflow-y-auto"><AccessDenied permission="orders.create" /></div>
         ) : !branch ? (
@@ -255,10 +255,10 @@ function Counter() {
     return (
       <div className="p-6 flex-1 flex items-center justify-center">
         <div className="max-w-md text-center bg-[#fffdfb] border border-[#eadfd6] rounded-xl p-8">
-          <Store className="w-10 h-10 mx-auto text-[#c8151d]" {...ICON} />
+          <Store className="w-10 h-10 mx-auto text-primary" {...ICON} />
           <h2 className="mt-3 text-lg font-semibold">Walk-in and phone orders are off at {branch.name}</h2>
           <p className="mt-1 text-sm text-[#5c5250]">Turn on the Walk-in or Phone service for this branch in Cities &amp; Branches.</p>
-          <Link href="/internal/orders" className="mt-5 inline-block text-sm font-semibold text-[#c8151d] hover:underline">Back to orders</Link>
+          <Link href="/internal/orders" className="mt-5 inline-block text-sm font-semibold text-primary hover:underline">Back to orders</Link>
         </div>
       </div>
     );
@@ -266,7 +266,7 @@ function Counter() {
 
   // ---------- ticket panel (right column on wide screens, bottom sheet otherwise) ----------
   const tile = (on: boolean) => cn('flex-1 min-w-0 h-[62px] rounded-lg border bg-white flex flex-col items-center justify-center gap-1 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed',
-    on ? 'border-[#c8151d] text-[#c8151d] ring-1 ring-[#c8151d]' : 'border-[#eadfd6] text-[#5c5250] hover:bg-[#faf6f2]');
+    on ? 'border-primary text-primary ring-1 ring-primary' : 'border-[#eadfd6] text-[#5c5250] hover:bg-background');
   const fxTiles: { v: Fx; label: string; icon: typeof Hand; off?: boolean }[] = channel === 'phone'
     ? [{ v: 'pickup', label: 'Pickup', icon: Store, off: !branch.services.pickup }, { v: 'delivery', label: 'Delivery', icon: Bike, off: !branch.services.delivery }]
     : [{ v: 'now', label: 'Hand over now', icon: Hand }, { v: 'pickup', label: 'Pickup later', icon: Clock, off: !branch.services.pickup }, { v: 'delivery', label: 'Delivery', icon: Bike, off: !branch.services.delivery }];
@@ -278,7 +278,7 @@ function Counter() {
         <div className={cn('grid gap-1 rounded-lg bg-[#efe8e1] p-1', modes.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
           {modes.map((m) => (
             <button key={m} type="button" onClick={() => switchMode(m)}
-              className={cn('h-11 rounded-lg flex items-center justify-center gap-2 text-[15px] font-semibold', channel === m ? 'bg-[#2a2322] text-white' : 'text-[#5c5250] hover:text-[#2a2322]')}>
+              className={cn('h-11 rounded-lg flex items-center justify-center gap-2 text-[15px] font-semibold', channel === m ? 'bg-brand-ink text-white' : 'text-[#5c5250] hover:text-brand-ink')}>
               {m === 'walk_in' ? <Store className="w-4 h-4" {...ICON} /> : <Phone className="w-4 h-4" {...ICON} />}{m === 'walk_in' ? 'Walk-in' : 'Phone order'}
             </button>
           ))}
@@ -288,15 +288,15 @@ function Counter() {
           <div className="flex items-center gap-3 rounded-lg border border-[#eadfd6] bg-white px-3 py-2.5">
             {isGuest
               ? <span className="w-10 h-10 rounded-full bg-[#f5f1ec] flex items-center justify-center shrink-0"><User className="w-5 h-5" {...ICON} /></span>
-              : <span className="w-10 h-10 rounded-full bg-[#2a2322] text-white text-xs font-bold flex items-center justify-center shrink-0">{initialsOf(customer?.name ?? '?')}</span>}
+              : <span className="w-10 h-10 rounded-full bg-brand-ink text-white text-xs font-bold flex items-center justify-center shrink-0">{initialsOf(customer?.name ?? '?')}</span>}
             <button type="button" onClick={() => setDialog('customer')} className="min-w-0 flex-1 text-left">
-              <span className="block font-semibold truncate">{isGuest ? 'Walk-in guest' : customer?.name}{customer?.blocked && <span className="ml-2 text-xs text-[#c8151d]">Blocked</span>}</span>
+              <span className="block font-semibold truncate">{isGuest ? 'Walk-in guest' : customer?.name}{customer?.blocked && <span className="ml-2 text-xs text-primary">Blocked</span>}</span>
               <span className="block text-sm text-[#5c5250] truncate">{isGuest ? 'No account' : customer?.mobile}</span>
             </button>
-            <button type="button" aria-label="Remove customer" onClick={() => { setPick(null); setAddress(undefined); }} className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-400 hover:text-[#2a2322] hover:bg-[#f5f1ec]"><X className="w-5 h-5" {...ICON} /></button>
+            <button type="button" aria-label="Remove customer" onClick={() => { setPick(null); setAddress(undefined); }} className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-400 hover:text-brand-ink hover:bg-[#f5f1ec]"><X className="w-5 h-5" {...ICON} /></button>
           </div>
         ) : (
-          <button type="button" onClick={() => setDialog('customer')} className="w-full flex items-center gap-3 rounded-lg border border-dashed border-[#c8151d] bg-white px-3 py-2.5 text-left hover:bg-[#fdf6f6]">
+          <button type="button" onClick={() => setDialog('customer')} className="w-full flex items-center gap-3 rounded-lg border border-dashed border-primary bg-white px-3 py-2.5 text-left hover:bg-[#fdf6f6]">
             <span className="w-10 h-10 rounded-full bg-[#d9d2cd] text-white flex items-center justify-center shrink-0"><Plus className="w-4 h-4" {...ICON} /></span>
             <span className="min-w-0">
               <span className="block text-[17px] font-semibold">Add customer</span>
@@ -319,24 +319,24 @@ function Counter() {
         {(fx === 'delivery' || (channel === 'walk_in' && fx === 'pickup')) && (
           <label className="flex items-center gap-2 text-sm text-[#5c5250]">
             <span className="shrink-0">{fx === 'delivery' ? 'Delivery time' : 'Pickup time'}</span>
-            <select value={slot} onChange={(e) => setSlot(e.target.value)} className="min-w-0 flex-1 h-10 rounded-lg border border-[#eadfd6] bg-white px-2 text-sm text-[#2a2322] outline-none focus:border-[#2a2322]">
+            <select value={slot} onChange={(e) => setSlot(e.target.value)} className="min-w-0 flex-1 h-10 rounded-lg border border-[#eadfd6] bg-white px-2 text-sm text-brand-ink outline-none focus:border-brand-ink">
               {SLOTS.map((x) => <option key={x}>{x}</option>)}
             </select>
           </label>
         )}
         {fx === 'delivery' && (
           customer ? (
-            <button type="button" onClick={() => setDialog('address')} className="w-full flex items-start gap-2 rounded-lg border border-[#eadfd6] bg-white px-3 py-2 text-left hover:bg-[#faf6f2]">
-              <MapPin className={cn('w-4 h-4 mt-0.5 shrink-0', deliveryAddr ? 'text-[#c8151d]' : 'text-gray-400')} {...ICON} />
+            <button type="button" onClick={() => setDialog('address')} className="w-full flex items-start gap-2 rounded-lg border border-[#eadfd6] bg-white px-3 py-2 text-left hover:bg-background">
+              <MapPin className={cn('w-4 h-4 mt-0.5 shrink-0', deliveryAddr ? 'text-primary' : 'text-gray-400')} {...ICON} />
               <span className="min-w-0 flex-1 text-sm">
                 {deliveryAddr ? (
                   <>
                     <span className="block font-semibold truncate">{deliveryAddr.label} · {deliveryAddr.line}</span>
-                    <span className={cn('block', addrFee?.outside ? 'text-[#c8151d]' : 'text-[#5c5250]')}>{addrFee?.outside ? 'Outside the delivery zones' : `${addrFee?.distance} km · Delivery fee ${peso(addrFee?.fee ?? 0)}`}</span>
+                    <span className={cn('block', addrFee?.outside ? 'text-primary' : 'text-[#5c5250]')}>{addrFee?.outside ? 'Outside the delivery zones' : `${addrFee?.distance} km · Delivery fee ${peso(addrFee?.fee ?? 0)}`}</span>
                   </>
                 ) : <span className="font-semibold">Choose delivery address</span>}
               </span>
-              <span className="text-sm font-semibold text-[#c8151d]">{deliveryAddr ? 'Change' : 'Choose'}</span>
+              <span className="text-sm font-semibold text-primary">{deliveryAddr ? 'Change' : 'Choose'}</span>
             </button>
           ) : <p className="text-sm text-[#5c5250]">{isGuest ? 'Delivery needs a customer with a mobile number.' : 'Choose the customer to set the delivery address.'}</p>
         )}
@@ -365,7 +365,7 @@ function Counter() {
                 <span className="block text-sm text-[#5c5250] mt-0.5">{sub}</span>
                 {l.note && <span className="block text-xs text-[#5c5250] italic mt-0.5 truncate">Note: {l.note}</span>}
               </button>
-              <button type="button" aria-label={`Remove ${p.name}`} onClick={() => removeLine(p.id)} className="w-9 h-9 -mr-1 rounded-lg flex items-center justify-center text-gray-400 hover:text-[#c8151d] hover:bg-[#fdf3f3]"><X className="w-5 h-5" {...ICON} /></button>
+              <button type="button" aria-label={`Remove ${p.name}`} onClick={() => removeLine(p.id)} className="w-9 h-9 -mr-1 rounded-lg flex items-center justify-center text-gray-400 hover:text-primary hover:bg-[#fdf3f3]"><X className="w-5 h-5" {...ICON} /></button>
             </div>
           );
         })}
@@ -383,7 +383,7 @@ function Counter() {
           </div>
         )}
         {!discount && (canDiscount ? (
-          <button type="button" disabled={!lines.length} onClick={() => setDialog('discount')} className="mt-1 text-[15px] font-semibold text-[#c8151d] hover:underline disabled:opacity-50 disabled:no-underline">+ Add discount</button>
+          <button type="button" disabled={!lines.length} onClick={() => setDialog('discount')} className="mt-1 text-[15px] font-semibold text-primary hover:underline disabled:opacity-50 disabled:no-underline">+ Add discount</button>
         ) : (
           <p className="mt-1 text-xs text-gray-400">Discounts need the orders.approve permission.</p>
         ))}
@@ -395,11 +395,11 @@ function Counter() {
           <button type="button" onClick={() => (lines.length ? setDialog('clear') : reset())}
             className="h-[64px] px-5 rounded-lg border border-[#eadfd6] bg-white text-[17px] font-medium text-[#5c5250] hover:bg-[#f5f1ec]">Clear</button>
           <button type="button" disabled={!ready} onClick={() => setDialog('pay')}
-            className="flex-1 min-w-0 h-[64px] rounded-lg bg-[#c8151d] text-white text-xl font-bold hover:bg-[#a3111a] disabled:bg-[#e8a9ab] disabled:cursor-not-allowed truncate px-3">
+            className="flex-1 min-w-0 h-[64px] rounded-lg bg-primary text-white text-xl font-bold hover:bg-primary-hover disabled:bg-[#e8a9ab] disabled:cursor-not-allowed truncate px-3">
             {channel === 'phone' ? `Place order${lines.length ? ` · ${peso(total)}` : ''}` : `Charge${lines.length ? ` ${peso(total)}` : ''}`}
           </button>
         </div>
-        {lines.length > 0 && problems[0] && <p className="mt-2 text-center text-sm font-medium text-[#c8151d]">{problems[0]}</p>}
+        {lines.length > 0 && problems[0] && <p className="mt-2 text-center text-sm font-medium text-primary">{problems[0]}</p>}
       </div>
     </div>
   );
@@ -415,13 +415,13 @@ function Counter() {
             <div className="relative flex-1 min-w-0">
               <Search className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" {...ICON} />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search product" aria-label="Search product"
-                className="w-full h-12 lg:h-[58px] rounded-lg border border-[#eadfd6] bg-white pl-12 pr-10 text-[17px] outline-none focus:border-[#2a2322] placeholder:text-gray-400" />
-              {q && <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#2a2322]"><X className="w-5 h-5" {...ICON} /></button>}
+                className="w-full h-12 lg:h-[58px] rounded-lg border border-[#eadfd6] bg-white pl-12 pr-10 text-[17px] outline-none focus:border-brand-ink placeholder:text-gray-400" />
+              {q && <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-brand-ink"><X className="w-5 h-5" {...ICON} /></button>}
             </div>
             <div className="relative sm:w-[220px] xl:w-[280px] shrink-0">
               <Barcode className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" {...ICON} />
               <input value={sku} onChange={(e) => setSku(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && scan()} placeholder="Scan SKU" aria-label="Scan SKU"
-                className="w-full h-12 lg:h-[58px] rounded-lg border border-[#eadfd6] bg-white pl-12 pr-3 text-[17px] font-mono outline-none focus:border-[#2a2322] placeholder:font-sans placeholder:text-gray-400" />
+                className="w-full h-12 lg:h-[58px] rounded-lg border border-[#eadfd6] bg-white pl-12 pr-3 text-[17px] font-mono outline-none focus:border-brand-ink placeholder:font-sans placeholder:text-gray-400" />
             </div>
           </div>
           <div className="flex gap-2 overflow-x-auto -mx-3 px-3 sm:-mx-5 sm:px-5 pb-1 [scrollbar-width:none]">
@@ -433,7 +433,7 @@ function Counter() {
               const on = !q.trim() && cat === c.id;
               return (
                 <button key={c.id} type="button" onClick={() => { setCat(c.id); setQ(''); }}
-                  className={cn('shrink-0 h-11 lg:h-12 px-4 lg:px-5 rounded-full border flex items-center gap-2 text-[15px] lg:text-base font-semibold', on ? 'bg-[#2a2322] border-[#2a2322] text-white' : 'bg-white border-[#eadfd6] text-[#2a2322] hover:bg-[#faf6f2]')}>
+                  className={cn('shrink-0 h-11 lg:h-12 px-4 lg:px-5 rounded-full border flex items-center gap-2 text-[15px] lg:text-base font-semibold', on ? 'bg-brand-ink border-brand-ink text-white' : 'bg-white border-[#eadfd6] text-brand-ink hover:bg-background')}>
                   {c.color && <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.color }} />}
                   {c.label}
                   <span className={cn('font-normal', on ? 'text-white/70' : 'text-gray-400')}>{c.count}</span>
@@ -455,11 +455,11 @@ function Counter() {
                 return (
                   <button key={p.id} type="button" disabled={out} onClick={() => openProduct(p)}
                     className={cn('relative text-left rounded-lg bg-[#fffdfb] overflow-hidden border transition-shadow',
-                      line ? 'border-2 border-[#c8151d]' : 'border-[#eadfd6] hover:shadow-md',
+                      line ? 'border-2 border-primary' : 'border-[#eadfd6] hover:shadow-md',
                       out && 'opacity-45 cursor-not-allowed')}>
                     <Thumb p={p} tint={tint(p)} className="aspect-[16/10] w-full" />
-                    {line && <span className="absolute top-2 right-2 rounded-full bg-[#c8151d] text-white text-sm font-bold px-2.5 py-1 shadow">{qtyLabel(p, line.qty)}</span>}
-                    {out && <span className="absolute top-2 left-2 rounded-full bg-[#2a2322] text-white text-xs font-semibold px-2 py-0.5">Out of stock</span>}
+                    {line && <span className="absolute top-2 right-2 rounded-full bg-primary text-white text-sm font-bold px-2.5 py-1 shadow">{qtyLabel(p, line.qty)}</span>}
+                    {out && <span className="absolute top-2 left-2 rounded-full bg-brand-ink text-white text-xs font-semibold px-2 py-0.5">Out of stock</span>}
                     <div className="px-3 pt-2.5 pb-3">
                       <p className="text-[15px] lg:text-base font-semibold leading-snug line-clamp-2 min-h-[2.6em] sm:min-h-0 sm:line-clamp-1">{p.name}</p>
                       <div className="mt-2 sm:mt-3 flex items-end justify-between gap-2">
@@ -481,7 +481,7 @@ function Counter() {
       ) : (
         <>
           <button type="button" onClick={() => setSheetOpen(true)}
-            className="fixed inset-x-0 bottom-0 z-30 h-16 bg-[#2a2322] text-white flex items-center justify-between gap-3 px-4 pb-[env(safe-area-inset-bottom)]">
+            className="fixed inset-x-0 bottom-0 z-30 h-16 bg-brand-ink text-white flex items-center justify-between gap-3 px-4 pb-[env(safe-area-inset-bottom)]">
             <span className="flex items-center gap-2 font-semibold"><ReceiptText className="w-5 h-5" {...ICON} />Ticket · {lines.length} item{lines.length === 1 ? '' : 's'} · {money(total)}</span>
             <ChevronUp className="w-5 h-5" {...ICON} />
           </button>

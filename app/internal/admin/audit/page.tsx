@@ -90,7 +90,7 @@ export default function AuditPage() {
               <input type="date" className={inputClass} value={to} onChange={(e) => setTo(e.target.value)} title="To" />
               {filtered && <Button variant="ghost" size="sm" onClick={clear}><X className="w-3.5 h-3.5" strokeWidth={1.75} />Clear</Button>}
               <div className="flex-1" />
-              <span className="text-sm text-gray-500"><b className="text-[#c8151d]">{rows.length}</b> entries</span>
+              <span className="text-sm text-gray-500"><b className="text-primary">{rows.length}</b> entries</span>
               <Button variant="outline" onClick={doExport}><Download className="w-4 h-4" strokeWidth={1.75} />Export CSV</Button>
             </Toolbar>
           </div>

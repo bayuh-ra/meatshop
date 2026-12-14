@@ -7,11 +7,11 @@ export function Cleavers({ className }: { className?: string }) {
       {/* cutting-edge shine */}
       <path d="M34 122h86" stroke="#fff" strokeOpacity=".35" strokeWidth="3" strokeLinecap="round" />
       {/* hanging hole */}
-      <circle cx="44" cy="86" r="6" fill="#2a2322" />
+      <circle cx="44" cy="86" r="6" fill="#1a1a1a" />
       {/* handle */}
       <rect x="124" y="74" width="58" height="16" rx="8" fill="currentColor" fillOpacity=".75" />
-      <circle cx="142" cy="82" r="2.5" fill="#2a2322" />
-      <circle cx="162" cy="82" r="2.5" fill="#2a2322" />
+      <circle cx="142" cy="82" r="2.5" fill="#1a1a1a" />
+      <circle cx="162" cy="82" r="2.5" fill="#1a1a1a" />
     </>
   );
   return (

@@ -12,7 +12,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#2a2322',
+  themeColor: '#1a1a1a',
 };
 
 export default function RiderLayout({ children }: { children: React.ReactNode }) {

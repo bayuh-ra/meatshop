@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils';
 
 const ICON = { strokeWidth: 1.75 };
 const OSWALD = { fontFamily: 'var(--font-oswald)' } as const;
-const COLOR = { red: '#c8151d', orange: '#e08a2e', orangeText: '#b8641a', green: '#1f6b3f', blue: '#2c4f9e', grey: '#9a8f8a', charcoal: '#2a2322' };
+const COLOR = { red: '#e10600', orange: '#e08a2e', orangeText: '#b8641a', green: '#1f6b3f', blue: '#2c4f9e', grey: '#9a8f8a', charcoal: '#1a1a1a' };
 
 type Kind = 'waiting' | 'pickup' | 'road';
 type OrderFilter = 'waiting' | 'pickup' | 'road' | 'delayed' | 'all';
@@ -268,12 +268,12 @@ function DispatchPage() {
       {/* Header */}
       <div className="mb-5 md:mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-[#ae754d]">{branch.name} · Live · {fmtTime(new Date(now).toISOString())}</p>
+          <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary">{branch.name} · Live · {fmtTime(new Date(now).toISOString())}</p>
           <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-[#1d1716]" style={OSWALD}>Dispatch</h1>
         </div>
         {waiting.length > 0 && (
           <button type="button" onClick={autoDispatch} title={`Rule: ${rule}`}
-            className="self-start sm:self-auto inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-[#d6202a] text-sm font-semibold text-white hover:bg-[#c8151d] transition-colors">
+            className="self-start sm:self-auto inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-[#d6202a] text-sm font-semibold text-white hover:bg-primary transition-colors">
             <Zap className="w-4 h-4" {...ICON} />Auto-assign {waiting.length}
           </button>
         )}
@@ -293,7 +293,7 @@ function DispatchPage() {
         <div className="relative rounded-2xl border border-[#eadfd6] bg-[#fffdfb] overflow-hidden lg:sticky lg:top-20">
           <MapView key={branch.id} center={[branch.lat, branch.lng]} zoom={13} fitToMarkers markers={markers} lines={lines} frameClass=""
             className="h-[320px] sm:h-[440px] lg:h-[calc(100vh-7rem)] lg:min-h-[560px] lg:max-h-[760px]" />
-          <span className="absolute top-3 right-3 z-[500] inline-flex items-center gap-1.5 rounded-full bg-[#2a2322]/90 px-3 py-1.5 text-xs font-semibold text-white shadow">
+          <span className="absolute top-3 right-3 z-[500] inline-flex items-center gap-1.5 rounded-full bg-brand-ink/90 px-3 py-1.5 text-xs font-semibold text-white shadow">
             <span className="relative flex w-2 h-2"><span className="absolute inset-0 rounded-full bg-green-400 animate-ping opacity-75" /><span className="relative w-2 h-2 rounded-full bg-green-400" /></span>Live
           </span>
           <div className="absolute left-3 bottom-3 right-16 sm:right-auto z-[500] flex flex-wrap gap-x-3 gap-y-1 rounded-xl bg-white/95 px-3 py-2 text-[11px] sm:text-xs text-[#3d3230] shadow">
@@ -354,7 +354,7 @@ function DispatchPage() {
                 <label className="relative block">
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" {...ICON} />
                   <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or plate" aria-label="Search riders by name or plate"
-                    className="h-11 w-full rounded-xl border border-[#eadfd6] bg-white pl-10 pr-3 text-sm placeholder:text-gray-400 outline-none focus:border-[#c8151d]/50 focus:ring-2 focus:ring-[#c8151d]/10" />
+                    className="h-11 w-full rounded-xl border border-[#eadfd6] bg-white pl-10 pr-3 text-sm placeholder:text-gray-400 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10" />
                 </label>
                 <div role="tablist" aria-label="Rider status" className="grid grid-cols-3 gap-1 rounded-xl bg-[#ebe4dd] p-1">
                   {([['can', 'Can take', canTake.length, '#2f9e5b'], ['busy', 'On delivery', busy.length, COLOR.orange], ['off', 'Offline', offline.length, COLOR.grey]] as const).map(([v, label, n, dot]) => (
@@ -389,7 +389,7 @@ function DispatchPage() {
 // ---------------- Pieces ----------------
 function Stat({ title, value, sub, color, solid }: { title: string; value: ReactNode; sub: string; color?: string; solid?: boolean }) {
   return (
-    <div className={cn('rounded-2xl border px-4 sm:px-5 py-4 min-w-0', solid ? 'border-[#c8151d] bg-[#c8151d] text-white' : 'border-[#eadfd6] bg-[#fffdfb]')}>
+    <div className={cn('rounded-2xl border px-4 sm:px-5 py-4 min-w-0', solid ? 'border-primary bg-primary text-white' : 'border-[#eadfd6] bg-[#fffdfb]')}>
       <p className={cn('text-xs sm:text-sm font-semibold', solid ? 'text-white' : 'text-[#1d1716]')}>{title}</p>
       <p className="mt-1.5 text-3xl sm:text-4xl leading-none font-semibold tabular-nums" style={{ ...OSWALD, color: solid ? '#fff' : color ?? '#1d1716' }}>{value}</p>
       <p className={cn('mt-2 text-xs leading-snug', solid ? 'text-white/85' : 'text-gray-500')}>{sub}</p>
@@ -410,7 +410,7 @@ function LegendItem({ children, color, shape = 'dot' }: { children: ReactNode; c
 function Avatar({ name, dot, dim }: { name: string; dot?: string; dim?: boolean }) {
   return (
     <span className="relative shrink-0">
-      <span className={cn('w-10 h-10 rounded-full flex items-center justify-center text-sm', dim ? 'bg-[#efe8e2] text-gray-400' : 'bg-[#2a2322] text-white')} style={OSWALD}>{initials(name)}</span>
+      <span className={cn('w-10 h-10 rounded-full flex items-center justify-center text-sm', dim ? 'bg-[#efe8e2] text-gray-400' : 'bg-brand-ink text-white')} style={OSWALD}>{initials(name)}</span>
       {dot && <span aria-hidden className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-[#fffdfb]" style={{ background: dot }} />}
     </span>
   );
@@ -457,8 +457,8 @@ function OrderCard({ j, max, riderLoad, onAssign, onFollowUp }: { j: Job; max: n
   }
 
   const r = j.rider;
-  const darkBtn = 'inline-flex items-center justify-center gap-2 min-h-11 py-2 px-4 rounded-xl leading-tight text-center bg-[#2a2322] text-sm font-semibold text-white hover:bg-[#1d1716] transition-colors min-w-0';
-  const outlineBtn = 'inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl border border-[#eadfd6] bg-white text-sm font-semibold hover:bg-[#faf6f2] transition-colors shrink-0';
+  const darkBtn = 'inline-flex items-center justify-center gap-2 min-h-11 py-2 px-4 rounded-xl leading-tight text-center bg-brand-ink text-sm font-semibold text-white hover:bg-[#1d1716] transition-colors min-w-0';
+  const outlineBtn = 'inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl border border-[#eadfd6] bg-white text-sm font-semibold hover:bg-background transition-colors shrink-0';
 
   return (
     <article className={cn('rounded-2xl border p-4 sm:p-5 min-w-0', isLate ? 'border-[#f3c9c9] bg-[#fff7f7]' : 'border-[#eadfd6] bg-[#fffdfb]')}>
@@ -469,7 +469,7 @@ function OrderCard({ j, max, riderLoad, onAssign, onFollowUp }: { j: Job; max: n
             <Link href={`/internal/orders/${o.id}`} className="font-bold hover:underline">{o.number}</Link>
             <span className="text-[#5b4f4b]">{shortName(o.customerName)}</span>
             {isLate && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#fde3e3] px-2 py-0.5 text-xs font-semibold text-[#c8151d]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#fde3e3] px-2 py-0.5 text-xs font-semibold text-primary">
                 <AlertTriangle className="w-3 h-3" strokeWidth={2.25} />Delayed {j.late} min
               </span>
             )}
@@ -502,7 +502,7 @@ function OrderCard({ j, max, riderLoad, onAssign, onFollowUp }: { j: Job; max: n
             <p className="text-xs text-gray-500 truncate">{r.plate} · ★ {r.rating.toFixed(1)} · {kind === 'pickup' ? 'coming to the shop' : `on the way to ${j.area}`}</p>
           </div>
           <a href={`tel:${r.phone.replace(/\s+/g, '')}`} aria-label={`Call ${r.name}`}
-            className="w-11 h-11 rounded-full border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-[#faf6f2] shrink-0">
+            className="w-11 h-11 rounded-full border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background shrink-0">
             <Phone className="w-4 h-4" {...ICON} />
           </a>
         </div>
@@ -510,7 +510,7 @@ function OrderCard({ j, max, riderLoad, onAssign, onFollowUp }: { j: Job; max: n
 
       <div className="mt-3 flex gap-2">
         {kind === 'waiting' && (
-          <button type="button" onClick={onAssign} className="w-full h-11 rounded-xl bg-[#d6202a] text-sm font-semibold text-white hover:bg-[#c8151d] transition-colors">Assign rider</button>
+          <button type="button" onClick={onAssign} className="w-full h-11 rounded-xl bg-[#d6202a] text-sm font-semibold text-white hover:bg-primary transition-colors">Assign rider</button>
         )}
         {kind === 'pickup' && (
           <>
@@ -522,7 +522,7 @@ function OrderCard({ j, max, riderLoad, onAssign, onFollowUp }: { j: Job; max: n
         )}
         {kind === 'road' && (
           <>
-            {isLate && <button type="button" onClick={onFollowUp} className={cn(outlineBtn, 'text-[#c8151d]')}>Follow up</button>}
+            {isLate && <button type="button" onClick={onFollowUp} className={cn(outlineBtn, 'text-primary')}>Follow up</button>}
             <button type="button" onClick={() => markOrderDelivered(o)} className={cn(darkBtn, 'flex-1')}>Mark delivered</button>
           </>
         )}
@@ -545,7 +545,7 @@ function RiderRow({ x, max }: { x: RiderInfo; max: number }) {
       <div className="flex-1 min-w-0">
         <p className="flex items-center gap-2 min-w-0">
           <span className={cn('font-semibold truncate', x.online ? 'text-[#1d1716]' : 'text-gray-500')}>{r.name}</span>
-          <span className="text-xs font-semibold text-[#ae754d] shrink-0">★ {r.rating.toFixed(1)}</span>
+          <span className="text-xs font-semibold text-primary shrink-0">★ {r.rating.toFixed(1)}</span>
         </p>
         <p className={cn('text-xs truncate', x.online ? 'text-gray-500' : 'text-gray-400')}>{sub}</p>
       </div>

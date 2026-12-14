@@ -37,7 +37,7 @@ export function ForgotPasswordForm({ resetPath = '/reset-password', loginPath = 
     return (
       <div className="space-y-4">
         <p className="text-sm text-gray-800" role="status">If that email has an account, we sent a reset link.</p>
-        <Link href={loginPath} className="text-sm font-semibold text-[#c8151d] hover:underline">Back to login</Link>
+        <Link href={loginPath} className="text-sm font-semibold text-primary hover:underline">Back to login</Link>
       </div>
     );
   }
