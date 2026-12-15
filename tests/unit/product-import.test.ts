@@ -2,51 +2,36 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { prisma, h } = vi.hoisted(() => ({
+const { prisma, h, rows: br, cat } = vi.hoisted(() => ({
   prisma: { $transaction: (fn: (tx: unknown) => unknown) => fn('tx') },
   h: {
-    lockProductImport: vi.fn(),
-    findExistingForImport: vi.fn(),
-    findClassMaps: vi.fn(),
-    upsertClassMaps: vi.fn(),
-    findCategoryIds: vi.fn(),
-    findActiveBranchIds: vi.fn(),
-    findProductLimit: vi.fn(),
-    countProducts: vi.fn(),
-    insertProduct: vi.fn(),
-    updateProductRow: vi.fn(),
-    setProductCategory: vi.fn(),
-    createBranchRows: vi.fn(),
-    updateBranchPrices: vi.fn(),
-    setProductOffline: vi.fn(),
-    insertImport: vi.fn(),
-    findLastImport: vi.fn(),
+    lockProductImport: vi.fn(), findProductSkus: vi.fn(), findCategoryIds: vi.fn(), findActiveBranchIds: vi.fn(), findProductLimit: vi.fn(),
+    countProducts: vi.fn(), insertProducts: vi.fn(), insertProductCategories: vi.fn(), insertImport: vi.fn(), findLastImport: vi.fn(),
   },
+  rows: { addBranchRows: vi.fn(), addLocationRows: vi.fn() },
+  cat: { findOrCreateTopCategories: vi.fn() },
 }));
 vi.mock('../../lib/db', () => ({ prisma }));
 vi.mock('../../prisma/helper/product', () => h);
-const { cat } = vi.hoisted(() => ({ cat: { findOrCreateTopCategory: vi.fn() } }));
+vi.mock('../../services/product-rows', async (orig) => ({ ...(await orig<object>()), ...br }));
 vi.mock('../../services/categories', () => cat);
 
-import { confirmImport, previewImport, saveClassMaps } from '../../services/product-import';
+import { confirmImport, previewImport } from '../../services/product-import';
 import { fileHash } from '../../lib/ibs/parse-items';
 import { HttpError } from '../../lib/http';
 import type { SessionUser } from '../../lib/auth/session';
-import type { ExistingProduct } from '../../lib/ibs/plan-import';
+import type { ImportRowInput } from '../../schema/product';
 
 const actor: SessionUser = { id: 'actor', email: 'a@x.com', userType: 'admin', status: 'active', roleId: 'r', branchId: null, roleScope: 'all_branches' };
 const HEAD = 'xCode\tXname\tClass\tFPrice\tPUOM_ID\tTax\tactive\twithSC\tbarcode\tReorder';
 const line = (code: string, cls = 'PORK', price = '290.00', unit = 'Kilo', active = 'True') =>
   [code, `NAME ${code}`, cls, price, unit, 'NV', active, 'False', '', '5'].join('\t');
-const file = (...rows: string[]) => {
-  const bytes = new TextEncoder().encode([HEAD, ...rows].join('\n'));
-  return { name: 'items.csv', bytes };
-};
+const file = (...rows: string[]) => ({ name: 'items.csv', bytes: new TextEncoder().encode([HEAD, ...rows].join('\n')) });
 const CAT = '0196f0a0-0000-7000-8000-000000000001';
-const existing = (o: Partial<ExistingProduct & { branchIds: string[] }> = {}): ExistingProduct & { branchIds: string[] } => ({
-  id: 'p1', sku: 'A1', posName: 'NAME A1', unit: 'kg', priceCents: 29000, posTaxCode: 'NV', isActive: true,
-  specialDiscountEligible: false, barcode: null, online: false, branchIds: ['b1', 'b2'], ...o,
+const pick = (code: string, o: Partial<ImportRowInput> = {}): ImportRowInput => ({
+  code, name: `Name ${code}`, price: '290.00', unit: 'kg', storage: 'fresh', categoryId: CAT, newCategoryName: null, ...o,
 });
+const confirm = (f: ReturnType<typeof file>, rows: ImportRowInput[], canCreateCategories = true) => confirmImport(actor, f, fileHash(f.bytes), rows, { canCreateCategories });
 
 async function failure(p: Promise<unknown>): Promise<HttpError> {
   const err = await p.then(() => null, (e: unknown) => e);
@@ -56,177 +41,131 @@ async function failure(p: Promise<unknown>): Promise<HttpError> {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  h.findExistingForImport.mockResolvedValue([]);
-  h.findClassMaps.mockResolvedValue([{ posClass: 'PORK', categoryId: CAT, storage: 'fresh', skip: false }]);
+  h.findProductSkus.mockResolvedValue([]);
+  h.findCategoryIds.mockImplementation(async (ids: string[]) => ids);
   h.findActiveBranchIds.mockResolvedValue(['b1', 'b2']);
   h.findProductLimit.mockResolvedValue(null);
   h.countProducts.mockResolvedValue(0);
-  h.insertProduct.mockImplementation(async (d: { sku: string }) => ({ id: `new-${d.sku}` }));
+  h.insertProducts.mockImplementation(async (d: { sku: string }[]) => new Map(d.map((p) => [p.sku, `new-${p.sku}`])));
   h.insertImport.mockResolvedValue({ id: 'imp1' });
   h.findLastImport.mockResolvedValue(null);
 });
 
-const confirm = (f: ReturnType<typeof file>) => confirmImport(actor, f, fileHash(f.bytes));
-
 describe('previewImport', () => {
-  it('lists new items and classes with counts', async () => {
-    const p = await previewImport(actor, file(line('A1'), line('B1', 'BEEF')));
-    expect(p.create.map((i) => i.sku)).toEqual(['A1', 'B1']);
-    expect(p.unmappedClasses).toEqual(['BEEF']);
-    expect(p.classes).toEqual([
-      { posClass: 'BEEF', itemCount: 1, map: null },
-      { posClass: 'PORK', itemCount: 1, map: { posClass: 'PORK', categoryId: CAT, storage: 'fresh', skip: false } },
+  it('lists new items with guesses and counts the ones already in the webapp (any case)', async () => {
+    h.findProductSkus.mockResolvedValue(['a1']);
+    const p = await previewImport(file(line('A1'), line('B1', 'BEEF', '330.00', 'PC')));
+    expect(p.alreadyInApp).toBe(1);
+    expect(p.rows).toEqual([
+      { code: 'B1', posName: 'NAME B1', name: 'Name B1', price: '330.00', unit: 'piece', storage: 'fresh', category: 'Beef', inactiveInIbs: false },
     ]);
     expect(p.fileHash).toHaveLength(64);
   });
 
-  it('names products missing from the file', async () => {
-    h.findExistingForImport.mockResolvedValue([existing({ sku: 'GONE', posName: 'OLD ONE' })]);
-    expect((await previewImport(actor, file(line('A1')))).notInFile).toEqual([{ sku: 'GONE', posName: 'OLD ONE' }]);
-  });
-
-  it('counts products missing rows for a newly opened branch', async () => {
-    h.findExistingForImport.mockResolvedValue([existing({ branchIds: ['b1'] })]);
-    const p = await previewImport(actor, file(line('A1')));
-    expect(p.unchanged).toBe(1);
-    expect(p.missingBranchRows).toBe(1);
+  it('keeps a bad price and unit for fixing', async () => {
+    const p = await previewImport(file(line('A1', 'PORK', 'abc', 'Box')));
+    expect(p.rows[0]).toMatchObject({ price: 'abc', unit: null });
+    expect(p.errors).toEqual([]);
   });
 
   it('works on the real fixture', async () => {
     const bytes = new Uint8Array(readFileSync(join(__dirname, '../fixtures/ibs-items.tsv')));
-    const p = await previewImport(actor, { name: 'ibs-items.tsv', bytes });
+    const p = await previewImport({ name: 'ibs-items.tsv', bytes });
     expect(p.errors).toEqual([]);
-    expect(p.unmappedClasses).toEqual(['BEEF', 'FROZEN', 'GROCERY', 'JMS PRODUCT', 'LAMAS', 'MANOK', 'RICE']);
-  });
-});
-
-describe('saveClassMaps', () => {
-  const NEW = '0196f0a0-0000-7000-8000-0000000000aa';
-  const allow = { canCreateCategories: true };
-  const row = (posClass: string, o: Record<string, unknown> = {}) => ({ posClass, categoryId: null, storage: 'fresh' as const, skip: false, ...o });
-
-  it('creates one category for two rows with the same new name', async () => {
-    cat.findOrCreateTopCategory.mockResolvedValue({ id: NEW, created: true });
-    h.findCategoryIds.mockResolvedValue([NEW]);
-    const r = await saveClassMaps(actor, [row('FROZEN', { newCategoryName: 'Frozen' }), row('FROZEN JOWL', { newCategoryName: ' frozen ', storage: 'shelf' })], allow);
-    expect(cat.findOrCreateTopCategory).toHaveBeenCalledTimes(1);
-    expect(cat.findOrCreateTopCategory).toHaveBeenCalledWith(actor, 'Frozen', true, 'tx');
-    expect(h.upsertClassMaps).toHaveBeenCalledWith([
-      { posClass: 'FROZEN', categoryId: NEW, storage: 'fresh', skip: false },
-      { posClass: 'FROZEN JOWL', categoryId: NEW, storage: 'shelf', skip: false },
-    ], 'tx');
-    expect(r).toEqual({ created: 1 });
-  });
-
-  it('categoryId wins over a new name', async () => {
-    h.findCategoryIds.mockResolvedValue([CAT]);
-    const r = await saveClassMaps(actor, [row('PORK', { categoryId: CAT, newCategoryName: 'Pork' })], allow);
-    expect(cat.findOrCreateTopCategory).not.toHaveBeenCalled();
-    expect(r).toEqual({ created: 0 });
-  });
-
-  it('skip rows create nothing', async () => {
-    h.findCategoryIds.mockResolvedValue([]);
-    await saveClassMaps(actor, [row('LAMAS', { skip: true, storage: null, newCategoryName: 'Lamas' })], allow);
-    expect(cat.findOrCreateTopCategory).not.toHaveBeenCalled();
-  });
-
-  it('refuses new categories without permission', async () => {
-    const err = await failure(saveClassMaps(actor, [row('PORK', { newCategoryName: 'Pork' })], { canCreateCategories: false }));
-    expect([err.status, err.message]).toEqual([403, "You can't create categories"]);
-    expect(h.upsertClassMaps).not.toHaveBeenCalled();
-  });
-
-  it('refuses a category that no longer exists', async () => {
-    h.findCategoryIds.mockResolvedValue([]);
-    const err = await failure(saveClassMaps(actor, [{ posClass: 'PORK', categoryId: CAT, storage: 'fresh', skip: false }], { canCreateCategories: true }));
-    expect(err.status).toBe(400);
-  });
-
-  it('saves skip maps without a category', async () => {
-    h.findCategoryIds.mockResolvedValue([]);
-    await saveClassMaps(actor, [{ posClass: 'LAMAS', categoryId: null, storage: null, skip: true }], { canCreateCategories: true });
-    expect(h.upsertClassMaps).toHaveBeenCalledWith([{ posClass: 'LAMAS', categoryId: null, storage: null, skip: true }], 'tx');
+    expect(Object.fromEntries(p.rows.map((r) => [r.code, r.category]))).toMatchObject({
+      'Item-00017': null, 'Item-00018': null, 'Item-00020': 'Chicken', 'Item-00027': 'Rice', 'Item-00063': 'Processed', KCP: 'Processed', 'Item-00125': 'Beef', 'Item-00143': 'Pork',
+    });
   });
 });
 
 describe('confirmImport', () => {
   it('refuses a different file', async () => {
-    const err = await failure(confirmImport(actor, file(line('A1')), 'a'.repeat(64)));
-    expect([err.status, err.code, err.message]).toEqual([409, 'FILE_CHANGED', 'This file differs from the one you previewed. Preview it again.']);
+    const err = await failure(confirmImport(actor, file(line('A1')), 'a'.repeat(64), [pick('A1')], { canCreateCategories: true }));
+    expect([err.status, err.code]).toEqual([409, 'FILE_CHANGED']);
   });
 
-  it('refuses unmapped classes', async () => {
-    const err = await failure(confirm(file(line('A1', 'PORK'), line('B1', 'BEEF'), line('C1', 'ARK'))));
-    expect([err.status, err.code, err.message]).toEqual([409, 'UNMAPPED', 'Map these iBS classes first: ARK, BEEF']);
+  it('saves the edited name, price, UOM and storage; the rest comes from the file', async () => {
+    await confirm(file(line('A1')), [pick('A1', { name: ' Pork Ribs ', price: '310.5', unit: 'piece', storage: 'frozen' })]);
+    expect(h.insertProducts).toHaveBeenCalledWith([expect.objectContaining({
+      sku: 'A1', name: 'Pork Ribs', posName: 'NAME A1', posTaxCode: 'NV', unit: 'piece', soldByWeight: false, storage: 'frozen', isActive: true,
+      createdById: 'actor', updatedById: 'actor', lastImportedAt: expect.any(Date),
+    })], 'tx');
+    expect(h.insertProductCategories).toHaveBeenCalledWith([{ productId: 'new-A1', categoryId: CAT }], 'tx');
+    expect(br.addBranchRows).toHaveBeenCalledWith([
+      { productId: 'new-A1', branchId: 'b1', priceCents: 31050, reorderPoint: 5 },
+      { productId: 'new-A1', branchId: 'b2', priceCents: 31050, reorderPoint: 5 },
+    ], 'actor', 'tx');
+    expect(br.addLocationRows).toHaveBeenCalledWith(['new-A1'], 'actor', 'tx');
+  });
+
+  it('reports what also has to change in iBS', async () => {
+    const r = await confirm(file(line('A1'), line('A2'), line('A3', 'PORK', 'abc', 'Box')), [pick('A1', { price: '300', unit: 'piece' }), pick('A2'), pick('A3')]);
+    expect(r.changeInIbs).toEqual([
+      { code: 'A1', posName: 'NAME A1', price: '₱300.00', unit: 'PC' },
+      { code: 'A3', posName: 'NAME A3', price: '₱290.00', unit: 'Kilo' },
+    ]);
+  });
+
+  it('imports ₱1 and iBS-inactive items as inactive, without a category', async () => {
+    const r = await confirm(file(line('A1', 'LAMAS', '1.00'), line('A2', 'PORK', '290.00', 'Kilo', 'False')), [pick('A1', { price: '1.00', categoryId: null }), pick('A2', { categoryId: null })]);
+    expect(h.insertProducts.mock.calls[0][0].map((p: { isActive: boolean }) => p.isActive)).toEqual([false, false]);
+    expect(h.insertProductCategories).toHaveBeenCalledWith([], 'tx');
+    expect(r).toMatchObject({ created: 2, inactive: 2 });
+  });
+
+  it('creates the new categories once and only the used ones', async () => {
+    cat.findOrCreateTopCategories.mockResolvedValue(new Map([['Pork', 'c-pork'], ['Rice', 'c-rice']]));
+    await confirm(file(line('A1'), line('A2'), line('A3')), [
+      pick('A1', { categoryId: null, newCategoryName: 'Pork' }), pick('A2', { categoryId: null, newCategoryName: 'Pork', storage: 'shelf' }), pick('A3', { categoryId: null, newCategoryName: 'Rice', storage: 'shelf' }),
+    ]);
+    expect(cat.findOrCreateTopCategories).toHaveBeenCalledTimes(1);
+    expect(cat.findOrCreateTopCategories).toHaveBeenCalledWith(actor, [{ name: 'Pork', coldChainRequired: true }, { name: 'Rice', coldChainRequired: false }], 'tx');
+    expect(h.insertProductCategories.mock.calls[0][0].map((c: { categoryId: string }) => c.categoryId)).toEqual(['c-pork', 'c-pork', 'c-rice']);
+  });
+
+  it('refuses new categories without permission', async () => {
+    const err = await failure(confirm(file(line('A1')), [pick('A1', { categoryId: null, newCategoryName: 'Pork' })], false));
+    expect([err.status, err.message]).toEqual([403, "You can't create categories"]);
+  });
+
+  it('skips items someone else imported since the preview', async () => {
+    h.findProductSkus.mockResolvedValue(['a1']);
+    const r = await confirm(file(line('A1'), line('A2')), [pick('A1'), pick('A2')]);
+    expect(h.insertProducts.mock.calls[0][0].map((p: { sku: string }) => p.sku)).toEqual(['A2']);
+    expect(r).toMatchObject({ created: 1, alreadyInApp: 1 });
+  });
+
+  it('counts unticked items', async () => {
+    expect(await confirm(file(line('A1'), line('A2')), [pick('A1')])).toMatchObject({ created: 1, notImported: 1 });
+    expect(h.insertImport).toHaveBeenCalledWith(expect.objectContaining({ created: 1, skipped: 1, updated: 0, wentOffline: 0, importedById: 'actor' }), 'tx');
+  });
+
+  it.each([
+    ['a row that is not in the file', pick('ZZ'), 'ZZ is not in this file. Load the file again.'],
+    ['a bad price', pick('A1', { price: 'x' }), 'A1: Price is not a number'],
+    ['no category on an active item', pick('A1', { categoryId: null }), 'A1: Pick a category'],
+  ])('refuses %s and saves nothing', async (_l, row, message) => {
+    const err = await failure(confirm(file(line('A1')), [row]));
+    expect([err.status, err.message]).toEqual([400, message]);
+    expect(h.insertProducts).not.toHaveBeenCalled();
+  });
+
+  it('refuses a category that was deleted', async () => {
+    h.findCategoryIds.mockResolvedValue([]);
+    const err = await failure(confirm(file(line('A1')), [pick('A1', { name: 'Pork Ribs' })]));
+    expect([err.status, err.message]).toEqual([400, 'The category picked for Pork Ribs was deleted. Pick another one.']);
+    expect(h.insertProducts).not.toHaveBeenCalled();
   });
 
   it('refuses going over the plan limit', async () => {
     h.findProductLimit.mockResolvedValue(2);
-    const err = await failure(confirm(file(line('A1'), line('A2'), line('A3'))));
+    const err = await failure(confirm(file(line('A1'), line('A2'), line('A3')), [pick('A1'), pick('A2'), pick('A3')]));
     expect([err.status, err.code, err.message]).toEqual([409, 'PLAN_LIMIT', 'Plan limit reached: 2 products. 2 of 3 new items fit.']);
   });
 
-  it('creates a product offline on every active branch', async () => {
-    await confirm(file(line('A1')));
-    expect(h.insertProduct).toHaveBeenCalledWith(expect.objectContaining({
-      sku: 'A1', name: 'Name A1', posName: 'NAME A1', unit: 'kg', soldByWeight: true, storage: 'fresh', isActive: true,
-      createdById: 'actor', updatedById: 'actor', lastImportedAt: expect.any(Date),
-    }), 'tx');
-    expect(h.setProductCategory).toHaveBeenCalledWith('new-A1', CAT, 'tx');
-    expect(h.createBranchRows).toHaveBeenCalledWith([
-      { productId: 'new-A1', branchId: 'b1', priceCents: 29000, isAvailable: false, reorderPoint: 5, updatedById: 'actor' },
-      { productId: 'new-A1', branchId: 'b2', priceCents: 29000, isAvailable: false, reorderPoint: 5, updatedById: 'actor' },
-    ], 'tx');
-  });
-
-  it('updates the price on every branch row', async () => {
-    h.findExistingForImport.mockResolvedValue([existing()]);
-    await confirm(file(line('A1', 'PORK', '300.00')));
-    expect(h.updateBranchPrices).toHaveBeenCalledWith('p1', 30000, 'actor', 'tx');
-    expect(h.updateProductRow).toHaveBeenCalledWith('p1', expect.objectContaining({ updatedById: 'actor', lastImportedAt: expect.any(Date) }), 'tx');
-    expect(h.setProductCategory).not.toHaveBeenCalled();
-  });
-
-  it('creates missing branch rows offline for an unchanged product', async () => {
-    h.findExistingForImport.mockResolvedValue([existing()]);
-    await confirm(file(line('A1')));
-    expect(h.updateProductRow).not.toHaveBeenCalled();
-    expect(h.createBranchRows).toHaveBeenCalledWith(expect.arrayContaining([
-      expect.objectContaining({ productId: 'p1', branchId: 'b2', isAvailable: false, priceCents: 29000 }),
-    ]), 'tx');
-  });
-
-  it('clears weight settings when the unit changes', async () => {
-    h.findExistingForImport.mockResolvedValue([existing()]);
-    await confirm(file(line('A1', 'PORK', '290.00', 'PC')));
-    expect(h.updateProductRow).toHaveBeenCalledWith('p1', expect.objectContaining({
-      unit: 'piece', soldByWeight: false, weightChoicesG: [], minWeightG: null, estWeightG: null,
-    }), 'tx');
-  });
-
-  it('switches an online product priced 0 offline', async () => {
-    h.findExistingForImport.mockResolvedValue([existing({ online: true })]);
-    const r = await confirm(file(line('A1', 'PORK', '0.00')));
-    expect(h.setProductOffline).toHaveBeenCalledWith('p1', 'actor', 'tx');
-    expect(r.wentOffline).toBe(1);
-  });
-
-  it('records the import', async () => {
-    const f = file(line('A1'), line('X', 'PORK', 'abc'));
-    const r = await confirm(f);
-    expect(h.insertImport).toHaveBeenCalledWith({
-      fileName: 'items.csv', fileHash: fileHash(f.bytes), created: 1, updated: 0, unchanged: 0, skipped: 0, errors: 1,
-      wentOffline: 0, importedById: 'actor',
-    }, 'tx');
-    expect(r).toEqual({ importId: 'imp1', created: 1, updated: 0, unchanged: 0, skipped: 0, errors: 1, wentOffline: 0 });
-  });
-
-  it('locks before reading existing products', async () => {
-    const order: string[] = [];
-    h.lockProductImport.mockImplementation(async () => { order.push('lock'); });
-    h.findExistingForImport.mockImplementation(async () => { order.push('read'); return []; });
-    await confirm(file(line('A1')));
-    expect(order).toEqual(['lock', 'read']);
+  it('refuses when no branch is active', async () => {
+    h.findActiveBranchIds.mockResolvedValue([]);
+    const err = await failure(confirm(file(line('A1')), [pick('A1')]));
+    expect([err.status, err.code]).toEqual([409, 'NO_BRANCH']);
   });
 });

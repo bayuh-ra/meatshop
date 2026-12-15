@@ -10,16 +10,17 @@ export default async function CategoriesPage() {
 
   if (!(await can(actor, 'categories', 'read'))) redirect('/unauthorized');
 
-  const [categories, canCreate, canUpdate, canDelete] = await Promise.all([
+  const [categories, canCreate, canUpdate, canDelete, canImport] = await Promise.all([
     listCategories(),
     can(actor, 'categories', 'create'),
     can(actor, 'categories', 'update'),
     can(actor, 'categories', 'delete'),
+    can(actor, 'products', 'create'),
   ]);
 
   return (
     <DashboardLayout title="Categories" eyebrow="Catalog & Stock" hideBranch>
-      <CategoriesManager categories={categories} perms={{ create: canCreate, update: canUpdate, delete: canDelete }} />
+      <CategoriesManager categories={categories} canImport={canImport} perms={{ create: canCreate, update: canUpdate, delete: canDelete }} />
     </DashboardLayout>
   );
 }

@@ -80,6 +80,7 @@
   --brand-ink-soft: #2b2b2b;
   --brand-accent: var(--color-brand-copper);
   --brand-muted: #5b4f4b;
+  --brand-gold: #f5b324;
 }
 
 @theme inline {
@@ -111,6 +112,7 @@
   --color-brand-ink-soft: var(--brand-ink-soft);
   --color-brand-accent: var(--brand-accent);
   --color-brand-muted: var(--brand-muted);
+  --color-brand-gold: var(--brand-gold);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -427,8 +429,3 @@ input, textarea, select {
 .rider-pulse { animation: rider-pulse 1.6s ease-out infinite; }
 @media print { aside, header, .no-print { display: none !important; } main { margin: 0 !important; padding: 0 !important; } }
 
-/* Category colour picker (react-colorful): fill the editor column. */
-.category-color-picker.react-colorful {
-  width: 100%;
-  height: 160px;
-}

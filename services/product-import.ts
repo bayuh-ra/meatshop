@@ -1,218 +1,166 @@
-// iBS POS → website product import. Read-only towards iBS: the shop uploads an export, we preview, then confirm.
-// iBS owns POS name, price, unit, active, senior/PWD flag, tax code and barcode. Category and storage come from
-// the class map on create only; the display name is set once from the POS name and then belongs to the website.
+// iBS import: preview (nothing saved) and confirm (one transaction). Rules are in lib/ibs/plan-import.ts, used by the screen too.
+// It only adds: an item whose code is already in the webapp is never changed. Writes are grouped, so the number of
+// queries is the same for 10 items or 1,000 (each one takes about 0.1 s from the shop).
 import type { SessionUser } from '../lib/auth/session';
 import { actorLabel } from '../lib/actor-label';
 import { prisma } from '../lib/db';
-import { findOrCreateTopCategory } from './categories';
 import { HttpError } from '../lib/http';
 import { fileHash, parseIbsItems, type IbsItem } from '../lib/ibs/parse-items';
-import { planImport, titleCase, type ClassMap, type ExistingProduct, type ImportPlan } from '../lib/ibs/plan-import';
+import { MAX_NAME, checkRow, guessCategory, guessStorage, parsePrice, peso, titleCase, type ShopCategory } from '../lib/ibs/plan-import';
 import {
-  countProducts,
-  createBranchRows,
   findActiveBranchIds,
   findCategoryIds,
-  findClassMaps,
-  findExistingForImport,
   findLastImport,
-  findProductLimit,
+  findProductSkus,
   insertImport,
-  insertProduct,
+  insertProductCategories,
+  insertProducts,
   lockProductImport,
-  setProductCategory,
-  setProductOffline,
-  updateBranchPrices,
-  updateProductRow,
-  upsertClassMaps,
 } from '../prisma/helper/product';
-import type { ImportPreview, ImportResult, PreviewItem } from '../types/product';
-import { invalid } from './access/shared';
+import type { ImportRowInput } from '../schema/product';
+import type { ImportPreview, ImportResult } from '../types/product';
+import { forbidden, invalid } from './access/shared';
+import { findOrCreateTopCategories } from './categories';
+import { addBranchRows, addLocationRows, assertWithinLimit, noActiveBranch } from './product-rows';
 
 export type UploadedFile = { name: string; bytes: Uint8Array };
 
-const preview = (i: IbsItem): PreviewItem => ({ sku: i.code, posName: i.posName, posClass: i.posClass, unit: i.unit, priceCents: i.priceCents });
+const key = (code: string) => code.toLowerCase();
 
-function classesOf(items: IbsItem[], maps: ClassMap[]): ImportPreview['classes'] {
-  const count = new Map<string, number>();
-  for (const i of items) count.set(i.posClass, (count.get(i.posClass) ?? 0) + 1);
-  const mapOf = new Map(maps.map((m) => [m.posClass, m]));
-  return [...count.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([posClass, itemCount]) => ({ posClass, itemCount, map: mapOf.get(posClass) ?? null }));
-}
-
-export async function previewImport(_actor: SessionUser, file: UploadedFile): Promise<ImportPreview> {
+export async function previewImport(file: UploadedFile): Promise<ImportPreview> {
   const { items, errors } = parseIbsItems(file.bytes);
-  const [existing, maps, last, branchIds] = await Promise.all([findExistingForImport(), findClassMaps(), findLastImport(), findActiveBranchIds(prisma)]);
-  const plan = planImport(items, errors, existing, maps);
-  // Existing products that a newly opened branch has no row for yet (confirm adds them, offline).
-  const skippedCodes = new Set(plan.skipped.map((i) => i.code));
-  const bySku = new Map(existing.map((p) => [p.sku, p]));
-  const missingBranchRows = items.filter((it) => {
-    const cur = bySku.get(it.code);
-    return cur && !skippedCodes.has(it.code) && branchIds.some((b) => !cur.branchIds.includes(b));
-  }).length;
-  const nameOf = new Map(existing.map((p) => [p.id, p.posName]));
-  const itemOf = new Map(items.map((i) => [i.code, i]));
+  const [skus, last] = await Promise.all([findProductSkus(), findLastImport()]);
+  const have = new Set(skus.map(key));
+  const fresh = items.filter((i) => !have.has(key(i.code)));
   return {
     fileName: file.name,
     fileHash: fileHash(file.bytes),
-    create: plan.create.map(preview),
-    update: plan.update.map((u) => ({ sku: u.item.code, posName: u.item.posName, changes: u.changes })),
-    unchanged: plan.unchanged,
-    missingBranchRows,
-    skipped: plan.skipped.map(preview),
-    errors: plan.errors,
-    goOffline: plan.goOffline.map((g) => ({ sku: g.sku, posName: itemOf.get(g.sku)?.posName ?? g.sku, reason: g.reason })),
-    warnings: plan.warnings,
-    notInFile: plan.notInFile.map((n) => ({ sku: n.sku, posName: nameOf.get(n.id) ?? n.sku })),
-    unmappedClasses: plan.unmappedClasses,
-    classes: classesOf(items, maps),
+    rows: fresh.map((i) => ({
+      code: i.code,
+      posName: i.posName,
+      name: titleCase(i.posName).slice(0, MAX_NAME),
+      price: i.priceCents === null ? i.priceText : (i.priceCents / 100).toFixed(2),
+      unit: i.unit,
+      storage: guessStorage(i.posClass),
+      category: guessCategory(i.posClass, i.posName, i.priceCents),
+      inactiveInIbs: !i.active,
+    })),
+    alreadyInApp: items.length - fresh.length,
+    errors,
     lastImport: last ? { at: last.importedAt.toISOString(), byLabel: actorLabel(last.importedBy) } : null,
   };
 }
 
-export async function saveClassMaps(
+type Ready = { item: IbsItem; row: ImportRowInput; unit: 'kg' | 'piece'; priceCents: number; active: boolean };
+
+/** Checks each row as the screen does (the request can't be trusted) and joins it to its line in the file. */
+function readyRows(items: IbsItem[], rows: ImportRowInput[]): Ready[] {
+  const byCode = new Map(items.map((i) => [key(i.code), i]));
+  return rows.map((row) => {
+    const item = byCode.get(key(row.code));
+    if (!item) throw invalid('rows', `${row.code} is not in this file. Load the file again.`);
+    const { problems, active } = checkRow(row, !item.active);
+    const price = parsePrice(row.price);
+    if (problems.length || !row.unit || 'problem' in price) throw invalid('rows', `${item.code}: ${problems[0]}`);
+    return { item, row, unit: row.unit, priceCents: price.cents, active };
+  });
+}
+
+export async function confirmImport(
   actor: SessionUser,
-  input: ClassMap[],
+  file: UploadedFile,
+  expectedHash: string,
+  rows: ImportRowInput[],
   { canCreateCategories }: { canCreateCategories: boolean },
-): Promise<{ created: number }> {
-  // Rows that ask for a new category (no category picked, not skipped), grouped by name so they share one.
-  const wantsNew = (m: ClassMap) => !m.skip && !m.categoryId && !!m.newCategoryName?.trim();
-  const groups = new Map<string, { name: string; coldChain: boolean }>();
-  for (const m of input.filter(wantsNew)) {
-    const name = m.newCategoryName!.trim();
-    const g = groups.get(name.toLowerCase());
-    groups.set(name.toLowerCase(), { name: g?.name ?? name, coldChain: (g?.coldChain ?? false) || m.storage !== 'shelf' });
-  }
-  if (groups.size && !canCreateCategories) throw new HttpError(403, 'FORBIDDEN', "You can't create categories");
-
-  return prisma.$transaction(async (tx) => {
-    const idOf = new Map<string, string>();
-    let created = 0;
-    for (const [key, g] of groups) {
-      const r = await findOrCreateTopCategory(actor, g.name, g.coldChain, tx);
-      idOf.set(key, r.id);
-      if (r.created) created++;
-    }
-    const maps: ClassMap[] = input.map(({ newCategoryName, ...m }) =>
-      wantsNew({ ...m, newCategoryName }) ? { ...m, categoryId: idOf.get(newCategoryName!.trim().toLowerCase())! } : m,
-    );
-    const wanted = [...new Set(maps.flatMap((m) => (!m.skip && m.categoryId ? [m.categoryId] : [])))];
-    const found = await findCategoryIds(wanted, tx);
-    if (found.length !== wanted.length) throw invalid('maps', 'A picked category was deleted. Refresh the page.');
-    await upsertClassMaps(maps, tx);
-    return { created };
-  });
-}
-
-type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
-
-async function assertWithinLimit(newCount: number, tx: Tx): Promise<void> {
-  if (!newCount) return;
-  const max = await findProductLimit(tx);
-  if (max === null) return;
-  const have = await countProducts(tx);
-  if (have + newCount > max) {
-    const fit = Math.max(0, max - have);
-    throw new HttpError(409, 'PLAN_LIMIT', `Plan limit reached: ${max} products. ${fit} of ${newCount} new items fit.`);
-  }
-}
-
-async function apply(actor: SessionUser, plan: ImportPlan, items: IbsItem[], existing: ExistingProduct[], maps: ClassMap[], tx: Tx) {
-  const now = new Date();
-  const branchIds = await findActiveBranchIds(tx);
-  const mapOf = new Map(maps.map((m) => [m.posClass, m]));
-  const branchRows = (productId: string, it: IbsItem) =>
-    branchIds.map((branchId) => ({ productId, branchId, priceCents: it.priceCents, isAvailable: false, reorderPoint: it.reorder, updatedById: actor.id }));
-
-  for (const it of plan.create) {
-    const map = mapOf.get(it.posClass)!;
-    const { id } = await insertProduct(
-      {
-        sku: it.code,
-        name: titleCase(it.posName),
-        posName: it.posName,
-        posTaxCode: it.taxCode,
-        barcode: it.barcode,
-        unit: it.unit,
-        soldByWeight: it.unit === 'kg',
-        weightChoicesG: [],
-        storage: map.storage!,
-        specialDiscountEligible: it.seniorDiscount,
-        isActive: it.active,
-        createdById: actor.id,
-        updatedById: actor.id,
-        lastImportedAt: now,
-      },
-      tx,
-    );
-    await setProductCategory(id, map.categoryId!, tx);
-    await createBranchRows(branchRows(id, it), tx);
-  }
-
-  for (const u of plan.update) {
-    const it = u.item;
-    await updateProductRow(
-      u.id,
-      {
-        posName: it.posName,
-        posTaxCode: it.taxCode,
-        barcode: it.barcode,
-        unit: it.unit,
-        soldByWeight: it.unit === 'kg',
-        specialDiscountEligible: it.seniorDiscount,
-        isActive: it.active,
-        updatedById: actor.id,
-        lastImportedAt: now,
-        ...(u.unitChanged ? { weightChoicesG: [], minWeightG: null, estWeightG: null } : {}),
-      },
-      tx,
-    );
-    if (u.changes.some((c) => c.field === 'price')) await updateBranchPrices(u.id, it.priceCents, actor.id, tx);
-  }
-
-  // Branches opened since the last import get their (offline) rows for every existing product.
-  const bySku = new Map(existing.map((p) => [p.sku, p]));
-  const skipped = new Set(plan.skipped.map((i) => i.code));
-  const missing = items.flatMap((it) => {
-    const cur = bySku.get(it.code);
-    return cur && !skipped.has(it.code) ? branchRows(cur.id, it) : [];
-  });
-  await createBranchRows(missing, tx);
-
-  for (const g of plan.goOffline) await setProductOffline(g.id, actor.id, tx);
-}
-
-export async function confirmImport(actor: SessionUser, file: UploadedFile, expectedHash: string): Promise<ImportResult> {
+): Promise<ImportResult> {
   const hash = fileHash(file.bytes);
-  if (hash !== expectedHash) {
-    throw new HttpError(409, 'FILE_CHANGED', 'This file differs from the one you previewed. Preview it again.');
-  }
+  if (hash !== expectedHash) throw new HttpError(409, 'FILE_CHANGED', 'This file differs from the one on screen. Choose the file again.');
   const { items, errors } = parseIbsItems(file.bytes);
+  const ready = readyRows(items, rows);
 
-  return prisma.$transaction(async (tx) => {
-    await lockProductImport(tx);
-    const [existing, maps] = await Promise.all([findExistingForImport(tx), findClassMaps(tx)]);
-    const plan = planImport(items, errors, existing, maps);
-    if (plan.unmappedClasses.length) {
-      throw new HttpError(409, 'UNMAPPED', `Map these iBS classes first: ${plan.unmappedClasses.join(', ')}`);
-    }
-    await assertWithinLimit(plan.create.length, tx);
-    await apply(actor, plan, items, existing, maps, tx);
+  return prisma.$transaction(
+    async (tx) => {
+      await lockProductImport(tx);
+      const have = new Set((await findProductSkus(tx)).map(key));
+      const fresh = ready.filter((r) => !have.has(key(r.item.code)));
+      const alreadyInApp = items.filter((i) => have.has(key(i.code))).length;
+      const branchIds = await findActiveBranchIds(tx);
+      if (!branchIds.length) throw noActiveBranch();
+      await assertWithinLimit(fresh.length, tx);
 
-    const result = {
-      created: plan.create.length,
-      updated: plan.update.length,
-      unchanged: plan.unchanged,
-      skipped: plan.skipped.length,
-      errors: plan.errors.length,
-      wentOffline: plan.goOffline.length,
-    };
-    const { id } = await insertImport({ fileName: file.name, fileHash: hash, ...result, importedById: actor.id }, tx);
-    return { importId: id, ...result };
-  }, { timeout: 60_000 });
+      // Categories: picked ones must still exist; the shop's own are created when first used.
+      const picked = [...new Set(fresh.flatMap((r) => r.row.categoryId ?? []))];
+      const existing = new Set(await findCategoryIds(picked, tx));
+      const orphans = fresh.filter((r) => r.row.categoryId && !existing.has(r.row.categoryId)).map((r) => r.row.name.trim());
+      if (orphans.length) {
+        const names = orphans.length > 3 ? `${orphans.slice(0, 3).join(', ')} and ${orphans.length - 3} more` : orphans.join(', ');
+        throw invalid('rows', `The category picked for ${names} was deleted. Pick another one.`);
+      }
+      const wanted = new Map<ShopCategory, boolean>();
+      for (const { row } of fresh) {
+        if (!row.categoryId && row.newCategoryName) wanted.set(row.newCategoryName, (wanted.get(row.newCategoryName) ?? false) || row.storage !== 'shelf');
+      }
+      if (wanted.size && !canCreateCategories) throw forbidden("You can't create categories");
+      const newIds = wanted.size
+        ? await findOrCreateTopCategories(actor, [...wanted].map(([name, coldChainRequired]) => ({ name, coldChainRequired })), tx)
+        : new Map<ShopCategory, string>();
+
+      const now = new Date();
+      const idOf = await insertProducts(
+        fresh.map(({ item, row, unit, priceCents, active }) => ({
+          sku: item.code,
+          name: row.name.trim(),
+          posName: item.posName,
+          posTaxCode: item.taxCode,
+          barcode: item.barcode,
+          unit,
+          soldByWeight: unit === 'kg',
+          weightChoicesG: [],
+          basePriceCents: priceCents,
+          storage: row.storage,
+          specialDiscountEligible: item.seniorDiscount,
+          isActive: active,
+          createdById: actor.id,
+          updatedById: actor.id,
+          lastImportedAt: now,
+        })),
+        tx,
+      );
+      await insertProductCategories(
+        fresh.flatMap(({ item, row }) => {
+          const categoryId = row.categoryId ?? (row.newCategoryName ? newIds.get(row.newCategoryName) : undefined);
+          return categoryId ? [{ productId: idOf.get(item.code)!, categoryId }] : [];
+        }),
+        tx,
+      );
+      await addBranchRows(
+        fresh.flatMap(({ item, priceCents }) => branchIds.map((branchId) => ({ productId: idOf.get(item.code)!, branchId, priceCents, reorderPoint: item.reorder }))),
+        actor.id,
+        tx,
+      );
+      await addLocationRows([...idOf.values()], actor.id, tx);
+
+      const notImported = items.length - alreadyInApp - fresh.length;
+      const { id } = await insertImport(
+        {
+          fileName: file.name, fileHash: hash, created: fresh.length, updated: 0, unchanged: alreadyInApp, skipped: notImported,
+          errors: errors.length, wentOffline: 0, importedById: actor.id,
+        },
+        tx,
+      );
+      return {
+        importId: id,
+        created: fresh.length,
+        inactive: fresh.filter((r) => !r.active).length,
+        alreadyInApp,
+        notImported,
+        changeInIbs: fresh
+          .filter((r) => r.priceCents !== r.item.priceCents || r.unit !== r.item.unit)
+          .map((r) => ({ code: r.item.code, posName: r.item.posName, price: peso(r.priceCents), unit: r.unit === 'kg' ? ('Kilo' as const) : ('PC' as const) })),
+      };
+    },
+    { timeout: 60_000, maxWait: 10_000 },
+  );
 }
 
 /** When the last import ran and who ran it, for the Products screen header. */

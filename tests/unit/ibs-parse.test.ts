@@ -1,4 +1,3 @@
-import { classMapSchema } from '../../schema/product';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -69,16 +68,22 @@ describe('parseIbsItems', () => {
     expect(errors.map((e) => e.message)).toEqual(['Code KCP appears twice', 'Code KCP appears twice']);
   });
 
-  it('rejects an unknown unit', () => {
-    expect(parseIbsItems(tsv(row({ unit: 'Box' }))).errors[0].message).toBe('Unknown unit Box (use Kilo or PC)');
+  it('treats codes that differ only by case as the same code', () => {
+    const { items, errors } = parseIbsItems(tsv(row({ code: 'KCP' }), row({ code: 'kcp', price: 'abc' })));
+    expect(items).toEqual([]);
+    expect(errors).toHaveLength(2);
   });
 
-  it('rejects a price with more than 2 decimals', () => {
-    expect(parseIbsItems(tsv(row({ price: '250.505' }))).errors[0].message).toBe('Price has more than 2 decimals');
+  it('keeps a row with an unknown unit, so it can be fixed on screen', () => {
+    const { items, errors } = parseIbsItems(tsv(row({ unit: 'Box' })));
+    expect(errors).toEqual([]);
+    expect(items[0].unit).toBeNull();
   });
 
-  it('rejects a price that is not a number', () => {
-    expect(parseIbsItems(tsv(row({ price: 'abc' }))).errors[0].message).toBe('Price is not a number');
+  it.each(['250.505', 'abc', ''])('keeps a row with the bad price "%s", with the text as typed', (price) => {
+    const { items, errors } = parseIbsItems(tsv(row({ price })));
+    expect(errors).toEqual([]);
+    expect(items[0]).toMatchObject({ priceCents: null, priceText: price });
   });
 
   it('rejects a row with no code', () => {
@@ -91,18 +96,9 @@ describe('parseIbsItems', () => {
     expect(() => parseIbsItems(tsv(...rows))).toThrow('Too many rows (max 5,000)');
   });
 
-  it('gives a blank iBS class a key that can be mapped', () => {
+  it('gives a blank iBS class a readable name', () => {
     const { items } = parseIbsItems(tsv(row({ cls: '' }), row({ code: 'A2', cls: '\\N' })));
     expect(items.map((i) => i.posClass)).toEqual([NO_CLASS, NO_CLASS]);
-    expect(classMapSchema.safeParse({ posClass: NO_CLASS, categoryId: null, storage: null, skip: true }).success).toBe(true);
-  });
-
-  it('accepts a new category name instead of a category', () => {
-    const base = { posClass: 'PORK', categoryId: null, storage: 'fresh', skip: false };
-    expect(classMapSchema.safeParse({ ...base, newCategoryName: 'Pork' }).success).toBe(true);
-    const blank = classMapSchema.safeParse({ ...base, newCategoryName: '  ' });
-    expect(blank.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['newCategoryName', 'Enter a category name']]);
-    expect(classMapSchema.safeParse({ ...base, newCategoryName: 'x'.repeat(61) }).success).toBe(false);
   });
 
   it('skips blank lines', () => {

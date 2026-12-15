@@ -20,8 +20,7 @@ export default async function ProductPage({ params }: Props) {
   const main = p.images[0];
   return (
     <article className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-8">
-      <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl text-6xl font-bold text-white"
-        style={{ backgroundColor: p.categoryColor ?? 'var(--primary)' }}>
+      <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-primary text-6xl font-bold text-white">
         {main
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={main.url} alt={main.alt ?? p.name} className="absolute inset-0 h-full w-full object-cover" />

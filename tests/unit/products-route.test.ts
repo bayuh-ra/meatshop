@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpError } from '../../lib/http';
 
-const { requirePermission, svc, storage } = vi.hoisted(() => ({
+const { requirePermission, can, svc, storage } = vi.hoisted(() => ({
   requirePermission: vi.fn(),
-  svc: { listProducts: vi.fn(), updateProduct: vi.fn(), setOnline: vi.fn(), addPhoto: vi.fn(), removePhoto: vi.fn(), reorderPhotos: vi.fn() },
+  can: vi.fn(),
+  svc: { listProducts: vi.fn(), getProduct: vi.fn(), createProduct: vi.fn(), updateProduct: vi.fn(), deleteProduct: vi.fn(), setOnline: vi.fn(), setOnlineMany: vi.fn(), addPhoto: vi.fn(), removePhoto: vi.fn(), reorderPhotos: vi.fn() },
   storage: { detectImageType: vi.fn(), uploadCatalogPhoto: vi.fn(), MAX_PHOTO_BYTES: 4 * 1024 * 1024 },
 }));
-vi.mock('../../lib/rbac/can', () => ({ requirePermission }));
+vi.mock('../../lib/rbac/can', () => ({ requirePermission, can }));
 vi.mock('../../services/products', () => svc);
 vi.mock('../../lib/storage', () => storage);
 
-import { GET } from '../../app/api/admin/products/route';
-import { PATCH } from '../../app/api/admin/products/[id]/route';
+import { GET, POST } from '../../app/api/admin/products/route';
+import { DELETE as DELETE_ONE, GET as ONE, PATCH } from '../../app/api/admin/products/[id]/route';
+import { PATCH as ONLINE_MANY } from '../../app/api/admin/products/online/route';
 import { PATCH as ONLINE } from '../../app/api/admin/products/[id]/branches/[branchId]/route';
 import { DELETE as DELETE_PHOTO, POST as ADD_PHOTO, PUT as ORDER_PHOTOS } from '../../app/api/admin/products/[id]/photos/route';
 
@@ -45,6 +47,86 @@ describe('/api/admin/products', () => {
     expect((await GET(new Request('http://localhost/x'), {} as never)).status).toBe(403);
   });
 
+  it('GET one accepts branch_products:read, and checks the id', async () => {
+    requirePermission.mockImplementation(async (m: string) => {
+      if (m === 'products') throw forbidden();
+      return { id: 'mgr' };
+    });
+    can.mockResolvedValue(false);
+    svc.getProduct.mockResolvedValue({ id: ID });
+    const one = (id: string) => ONE(new Request('http://localhost/x'), { params: Promise.resolve({ id }) } as never);
+    const res = await one(ID);
+    expect(await res.json()).toEqual({ product: { id: ID } });
+    expect(svc.getProduct).toHaveBeenCalledWith({ id: 'mgr' }, ID, false); // false: no cost price
+    expect((await one('nope')).status).toBe(400);
+    svc.getProduct.mockResolvedValue(null);
+    expect((await one(ID)).status).toBe(404);
+    requirePermission.mockRejectedValue(forbidden());
+    expect((await one(ID)).status).toBe(403);
+  });
+
+  it('DELETE one needs products:delete', async () => {
+    const del = (id: string) => DELETE_ONE(new Request('http://localhost/x', { method: 'DELETE' }), { params: Promise.resolve({ id }) } as never);
+    svc.deleteProduct.mockResolvedValue({ id: ID });
+    expect((await del(ID)).status).toBe(200);
+    expect(requirePermission.mock.calls).toEqual([['products', 'delete']]);
+    expect(svc.deleteProduct).toHaveBeenCalledWith({ id: 'actor' }, ID);
+    expect((await del('nope')).status).toBe(400);
+    requirePermission.mockRejectedValue(forbidden());
+    expect((await del(ID)).status).toBe(403);
+    expect(svc.deleteProduct).toHaveBeenCalledTimes(1);
+  });
+
+  const NEW = { sku: 'A9', posName: 'X', name: 'X', categoryId: ID, storage: 'fresh', unit: 'kg', price: '20' };
+  it('POST checks products:create and answers 201', async () => {
+    svc.createProduct.mockResolvedValue({ id: ID });
+    const res = await POST(json('POST', NEW), {} as never);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ id: ID });
+    expect(requirePermission.mock.calls).toEqual([['products', 'create']]);
+  });
+
+  it('POST without permission answers 403, with bad values 400', async () => {
+    expect((await POST(json('POST', { ...NEW, price: '' }), {} as never)).status).toBe(400);
+    requirePermission.mockRejectedValue(forbidden());
+    expect((await POST(json('POST', NEW), {} as never)).status).toBe(403);
+    expect(svc.createProduct).not.toHaveBeenCalled();
+  });
+
+  it('adding one online also needs branch_products:update', async () => {
+    requirePermission.mockImplementation(async (m: string) => {
+      if (m === 'branch_products') throw forbidden();
+      return { id: 'actor' };
+    });
+    const post = (online: boolean) => POST(json('POST', { ...NEW, branches: [{ branchId: BR, online }] }), {} as never);
+    expect((await post(true)).status).toBe(403);
+    expect(svc.createProduct).not.toHaveBeenCalled();
+    expect((await post(false)).status).toBe(201);
+  });
+
+  it.each([[{ price: '20' }, 'branch_products'], [{ restockLevel: '2' }, 'inventory']])('PATCH of a branch with %o needs %s:update', async (change, module) => {
+    requirePermission.mockImplementation(async (m: string) => {
+      if (m === module) throw forbidden();
+      return { id: 'actor' };
+    });
+    const res = await PATCH(json('PATCH', { branches: [{ branchId: BR, oldCents: 100, ...change }] }), { params: Promise.resolve({ id: ID }) });
+    expect(res.status).toBe(403);
+    expect(svc.updateProduct).not.toHaveBeenCalled();
+  });
+
+  it('showing many needs branch_products:update and valid ids', async () => {
+    svc.setOnlineMany.mockResolvedValue({ changed: 1, skipped: [] });
+    const send = (body: unknown) => ONLINE_MANY(json('PATCH', body), {} as never);
+    expect(await (await send({ ids: [ID], branchId: BR, online: true })).json()).toEqual({ changed: 1, skipped: [] });
+    expect(requirePermission.mock.calls).toEqual([['branch_products', 'update']]);
+    expect(svc.setOnlineMany).toHaveBeenCalledWith({ id: 'actor' }, BR, [ID], true);
+    expect((await send({ ids: [], branchId: BR, online: true })).status).toBe(400);
+    expect((await send({ ids: [ID], branchId: 'x', online: true })).status).toBe(400);
+    requirePermission.mockRejectedValue(forbidden());
+    expect((await send({ ids: [ID], branchId: BR, online: true })).status).toBe(403);
+    expect(svc.setOnlineMany).toHaveBeenCalledTimes(1);
+  });
+
   it('PATCH checks products:update', async () => {
     const res = await PATCH(json('PATCH', { name: 'Pork Ribs' }), { params: Promise.resolve({ id: ID }) });
     expect(res.status).toBe(200);
@@ -57,10 +139,10 @@ describe('/api/admin/products', () => {
     expect(svc.updateProduct).not.toHaveBeenCalled();
   });
 
-  it('PATCH with an iBS field answers 400', async () => {
+  it('PATCH with a price answers 400', async () => {
     const res = await PATCH(json('PATCH', { name: 'X', priceCents: 100 }), { params: Promise.resolve({ id: ID }) });
     expect(res.status).toBe(400);
-    expect((await res.json()).fields.priceCents).toEqual(["This comes from iBS and can't be edited here"]);
+    expect((await res.json()).fields.priceCents).toEqual(['Change prices in Price Lists']);
   });
 
   it('online switch checks branch_products:update and passes the branch', async () => {

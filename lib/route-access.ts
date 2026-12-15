@@ -1,6 +1,6 @@
 export type RouteKind = "public" | "customer" | "staff" | "rider" | "platform" | "api-admin";
 
-const CUSTOMER = ["account", "my-orders", "checkout", "credits"];
+const CUSTOMER = ["account", "my-orders", "checkout"];
 // Login pages inside the staff, rider and platform areas must stay reachable while logged out.
 const AUTH_PAGES = ["login", "forgot-password", "reset-password"];
 

@@ -9,15 +9,24 @@ import { isActive, SHOP_LINKS } from './nav-links';
 export function BottomNav() {
   const pathname = usePathname() ?? '/';
   return (
-    <nav aria-label="Shop" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav
+      aria-label="Shop"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
       <ul className="grid grid-cols-5">
         {SHOP_LINKS.map(({ href, label, icon: Icon }) => {
           const on = isActive(pathname, href);
           return (
             <li key={href}>
-              <Link href={href} aria-current={on ? 'page' : undefined}
-                className={cn('flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium', on ? 'text-primary' : 'text-muted-foreground')}>
-                <Icon className="h-5 w-5" aria-hidden />
+              <Link
+                href={href}
+                aria-current={on ? 'page' : undefined}
+                className={cn(
+                  'flex flex-col items-center justify-center gap-0.5 min-h-15 text-xs',
+                  on ? 'font-bold text-primary' : 'font-medium text-muted-foreground',
+                )}
+              >
+                <Icon className="h-6 w-6" aria-hidden />
                 {label}
               </Link>
             </li>
@@ -28,19 +37,34 @@ export function BottomNav() {
   );
 }
 
+/** Text links plus a red Cart button, from 768 px up. */
 export function HeaderNav() {
   const pathname = usePathname() ?? '/';
   return (
-    <nav aria-label="Shop menu" className="hidden md:block">
-      <ul className="flex gap-5">
-        {SHOP_LINKS.map(({ href, label }) => (
-          <li key={href}>
-            <Link href={href} aria-current={isActive(pathname, href) ? 'page' : undefined}
-              className={cn('text-sm font-medium', isActive(pathname, href) ? 'text-white underline underline-offset-4' : 'text-white/80 hover:text-white')}>
-              {label}
-            </Link>
-          </li>
-        ))}
+    <nav aria-label="Shop menu">
+      <ul className="flex items-center gap-1">
+        {SHOP_LINKS.map(({ href, label, icon: Icon }) => {
+          const on = isActive(pathname, href);
+          const isCart = href === '/cart';
+          return (
+            <li key={href} className={isCart ? 'order-last ml-2' : undefined}>
+              <Link
+                href={href}
+                aria-current={on ? 'page' : undefined}
+                className={cn(
+                  'flex items-center text-[15px]',
+                  isCart
+                    ? 'h-12 gap-2.5 rounded-xl bg-primary px-4.5 font-semibold text-primary-foreground hover:bg-primary-hover'
+                    : 'min-h-11 px-2.5 hover:text-primary-hover',
+                  !isCart && (on ? 'font-bold text-primary' : 'font-medium text-brand-ink'),
+                )}
+              >
+                {isCart && <Icon className="h-5 w-5" aria-hidden />}
+                {label}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

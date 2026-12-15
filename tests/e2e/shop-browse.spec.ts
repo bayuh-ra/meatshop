@@ -97,7 +97,7 @@ test("phone home, category, product, branch switch and search", async ({ page })
 
   await page.getByRole("button", { name: `Prices for ${X.name}` }).click();
   await page.getByRole("button", { name: Y.name }).click();
-  await expect(page.getByText(`This item isn't available at ${Y.name}`)).toBeVisible();
+  await expect(page.getByRole("heading", { name: `This item isn't available at ${Y.name}` })).toBeVisible();
 
   await page.goto(`${BASE_URL}/search?q=${encodeURIComponent(BELLY.name)}`);
   await expect(page.getByText("No products found")).toBeVisible();

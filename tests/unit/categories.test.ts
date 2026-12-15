@@ -25,7 +25,7 @@ const { prisma, h, storage, calls } = vi.hoisted(() => {
       lockCategoryRow: vi.fn(),
       track,
     },
-    storage: { catalogPhotoUrl: vi.fn((k: string | null) => (k ? `https://cdn/${k}` : null)), deleteCatalogPhoto: vi.fn() },
+    storage: { deleteCatalogPhoto: vi.fn() },
   };
 });
 vi.mock('../../lib/db', () => ({ prisma }));
@@ -52,7 +52,6 @@ const row = (o: Record<string, unknown>) => ({
   id: 'x',
   parentId: null,
   name: 'Pork',
-  color: '#c8151d',
   imageKey: null,
   sortOrder: 1,
   _count: { children: 0, productCategories: 0, specialDiscountProgramCategories: 0 },
@@ -92,18 +91,18 @@ describe('slugify', () => {
 describe('createCategory', () => {
   it('create appends at the end', async () => {
     h.findSiblings.mockImplementation(h.track('findSiblings', () => sibs('a', 'b')));
-    await createCategory(actor, categorySchema.parse({ name: 'Chicken', color: '#e0a33a' }));
+    await createCategory(actor, categorySchema.parse({ name: 'Chicken' }));
     expect(h.insertCategory.mock.calls[0][0]).toMatchObject({ sortOrder: 3, parentId: null });
   });
   it('create sets createdById and updatedById and never sends code', async () => {
-    await createCategory(actor, categorySchema.parse({ name: 'Pork', color: '#c8151d', showInApp: false }));
+    await createCategory(actor, categorySchema.parse({ name: 'Pork', showInApp: false }));
     const data = h.insertCategory.mock.calls[0][0];
-    expect(data).toMatchObject({ name: 'Pork', slug: 'pork', color: '#c8151d', isActive: false, coldChainRequired: false, createdById: 'actor', updatedById: 'actor' });
+    expect(data).toMatchObject({ name: 'Pork', slug: 'pork', isActive: false, coldChainRequired: false, createdById: 'actor', updatedById: 'actor' });
     expect(data).not.toHaveProperty('code');
     expect(data).not.toHaveProperty('showInApp');
   });
   it('create returns the database code', async () => {
-    await expect(createCategory(actor, categorySchema.parse({ name: 'Pork', color: '#c8151d' }))).resolves.toEqual({ id: 'new', code: '0001' });
+    await expect(createCategory(actor, categorySchema.parse({ name: 'Pork' }))).resolves.toEqual({ id: 'new', code: '0001' });
   });
   it('slug clash gets -2', async () => {
     h.slugExists.mockImplementation(async (s: string) => s === 'belly');
@@ -113,7 +112,7 @@ describe('createCategory', () => {
   });
   it('duplicate sibling name is 409', async () => {
     h.findSiblingByName.mockResolvedValue({ id: 'other' });
-    const err = await failure(createCategory(actor, categorySchema.parse({ name: 'pork', color: '#c8151d' })));
+    const err = await failure(createCategory(actor, categorySchema.parse({ name: 'pork' })));
     expect(err.status).toBe(409);
     expect(err.code).toBe('DUPLICATE');
     expect(err.message).toBe('A category named pork already exists here');
@@ -126,7 +125,7 @@ describe('createCategory', () => {
     expect(err.fields).toEqual({ parentId: ['Pick a top-level category'] });
   });
   it('sort writes lock the group first (create)', async () => {
-    await createCategory(actor, categorySchema.parse({ name: 'Pork', color: '#c8151d' }));
+    await createCategory(actor, categorySchema.parse({ name: 'Pork' }));
     expect(h.lockGroup).toHaveBeenCalledWith(null, 'tx');
     expect(calls.indexOf('lockGroup')).toBeLessThan(calls.indexOf('findSiblings'));
   });
@@ -176,21 +175,6 @@ describe('updateCategory', () => {
     expect(err.fields).toEqual({ parentId: ['Cuts are offered on it. Untick it in Cuts first.'] });
     expect(h.updateCategoryRow).not.toHaveBeenCalled();
   });
-  it('turning top-level into a subcategory clears its colour', async () => {
-    h.findCategoryById.mockImplementation(async (id: string) => (id === 'x' ? row({}) : row({ id: P })));
-    await updateCategory(actor, 'x', { parentId: P });
-    expect(h.updateCategoryRow.mock.calls[0][1]).toMatchObject({ parentId: P, color: null });
-  });
-  it('subcategory to top-level without a colour is 400', async () => {
-    h.findCategoryById.mockResolvedValue(row({ parentId: P, color: null }));
-    const err = await failure(updateCategory(actor, 'x', { parentId: null }));
-    expect(err.fields).toEqual({ color: ['Pick a colour'] });
-  });
-  it('colour on a subcategory is 400', async () => {
-    h.findCategoryById.mockResolvedValue(row({ parentId: P, color: null }));
-    const err = await failure(updateCategory(actor, 'x', { color: '#1f6f6a' }));
-    expect(err.fields).toEqual({ color: ["Subcategories use their parent's colour"] });
-  });
   it('parent change appends and closes the old gap', async () => {
     // Old group (top-level): A(1) B(2) C(3); B moves under P, which has 2 children.
     h.findCategoryById.mockImplementation(async (id: string) => (id === 'B' ? row({ id: 'B', sortOrder: 2 }) : row({ id: P })));
@@ -213,7 +197,7 @@ describe('updateCategory', () => {
     expect(calls.lastIndexOf('lockGroup')).toBeLessThan(calls.indexOf('findSiblings'));
   });
   it('rename takes the group lock before the duplicate check', async () => {
-    h.findCategoryById.mockResolvedValue(row({ parentId: P, color: null }));
+    h.findCategoryById.mockResolvedValue(row({ parentId: P }));
     h.findSiblingByName.mockImplementation(h.track('findSiblingByName', () => null));
     await updateCategory(actor, 'x', { name: 'Belly' });
     expect(h.lockGroup).toHaveBeenCalledWith(P, 'tx');
@@ -231,18 +215,11 @@ describe('updateCategory', () => {
     await updateCategory(actor, 'x', { coldChainRequired: true });
     expect(h.lockGroup).not.toHaveBeenCalled();
   });
-  it('replacing the photo deletes the old one after saving', async () => {
+  it('an edit leaves a photo saved earlier alone', async () => {
     h.findCategoryById.mockResolvedValue(row({ imageKey: 'categories/old.jpg' }));
-    await updateCategory(actor, 'x', { imageKey: 'categories/new.jpg' });
-    expect(storage.deleteCatalogPhoto).toHaveBeenCalledWith('categories/old.jpg');
-  });
-  it('a failed photo delete does not fail the save', async () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    h.findCategoryById.mockResolvedValue(row({ imageKey: 'categories/old.jpg' }));
-    storage.deleteCatalogPhoto.mockRejectedValue(new Error('storage down'));
-    await expect(updateCategory(actor, 'x', { imageKey: null })).resolves.toEqual({ id: 'x' });
-    expect(log).toHaveBeenCalled();
-    log.mockRestore();
+    await updateCategory(actor, 'x', { name: 'Baboy' });
+    expect(h.updateCategoryRow.mock.calls[0][1]).not.toHaveProperty('imageKey');
+    expect(storage.deleteCatalogPhoto).not.toHaveBeenCalled();
   });
 });
 
@@ -266,7 +243,7 @@ describe('moveCategory', () => {
     expect((await failure(moveCategory(actor, 'c', 'down'))).code).toBe('CANT_MOVE');
   });
   it('sort writes lock the group first (move)', async () => {
-    h.findCategoryById.mockResolvedValue(row({ id: 'b', sortOrder: 2, parentId: P, color: null }));
+    h.findCategoryById.mockResolvedValue(row({ id: 'b', sortOrder: 2, parentId: P }));
     await moveCategory(actor, 'b', 'down');
     expect(h.lockGroup).toHaveBeenCalledWith(P, 'tx');
     expect(calls.indexOf('lockGroup')).toBeLessThan(calls.indexOf('findSiblings'));
@@ -324,9 +301,7 @@ describe('listCategories', () => {
         parentId: null,
         parent: null,
         sortOrder: 1,
-        color: '#c8151d',
         description: null,
-        imageKey: 'categories/a.jpg',
         isActive: false,
         coldChainRequired: true,
         createdAt: new Date('2026-12-09T01:00:00Z'),
@@ -345,10 +320,7 @@ describe('listCategories', () => {
       parentId: null,
       parentName: null,
       sortOrder: 1,
-      color: '#c8151d',
       description: null,
-      imageKey: 'categories/a.jpg',
-      photoUrl: 'https://cdn/categories/a.jpg',
       showInApp: false,
       coldChainRequired: true,
       childCount: 2,

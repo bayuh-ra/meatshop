@@ -1,0 +1,466 @@
+{
+ "note": "Switched online / shown on production. To undo: set is_available=false and is_active=false for these ids.",
+ "branchProducts": [
+  {
+   "id": "01a278f0-6d98-7330-b5e6-8b5debb9b103",
+   "sku": "Item-00019",
+   "name": "Cuttings"
+  },
+  {
+   "id": "01a278f0-6d98-7330-b5e6-93359fcaab9f",
+   "sku": "Item-00021",
+   "name": "Batikolon"
+  },
+  {
+   "id": "01a278f0-6d99-74ac-9a5f-4d866b3524b5",
+   "sku": "Item-00022",
+   "name": "Frozen Jowl"
+  },
+  {
+   "id": "01a278f0-6d99-74ac-9a5f-5195baf9792d",
+   "sku": "Item-00023",
+   "name": "Chorizo"
+  },
+  {
+   "id": "01a278f0-6d99-74ac-9a5f-5934e1c0e771",
+   "sku": "Item-00025",
+   "name": "Skinless Chorizo"
+  },
+  {
+   "id": "01a278f0-6d9a-771a-8b41-1809686a0737",
+   "sku": "Item-00026",
+   "name": "Dogfood"
+  },
+  {
+   "id": "01a278f0-6d9a-771a-8b41-1f9de7e0e359",
+   "sku": "Item-00027",
+   "name": "DD 10kg"
+  },
+  {
+   "id": "01a278f0-6d9a-771a-8b41-201dbba1270c",
+   "sku": "Item-00028",
+   "name": "DD 1kg"
+  },
+  {
+   "id": "01a278f0-6d9a-771a-8b41-268564fb2d10",
+   "sku": "Item-00029",
+   "name": "DD 5kg"
+  },
+  {
+   "id": "01a278f0-6d9a-771a-8b41-2a926c877c1d",
+   "sku": "Item-00030",
+   "name": "Kohaku 5kg"
+  },
+  {
+   "id": "01a278f0-6d9b-766f-83f8-ef95c8292143",
+   "sku": "Item-00031",
+   "name": "V160 10kg"
+  },
+  {
+   "id": "01a278f0-6d9b-766f-83f8-f3f3f42402a3",
+   "sku": "Item-00032",
+   "name": "V160 5kg"
+  },
+  {
+   "id": "01a278f0-6d9b-766f-83f8-f788986b757b",
+   "sku": "Item-00033",
+   "name": "V160 1kg"
+  },
+  {
+   "id": "01a278f0-6d9b-766f-83f8-fb2e08e0a358",
+   "sku": "Item-00037",
+   "name": "Big Shot 1kg Regular"
+  },
+  {
+   "id": "01a278f0-6d9b-766f-83f8-ffe2018be031",
+   "sku": "Item-00038",
+   "name": "Big Shot Balls 1kg Cheese"
+  },
+  {
+   "id": "01a278f0-6d9c-7375-a26a-946b5bcc32ab",
+   "sku": "Item-00039",
+   "name": "Big Shot Balls 500g With Cheese"
+  },
+  {
+   "id": "01a278f0-6d9c-7375-a26a-989b4113dd9d",
+   "sku": "Item-00041",
+   "name": "Breakfast Ham"
+  },
+  {
+   "id": "01a278f0-6d9c-7375-a26a-9c55e0a579fa",
+   "sku": "Item-00042",
+   "name": "Burger Patties 225g"
+  },
+  {
+   "id": "01a278f0-6d9c-7375-a26a-a24bd73d1599",
+   "sku": "Item-00043",
+   "name": "Champion 1kg"
+  },
+  {
+   "id": "01a278f0-6d9c-7375-a26a-a51130dd6ce3",
+   "sku": "Item-00044",
+   "name": "Champion 250g"
+  },
+  {
+   "id": "01a278f0-6d9d-77f7-9203-85636db59f6e",
+   "sku": "Item-00045",
+   "name": "Champion Chicken Hotdog 250g"
+  },
+  {
+   "id": "01a278f0-6d9d-77f7-9203-89a6398bb5c9",
+   "sku": "Item-00046",
+   "name": "Champion Chicken Loaf 200g"
+  },
+  {
+   "id": "01a278f0-6d9d-77f7-9203-8fda32dc06a2",
+   "sku": "Item-00047",
+   "name": "Champion Chicken Roll"
+  },
+  {
+   "id": "01a278f0-6d9d-77f7-9203-92ef2151674d",
+   "sku": "Item-00048",
+   "name": "Champion Hotdog Cheese 250g"
+  },
+  {
+   "id": "01a278f0-6d9e-75cb-84b8-123e442f4de0",
+   "sku": "Item-00049",
+   "name": "Champion Tocino Roll"
+  },
+  {
+   "id": "01a278f0-6d9e-75cb-84b8-141b876ba91d",
+   "sku": "Item-00050",
+   "name": "Chicken Popcorn"
+  },
+  {
+   "id": "01a278f0-6d9e-75cb-84b8-1a1126d7e1cf",
+   "sku": "Item-00051",
+   "name": "Cocktail 500g"
+  },
+  {
+   "id": "01a278f0-6d9e-75cb-84b8-1f40b036fba0",
+   "sku": "Item-00052",
+   "name": "Krunchy Chicken Nuggets 180g"
+  },
+  {
+   "id": "01a278f0-6d9e-75cb-84b8-2140ce1ab9b7",
+   "sku": "Item-00053",
+   "name": "Krunchy Chicken Nuggets 420g"
+  },
+  {
+   "id": "01a278f0-6d9f-7374-9780-e6065179fedb",
+   "sku": "Item-00054",
+   "name": "Krunchy Chicken Poppers 200g"
+  },
+  {
+   "id": "01a278f0-6d9f-7374-9780-e8ef566ba7a1",
+   "sku": "Item-00055",
+   "name": "Longganiza Roll"
+  },
+  {
+   "id": "01a278f0-6d9f-7374-9780-ec47babd55ea",
+   "sku": "Item-00056",
+   "name": "Meaty Embutido"
+  },
+  {
+   "id": "01a278f0-6d9f-7374-9780-f2224f8ecbc0",
+   "sku": "Item-00057",
+   "name": "New Yorker Cheese Filled Hotdog 1kg"
+  },
+  {
+   "id": "01a278f0-6d9f-7374-9780-f7a05f24636e",
+   "sku": "Item-00058",
+   "name": "New Yorker Hotdog 1kg"
+  },
+  {
+   "id": "01a278f0-6da0-712d-9280-018df1f0103b",
+   "sku": "Item-00059",
+   "name": "Pure Foods Chicken Breast Nuggets 135g"
+  },
+  {
+   "id": "01a278f0-6da0-712d-9280-04937c38a7f6",
+   "sku": "Item-00060",
+   "name": "TJ Regular 230g"
+  },
+  {
+   "id": "01a278f0-6da0-712d-9280-0a66d5bd6a7e",
+   "sku": "Item-00061",
+   "name": "TJ Hotdog 1kg Without Cheese"
+  },
+  {
+   "id": "01a278f0-6da0-712d-9280-0e5494f9a51f",
+   "sku": "Item-00062",
+   "name": "TJ Hotdog With Cheese 1kl"
+  },
+  {
+   "id": "01a278f0-6da0-712d-9280-11d07b40c1d1",
+   "sku": "Item-00063",
+   "name": "Tocino Jms"
+  },
+  {
+   "id": "01a278f0-6da1-77ef-90c2-943847df42c9",
+   "sku": "Item-00064",
+   "name": "Virginia Chicken Regular 250g"
+  },
+  {
+   "id": "01a278f0-6da1-77ef-90c2-9beb74e16758",
+   "sku": "Item-00065",
+   "name": "Virginia Chicken Tocino 180g"
+  },
+  {
+   "id": "01a278f0-6da1-77ef-90c2-9da58538ff24",
+   "sku": "Item-00066",
+   "name": "Virginia Chicken With Cheese Jumbo 250g"
+  },
+  {
+   "id": "01a278f0-6da1-77ef-90c2-a110f420c810",
+   "sku": "Item-00067",
+   "name": "Virginia French Fries 1kg"
+  },
+  {
+   "id": "01a278f0-6da1-77ef-90c2-a47b43ca512a",
+   "sku": "Item-00068",
+   "name": "Virginia Pork Tocino 200g"
+  },
+  {
+   "id": "01a278f0-6da2-75a9-9398-2f0a7b0700cc",
+   "sku": "Item-00069",
+   "name": "Virginia Premium 1kg"
+  },
+  {
+   "id": "01a278f0-6da2-75a9-9398-32192f5a0676",
+   "sku": "Item-00070",
+   "name": "Virginia Prenium 250g"
+  },
+  {
+   "id": "01a278f0-6da2-75a9-9398-362167f8c36b",
+   "sku": "Item-00071",
+   "name": "Virginia Sisig Roll"
+  },
+  {
+   "id": "01a278f0-6da2-75a9-9398-39df0687b8fd",
+   "sku": "Item-00073",
+   "name": "Winner Cooked Ham 250 Grams"
+  },
+  {
+   "id": "01a278f0-6da2-75a9-9398-3ff89edee38d",
+   "sku": "Item-00074",
+   "name": "Winner Sweet Ham 250g"
+  },
+  {
+   "id": "01a278f0-6da2-75a9-9398-43da18905480",
+   "sku": "Item-00075",
+   "name": "Empilya"
+  },
+  {
+   "id": "01a278f0-6da2-75a9-9398-44a27fdc4ed4",
+   "sku": "Item-00076",
+   "name": "Panit Baboy"
+  },
+  {
+   "id": "01a278f0-6da3-7437-803f-ccf40495657d",
+   "sku": "Item-00077",
+   "name": "Kohaku 1kl"
+  },
+  {
+   "id": "01a278f0-6da3-7437-803f-d11b25a0f14c",
+   "sku": "Item-00078",
+   "name": "Big Shot Chicken Soimai 1kg"
+  },
+  {
+   "id": "01a278f0-6da3-7437-803f-d62eb2fa84a9",
+   "sku": "Item-00079",
+   "name": "Bacon Cut 500g"
+  },
+  {
+   "id": "01a278f0-6da3-7437-803f-db3d03efc925",
+   "sku": "Item-00080",
+   "name": "Lumpia"
+  },
+  {
+   "id": "01a278f0-6da3-7437-803f-dd866a5ede93",
+   "sku": "Item-00081",
+   "name": "Kohaku 10kls"
+  },
+  {
+   "id": "01a278f0-6da4-7252-8fd8-75c6412c79de",
+   "sku": "KCP",
+   "name": "Krunchy Chicken Poppers 450g"
+  },
+  {
+   "id": "01a278f0-6da4-7252-8fd8-795743852944",
+   "sku": "Item-00082",
+   "name": "Bingo Hotdog 250g"
+  },
+  {
+   "id": "01a278f0-6da4-7252-8fd8-7ce517e6c11f",
+   "sku": "Item-00083",
+   "name": "Bingo Chicken Nuggets 200g"
+  },
+  {
+   "id": "01a278f0-6da4-7252-8fd8-82fe278e2b91",
+   "sku": "Item-00084",
+   "name": "Holiday Quekiam 220g"
+  },
+  {
+   "id": "01a278f0-6da4-7252-8fd8-877790e1d340",
+   "sku": "Item-00085",
+   "name": "Krunchy Chcken Poppers 450g"
+  },
+  {
+   "id": "01a278f0-6da5-7488-8e32-b4d666f88d08",
+   "sku": "Item-00086",
+   "name": "Marinated Chicken"
+  },
+  {
+   "id": "01a278f0-6da5-7488-8e32-ba0b6396bc4e",
+   "sku": "Item-00087",
+   "name": "Magnolia Chorizo"
+  },
+  {
+   "id": "01a278f0-6da5-7488-8e32-bdafb493675a",
+   "sku": "Item-00103",
+   "name": "Bulaklak"
+  },
+  {
+   "id": "01a278f0-6da5-7488-8e32-c311237feb02",
+   "sku": "Item-00108",
+   "name": "TJ Cheesedog 230g"
+  },
+  {
+   "id": "01a278f0-6da5-7488-8e32-c6c47f60b925",
+   "sku": "Item-00109",
+   "name": "TJ Hotdog Cocktail 250g"
+  },
+  {
+   "id": "01a278f0-6da6-7359-b8be-deef71985ad3",
+   "sku": "Item-00110",
+   "name": "Beefies Hotdog Regular 230g"
+  },
+  {
+   "id": "01a278f0-6da6-7359-b8be-e1f7b39f9d3a",
+   "sku": "Item-00111",
+   "name": "Beefies Lots A Cheese Regular 230g"
+  },
+  {
+   "id": "01a278f0-6da6-7359-b8be-e4ee23fe92dd",
+   "sku": "Item-00112",
+   "name": "Cocktail 250g Virginia"
+  },
+  {
+   "id": "01a278f0-6da6-7359-b8be-e92b1d0f1e81",
+   "sku": "Item-00117",
+   "name": "Ulo"
+  },
+  {
+   "id": "01a278f0-6da6-7359-b8be-ed4203f3bf03",
+   "sku": "Item-00118",
+   "name": "Joint"
+  },
+  {
+   "id": "01a278f0-6da7-7238-b0c0-9c4c7c4d7239",
+   "sku": "Item-00119",
+   "name": "Potato Kingdom French Fries"
+  },
+  {
+   "id": "01a278f0-6da7-7238-b0c0-a0d05d3fcc52",
+   "sku": "Item-00124",
+   "name": "Beefies 1kg"
+  },
+  {
+   "id": "01a278f0-6da7-7238-b0c0-a767b140324f",
+   "sku": "Item-00125",
+   "name": "Beef Unod"
+  },
+  {
+   "id": "01a278f0-6da7-7238-b0c0-a8c38d7d8762",
+   "sku": "Item-00126",
+   "name": "Beef Ribs"
+  },
+  {
+   "id": "01a278f0-6da7-7238-b0c0-af2023585ea4",
+   "sku": "Item-00127",
+   "name": "Beef Maskara"
+  },
+  {
+   "id": "01a278f0-6da7-7238-b0c0-b0fc6b21c750",
+   "sku": "Item-00128",
+   "name": "Beef Ikog"
+  },
+  {
+   "id": "01a278f0-6da8-74ce-b016-4fe2a26233b7",
+   "sku": "Item-00129",
+   "name": "Beef Tiil"
+  },
+  {
+   "id": "01a278f0-6da8-74ce-b016-52b8a3d709e3",
+   "sku": "Item-00130",
+   "name": "Beef Yagbols"
+  },
+  {
+   "id": "01a278f0-6da8-74ce-b016-54c25044cb77",
+   "sku": "Item-00131",
+   "name": "Beef Ulo"
+  },
+  {
+   "id": "01a278f0-6da8-74ce-b016-59471f454668",
+   "sku": "Item-00132",
+   "name": "Buo"
+  },
+  {
+   "id": "01a278f0-6da8-74ce-b016-5c3712e76718",
+   "sku": "Item-00138",
+   "name": "Beef Paklay"
+  },
+  {
+   "id": "01a278f0-6da9-775d-9e1f-1bf55def42f2",
+   "sku": "Item-00140",
+   "name": "Beef Panit"
+  },
+  {
+   "id": "01a278f0-6da9-775d-9e1f-1c4707c3a992",
+   "sku": "Item-00142",
+   "name": "Unod Pork"
+  },
+  {
+   "id": "01a278f0-6da9-775d-9e1f-218c75508bac",
+   "sku": "Item-00143",
+   "name": "Ribs Pork"
+  },
+  {
+   "id": "01a278f0-6da9-775d-9e1f-240cb38f9b17",
+   "sku": "Item-00144",
+   "name": "Tinae Pork"
+  },
+  {
+   "id": "01a278f0-6da9-775d-9e1f-2bd3cfa748a9",
+   "sku": "Item-00145",
+   "name": "Sari Pork"
+  }
+ ],
+ "categories": [
+  {
+   "id": "01a278f0-6c00-7349-9d57-0bc404f67892",
+   "name": "Chicken"
+  },
+  {
+   "id": "01a278f0-6c01-752c-97a6-bdf304eedecd",
+   "name": "Pork"
+  },
+  {
+   "id": "01a278f0-6c01-752c-97a6-c0d4f09a9e9a",
+   "name": "Processed"
+  },
+  {
+   "id": "01a278f0-6c02-758a-9c5a-fc5873d71c21",
+   "name": "Pet food"
+  },
+  {
+   "id": "01a278f0-6c02-758a-9c5b-010595ba55cb",
+   "name": "Rice"
+  },
+  {
+   "id": "01a278f0-6c02-758a-9c5b-06a2544f92cf",
+   "name": "Beef"
+  }
+ ]
+}

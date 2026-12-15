@@ -5,15 +5,14 @@ import { listCategories } from '@/services/categories';
 import { can } from '@/lib/rbac/can';
 import { requireInternal } from '@/lib/auth/session';
 
-// Importing creates and updates products, so it needs both permissions.
+// Importing only adds products.
 export default async function ImportPage() {
   const actor = await requireInternal();
-  const [canCreate, canUpdate, canCreateCategories] = await Promise.all([
+  const [canCreate, canCreateCategories] = await Promise.all([
     can(actor, 'products', 'create'),
-    can(actor, 'products', 'update'),
     can(actor, 'categories', 'create'),
   ]);
-  if (!canCreate || !canUpdate) redirect('/unauthorized');
+  if (!canCreate) redirect('/unauthorized');
 
   return (
     <DashboardLayout title="Import from iBS" eyebrow="Catalog & Stock" hideBranch>

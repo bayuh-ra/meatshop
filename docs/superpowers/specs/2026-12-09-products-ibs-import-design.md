@@ -2,6 +2,12 @@
 
 Date: 2026-12-09 · App: freshmart-production · Size: project (migration + import + screen)
 
+> **Superseded 2026-12-15: webapp owns prices; import sets prices for new products only.** Bea decided the
+> webapp is the main system and the iBS POS only prints receipts (staff retype price changes into iBS).
+> The import no longer changes an existing branch price: a different iBS price shows as an info note
+> ("iBS price ₱X differs from the webapp"), and ₱0 in iBS no longer switches a product offline. Prices
+> are edited in Price Lists. See `2026-12-15-customers-pricing-inventory-design.md` §5.
+
 ## Why
 Jovanne's Meat Shop already runs **iBS POS** (BIR-registered). The company decided: **the POS issues
 receipts, the website takes orders.** Their real product list (88 items, codes, prices, units, tax)

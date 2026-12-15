@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Bell, RotateCcw, Store, ChevronDown, ChevronRight, LogOut, Search, X, ClipboardList, User, Beef } from 'lucide-react';
 import { toast } from 'sonner';
 import { authClient } from '@/lib/auth-client';
+import { confirmLeave } from '@/lib/leave-guard';
 import { MobileNav, Sidebar } from './sidebar';
 import { ClientGate } from '@/components/platform-gates';
 import { mutate, resetDemo, useStore } from '@/contexts/store';
@@ -208,7 +209,7 @@ function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean 
               <DropdownMenuItem onClick={() => { resetDemo(); toast.success('Demo data reset'); }}>
                 <RotateCcw className="w-4 h-4" /> Reset demo data
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => { void authClient.signOut().then(() => { router.replace(LOGIN.staff); router.refresh(); }); }}>
+              <DropdownMenuItem onClick={() => { if (confirmLeave()) void authClient.signOut().then(() => { router.replace(LOGIN.staff); router.refresh(); }); }}>
                 <LogOut className="w-4 h-4" /> Sign out
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -274,7 +275,8 @@ function GlobalSearch({ autoFocus, onDone }: { autoFocus?: boolean; onDone?: () 
   const go = (href: string) => {
     // Links with a ?filter do a normal page load so the target page reads the filter on first render.
     if (href.includes('?')) window.location.assign(href);
-    else router.push(href);
+    else if (confirmLeave()) router.push(href);
+    else return;
     setQ('');
     setFocused(false);
     (document.activeElement as HTMLElement | null)?.blur();

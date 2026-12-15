@@ -13,16 +13,19 @@ import {
   lockPlanLimit,
   updateBranchRow,
 } from '../prisma/helper/branch';
+import { fillBranchProducts } from './product-rows';
 import { actorRank, forbidden, isUniqueViolation, notFound, SCOPE_RANK } from './access/shared';
 
 const LIMIT_KEY = 'branches';
+/** Opening a branch also adds its row for every product, which can take a moment. */
+export const TX_OPTIONS = { timeout: 60_000, maxWait: 10_000 };
 
 export async function listBranches(): Promise<BranchRow[]> {
   return findBranches();
 }
 
 // Branches are shared by the whole shop, so only all-branch admins (admin, super admin) change them.
-function assertCanManageBranches(actor: SessionUser): void {
+export function assertCanManageBranches(actor: SessionUser): void {
   if (actorRank(actor) < SCOPE_RANK.all_branches) throw forbidden('Only an all-branches admin can add or edit branches');
 }
 
@@ -46,7 +49,7 @@ export async function createBranch(actor: SessionUser, input: BranchInput): Prom
   try {
     return await prisma.$transaction(async (tx) => {
       if (input.status !== 'closed') await assertUnderLimit(tx);
-      return insertBranch(
+      const branch = await insertBranch(
         {
           code: input.code,
           name: input.name,
@@ -60,7 +63,9 @@ export async function createBranch(actor: SessionUser, input: BranchInput): Prom
         },
         tx,
       );
-    });
+      if (input.status === 'active') await fillBranchProducts(actor.id, branch.id, tx);
+      return branch;
+    }, TX_OPTIONS);
   } catch (err) {
     if (isUniqueViolation(err)) throw duplicate();
     throw err;
@@ -72,14 +77,16 @@ export async function updateBranch(actor: SessionUser, id: string, input: Update
   try {
     return await prisma.$transaction(async (tx) => {
       const current = await findBranchById(id, tx);
-      if (!current) throw notFound('Branch');
+      if (!current || current.type === 'storage') throw notFound('Branch'); // locations: services/locations.ts
       // Re-opening a closed branch adds one to the count, like a new branch.
       if (current.status === 'closed' && input.status !== undefined && input.status !== 'closed') await assertUnderLimit(tx);
       const data: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(input)) if (v !== undefined) data[k] = v;
       // null clears an optional field (see updateBranchSchema).
-      return updateBranchRow(id, data, tx);
-    });
+      const branch = await updateBranchRow(id, data, tx);
+      if (input.status === 'active' && current.status !== 'active') await fillBranchProducts(actor.id, id, tx);
+      return branch;
+    }, TX_OPTIONS);
   } catch (err) {
     if (isUniqueViolation(err)) throw duplicate();
     throw err;

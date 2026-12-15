@@ -9,6 +9,7 @@ import type { z } from 'zod';
 import { categorySchema } from '@/schema/category';
 import type { CategoryRow } from '@/types/category';
 import { useCreateCategory, useUpdateCategory } from '@/hooks/use-categories';
+import { CategoryIcon } from '@/components/category-icon';
 import { InputField } from '@/components/forms/input-field';
 import { TextareaField } from '@/components/forms/textarea-field';
 import { CheckboxField } from '@/components/forms/checkbox-field';
@@ -16,14 +17,11 @@ import { LoadingButton } from '@/components/forms/loading-button';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { applyApiError } from '@/lib/form-errors';
-import { NO_COLOR, coloursInUse } from './category-colors';
-import { ColorPicker } from './color-picker';
-import { PhotoField } from './photo-field';
 import { toUpdateValues } from './category-payload';
 
 type Values = z.input<typeof categorySchema>;
 
-const FIELDS = ['name', 'parentId', 'color', 'description', 'imageKey', 'showInApp', 'coldChainRequired'] as const;
+const FIELDS = ['name', 'parentId', 'description', 'showInApp', 'coldChainRequired'] as const;
 
 /** What the editor panel shows: a new category (optionally under a parent) or an existing one. */
 export type CategoryFormTarget = { mode: 'add'; parentId: string | null } | { mode: 'edit'; category: CategoryRow };
@@ -34,9 +32,7 @@ const toValues = (target: CategoryFormTarget): Values => {
   return {
     name: c?.name ?? '',
     parentId: parentId ?? '',
-    color: c?.color ?? undefined,
     description: c?.description ?? '',
-    imageKey: c?.imageKey ?? undefined,
     showInApp: c?.showInApp ?? true,
     coldChainRequired: c?.coldChainRequired ?? false,
   };
@@ -47,7 +43,7 @@ const formatWhen = (iso: string) =>
 
 type Props = {
   target: CategoryFormTarget;
-  /** All categories, for the Parent list, the parent's colour and the "used by others" swatches. */
+  /** All categories, for the Parent list. */
   categories: CategoryRow[];
   perms: { create: boolean; update: boolean; delete: boolean };
   onSaved: (id: string) => void;
@@ -65,12 +61,11 @@ export function CategoryForm({ target, categories, perms, onSaved, onCancel, onD
   const editing = target.mode === 'edit' ? target.category : null;
   const canEdit = editing ? perms.update : perms.create;
 
-  const [parentId, name, color] = useWatch({ control: form.control, name: ['parentId', 'name', 'color'] });
+  const [parentId, name] = useWatch({ control: form.control, name: ['parentId', 'name'] });
   const parent = parentId ? categories.find((c) => c.id === parentId) : undefined;
   // A parent must be top-level and not itself; a category with subcategories stays top-level.
   const parents = categories.filter((c) => !c.parentId && c.id !== editing?.id).sort((a, b) => a.sortOrder - b.sortOrder);
   const parentLocked = (editing?.childCount ?? 0) > 0;
-  const shownColor = (parent ? parent.color : color) ?? NO_COLOR;
 
   const onSubmit = form.handleSubmit(() => {
     setFormError('');
@@ -79,7 +74,7 @@ export function CategoryForm({ target, categories, perms, onSaved, onCancel, onD
 
     if (editing) {
       update.mutate(
-        { id: editing.id, values: toUpdateValues(v, { imageKey: form.getFieldState('imageKey').isDirty }) },
+        { id: editing.id, values: toUpdateValues(v) },
         {
           onSuccess: () => {
             toast.success(`${v.name.trim()} saved`);
@@ -89,16 +84,13 @@ export function CategoryForm({ target, categories, perms, onSaved, onCancel, onD
         },
       );
     } else {
-      create.mutate(
-        { ...v, color: v.parentId ? undefined : v.color },
-        {
-          onSuccess: ({ id, code }) => {
-            toast.success(`Category ${code} added`);
-            onSaved(id);
-          },
-          onError,
+      create.mutate(v, {
+        onSuccess: ({ id, code }) => {
+          toast.success(`Category ${code} added`);
+          onSaved(id);
         },
-      );
+        onError,
+      });
     }
   });
 
@@ -127,10 +119,7 @@ export function CategoryForm({ target, categories, perms, onSaved, onCancel, onD
                 <select
                   id="parentId"
                   value={field.value ?? ''}
-                  onChange={(e) => {
-                    field.onChange(e.target.value);
-                    if (e.target.value) form.setValue('color', undefined);
-                  }}
+                  onChange={field.onChange}
                   onBlur={field.onBlur}
                   disabled={parentLocked}
                   aria-invalid={Boolean(fieldState.error)}
@@ -153,38 +142,20 @@ export function CategoryForm({ target, categories, perms, onSaved, onCancel, onD
             )}
           />
 
-          {parent ? (
-            <p className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="size-3.5 rounded-sm" style={{ backgroundColor: shownColor }} aria-hidden />
-              Uses {parent.name}&apos;s colour.
-            </p>
-          ) : (
-            <Controller
-              control={form.control}
-              name="color"
-              render={({ field, fieldState }) => (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="category-color">Colour *</Label>
-                  <ColorPicker
-                    id="category-color"
-                    value={field.value}
-                    onChange={(hex) => field.onChange(hex)}
-                    inUse={coloursInUse(categories, editing?.id ?? null)}
-                    invalid={Boolean(fieldState.error)}
-                  />
-                  {fieldState.error && (
-                    <p role="alert" className="text-xs text-destructive">
-                      {fieldState.error.message}
-                    </p>
-                  )}
-                </div>
-              )}
-            />
-          )}
-
           <TextareaField<Values> name="description" label="Short description" rows={3} maxLength={500} />
 
-          <PhotoField initialUrl={editing?.photoUrl ?? null} color={shownColor} name={name ?? ''} />
+          {/* Shoppers see icons for top-level categories only. */}
+          {!parent && (
+            <div className="flex items-center gap-3 rounded-lg border border-border px-4 py-3">
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background text-primary">
+                <CategoryIcon name={name ?? ''} className="size-7" />
+              </span>
+              <div>
+                <p className="text-sm font-medium text-foreground">Icon</p>
+                <p className="text-xs text-muted-foreground">Picked from the name. Names we don&apos;t know get a basket.</p>
+              </div>
+            </div>
+          )}
 
           <div className="rounded-lg bg-muted px-4 py-3">
             <CheckboxField<Values> name="showInApp" label="Show in customer app" description="Hidden categories and their products disappear for shoppers" />

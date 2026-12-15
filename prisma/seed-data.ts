@@ -94,7 +94,7 @@ export function expandGrants(
 export const FEATURE_FLAGS: { key: string; isEnabled: boolean; description: string }[] = [
   { key: "delivery", isEnabled: true, description: "Home delivery orders" },
   { key: "pickup", isEnabled: true, description: "Store pickup orders" },
-  { key: "inventory", isEnabled: true, description: "Inventory: batches, expiry, receiving, stock counts" },
+  { key: "inventory", isEnabled: true, description: "Inventory: batches, expiry, receiving, physical counts" },
   { key: "reports", isEnabled: true, description: "Reports and exports" },
   { key: "counter_orders", isEnabled: false, description: "Walk-in and phone orders (Counter)" },
   { key: "rider_messages", isEnabled: false, description: "Messages between rider and customer" },

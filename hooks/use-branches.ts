@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 import { queryKeys } from '@/constants/query-keys';
-import type { branchSchema } from '@/schema/branch';
+import type { branchSchema, locationSchema, updateLocationSchema } from '@/schema/branch';
 import type { BranchRow } from '@/types/branch';
 import { createCrudHooks } from './create-crud-hooks';
 
@@ -18,4 +18,12 @@ export const {
   listField: 'branches',
   // Add user lists branches too.
   alsoRefresh: [queryKeys.users],
+});
+
+/** Locations are in the branches list, so only adding and editing are separate. */
+export const { useCreate: useCreateLocation, useUpdate: useUpdateLocation } = createCrudHooks<BranchRow, z.input<typeof locationSchema>, z.input<typeof updateLocationSchema>>({
+  queryKey: queryKeys.branches,
+  url: '/api/admin/locations',
+  listField: 'branches',
+  alsoRefresh: [queryKeys.users, queryKeys.inventory],
 });

@@ -307,7 +307,7 @@ export function createSeed(): AppState {
     cutOptions: [],
     receivings: [],
     catalogFiles: [],
-    stockCounts: [],
+    physicalCounts: [],
     platform: {
       signedIn: false,
       ownerName: 'LAP IT Owner',

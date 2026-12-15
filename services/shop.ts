@@ -4,12 +4,11 @@ import {
   findVisibleChildren, findVisibleChildrenOf, findVisibleTopCategories, type CardRow,
 } from '../prisma/helper/shop';
 import { z } from 'zod';
-import { catalogPhotoUrl } from '../lib/storage';
 import { shopBranchSchema, type ShopUnit } from '../schema/shop';
 
 export type ShopBranch = { id: string; code: string; name: string };
-export type ShopCategory = { id: string; slug: string; name: string; color: string | null; imageUrl: string | null };
-export type ShopProductCard = { id: string; name: string; priceCents: number; unit: ShopUnit; imageUrl: string | null; categoryColor: string | null };
+export type ShopCategory = { id: string; slug: string; name: string };
+export type ShopProductCard = { id: string; name: string; priceCents: number; unit: ShopUnit; imageUrl: string | null };
 export type ShopProductDetail = ShopProductCard & {
   description: string | null;
   size: string | null;
@@ -21,18 +20,16 @@ export type ShopProductDetail = ShopProductCard & {
   category: ShopCategory;
 };
 
-type CategoryRow = { id: string; slug: string; name: string; color: string | null; imageKey: string | null };
-const toCategory = (c: CategoryRow): ShopCategory => ({ id: c.id, slug: c.slug, name: c.name, color: c.color, imageUrl: catalogPhotoUrl(c.imageKey) });
+type CategoryRow = { id: string; slug: string; name: string };
+const toCategory = (c: CategoryRow): ShopCategory => ({ id: c.id, slug: c.slug, name: c.name });
 
 function toCard(p: CardRow): ShopProductCard {
-  const cat = p.productCategories[0]?.category;
   return {
     id: p.id,
     name: p.name,
     priceCents: p.branchProducts[0]?.priceCents ?? 0,
     unit: p.unit,
     imageUrl: p.productImages[0]?.url ?? null,
-    categoryColor: cat?.color ?? cat?.parent?.color ?? null,
   };
 }
 
@@ -94,7 +91,6 @@ export async function getShopProduct(branchId: string, id: string): Promise<Shop
   if (!cat) return null;
   return {
     ...toCard(p),
-    categoryColor: cat.color ?? cat.parent?.color ?? null,
     description: p.description,
     size: p.size,
     soldByWeight: p.soldByWeight,

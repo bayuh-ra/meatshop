@@ -22,7 +22,7 @@ const CARD = (branchId: string) => ({
   name: true,
   unit: true,
   productImages: { orderBy: { sortOrder: 'asc' as const }, take: 1, select: { url: true, altText: true } },
-  productCategories: { select: { category: { select: { id: true, color: true, parent: { select: { color: true } } } } }, take: 1 },
+  productCategories: { select: { category: { select: { id: true } } }, take: 1 },
   branchProducts: { where: { branchId }, select: { priceCents: true }, take: 1 },
 });
 
@@ -30,13 +30,13 @@ export type CardRow = Prisma.ProductGetPayload<{ select: ReturnType<typeof CARD>
 
 export function findOfferedBranches() {
   return prisma.branch.findMany({
-    where: { status: 'active', OR: [{ deliveryEnabled: true }, { pickupEnabled: true }] },
+    where: { type: 'store', status: 'active', OR: [{ deliveryEnabled: true }, { pickupEnabled: true }] },
     orderBy: { code: 'asc' },
     select: { id: true, code: true, name: true },
   });
 }
 
-const CATEGORY = { id: true, slug: true, name: true, color: true, imageKey: true, sortOrder: true, parentId: true } as const;
+const CATEGORY = { id: true, slug: true, name: true, sortOrder: true, parentId: true } as const;
 
 export function findVisibleTopCategories() {
   return prisma.category.findMany({ where: { ...visibleCategory, parentId: null }, orderBy: { sortOrder: 'asc' }, select: CATEGORY });
@@ -75,7 +75,7 @@ export function findProductDetail(branchId: string, id: string) {
     select: {
       ...CARD(branchId),
       productImages: { orderBy: { sortOrder: 'asc' }, select: { url: true, altText: true } },
-      productCategories: { where: { category: visibleCategory }, take: 1, select: { category: { select: { ...CATEGORY, parent: { select: { color: true } } } } } },
+      productCategories: { where: { category: visibleCategory }, take: 1, select: { category: { select: CATEGORY } } },
       description: true,
       size: true,
       soldByWeight: true,

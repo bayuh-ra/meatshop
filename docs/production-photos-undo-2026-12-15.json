@@ -1,0 +1,670 @@
+{
+ "note": "Sample photos added to production. To undo: delete product_images with these storage keys, set categories.image_key to null for these ids, then delete the files.",
+ "photos": [
+  {
+   "kind": "categories",
+   "id": "01a278f0-6c00-7349-9d57-0bc404f67892",
+   "name": "Chicken",
+   "photo": "chicken-wings",
+   "key": "categories/a50643e9-6067-4843-be36-9d5fbb97e304.jpg"
+  },
+  {
+   "kind": "categories",
+   "id": "01a278f0-6c01-752c-97a6-bdf304eedecd",
+   "name": "Pork",
+   "photo": "pork-belly",
+   "key": "categories/413c9d24-26a0-4be1-87c4-af2a2610de8a.jpg"
+  },
+  {
+   "kind": "categories",
+   "id": "01a278f0-6c01-752c-97a6-c0d4f09a9e9a",
+   "name": "Processed",
+   "photo": "hotdog-links",
+   "key": "categories/f46f2a11-cf82-4b4e-84f3-d2ce30253667.jpg"
+  },
+  {
+   "kind": "categories",
+   "id": "01a278f0-6c02-758a-9c5a-fc5873d71c21",
+   "name": "Pet food",
+   "photo": "dog-kibble",
+   "key": "categories/15544e05-7b70-49f7-b134-f08ade338d34.jpg"
+  },
+  {
+   "kind": "categories",
+   "id": "01a278f0-6c02-758a-9c5b-010595ba55cb",
+   "name": "Rice",
+   "photo": "rice",
+   "key": "categories/e8e2cf9f-a172-4c6b-a72a-9712cca50de6.jpg"
+  },
+  {
+   "kind": "categories",
+   "id": "01a278f0-6c02-758a-9c5b-06a2544f92cf",
+   "name": "Beef",
+   "photo": "beef-steak",
+   "key": "categories/7cbbd4e6-8165-4013-886b-ec1a3b30d053.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cae-7534-80b4-bee29bc9b59e",
+   "name": "Beef Paklay",
+   "photo": "tripe",
+   "key": "products/d1f36e7e-908a-428e-87f8-b7cb1fca802c.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca6-7425-80ac-b104e83f5749",
+   "name": "Winner Cooked Ham 250 Grams",
+   "photo": "ham-whole",
+   "key": "products/997b86e6-883f-4873-bc98-38db7f980901.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca9-72c4-b728-b5284231edc5",
+   "name": "Holiday Quekiam 220g",
+   "photo": "kikiam",
+   "key": "products/283e6c9f-1fcb-42b0-9e2f-29b7af0ee6e0.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca2-729e-8935-110daa6b06b1",
+   "name": "Virginia French Fries 1kg",
+   "photo": "fries",
+   "key": "products/0f73c51c-7875-42c5-9f2d-1b8fa2b42f03.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cab-7012-9012-22e39c27aac5",
+   "name": "Beefies Lots A Cheese Regular 230g",
+   "photo": "cheesedog-cut",
+   "key": "products/2ebfbe24-636f-44f1-b3e5-3dd84cddb813.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca8-75c6-911d-18163694b8ed",
+   "name": "Kohaku 10kls",
+   "photo": "rice",
+   "key": "products/8073b651-f6eb-4034-bb50-8dadc07beeb4.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9c-76fd-a4e4-3a1f72140c66",
+   "name": "V160 10kg",
+   "photo": "rice",
+   "key": "products/f1873c53-2556-4ab8-a01a-e9192d0f706b.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9c-76fd-a4e4-3135f673bf12",
+   "name": "DD 5kg",
+   "photo": "rice-tub",
+   "key": "products/9b91b92a-d5b8-473e-bcff-daeee388635e.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9b-71ff-8df8-41cc2f450574",
+   "name": "Atay",
+   "photo": "chicken-liver",
+   "key": "products/5316a6bb-b8d6-4080-bc14-313daf7113c6.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cac-704f-8e79-d0863ee0e772",
+   "name": "Beef Ikog",
+   "photo": "beef-oxtail",
+   "key": "products/4878924e-0b7c-474f-97a8-4a4a901f56c3.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9b-71ff-8df8-4769865da29e",
+   "name": "Batikolon",
+   "photo": "gizzard",
+   "key": "products/d6e13462-5cc1-424d-882b-5388076ce9b5.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9c-76fd-a4e4-2eef8663059d",
+   "name": "DD 1kg",
+   "photo": "rice",
+   "key": "products/80cf8362-3e32-4eab-b6d5-f2b3fc30b339.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9d-7139-ba20-665180baba9c",
+   "name": "Big Shot Balls 1kg Cheese",
+   "photo": "cheese-balls",
+   "key": "products/82acb8dd-5c9c-41f6-952e-cb0194408728.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9b-71ff-8df8-4e52432366a5",
+   "name": "Chorizo",
+   "photo": "chorizo-links",
+   "key": "products/c5722c80-3efc-4f73-9f62-9c5dfb2c1b97.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9d-7139-ba20-63278a0480f3",
+   "name": "Big Shot 1kg Regular",
+   "photo": "hotdog-two",
+   "key": "products/cd94840b-b175-48ca-a3f2-0ecd3a96ee8e.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9c-76fd-a4e4-340807d71f48",
+   "name": "Kohaku 5kg",
+   "photo": "rice-tub",
+   "key": "products/9ed8bfe7-bc5b-4c29-971f-0dabd1b877dc.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9f-73ea-866d-aed02f0f7d22",
+   "name": "Krunchy Chicken Poppers 200g",
+   "photo": "poppers",
+   "key": "products/7d27cc8d-0893-4772-ad07-ec041016e2ff.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cac-704f-8e79-c222fdfe04d7",
+   "name": "Beefies 1kg",
+   "photo": "hotdog-links",
+   "key": "products/8a54d354-8e7e-4684-b5f5-a3e49249c35d.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca1-748f-a3aa-c96c32f6e995",
+   "name": "Tocino Jms",
+   "photo": "tocino-pan",
+   "key": "products/6eb346bb-cf63-46b8-90ec-0982dd35fa9b.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca3-7679-9969-7978d52aa34d",
+   "name": "Virginia Prenium 250g",
+   "photo": "hotdog-short",
+   "key": "products/a5e623e1-3afd-4f1c-bfab-81f751961acf.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca2-729e-8935-0d01c2106d77",
+   "name": "Virginia Chicken With Cheese Jumbo 250g",
+   "photo": "cheesedog-cut",
+   "key": "products/51e019f0-e257-43c1-a9a6-24844ac407ad.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cab-7012-9012-313b2de9f08c",
+   "name": "Potato Kingdom French Fries",
+   "photo": "fries",
+   "key": "products/7e2b7405-85cf-466f-a804-85d875dbf436.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca9-72c4-b728-af93ba3584aa",
+   "name": "Bingo Hotdog 250g",
+   "photo": "hotdog-short",
+   "key": "products/68123107-9d1b-482e-b7c9-79e04d7bbf8e.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cae-7534-80b4-cd05299ddfcf",
+   "name": "Tinae Pork",
+   "photo": "pork-intestine",
+   "key": "products/1108fa7b-d298-46bc-a109-486d2abf49ff.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9e-771f-9a28-5e79d631933d",
+   "name": "Burger Patties 225g",
+   "photo": "burger-patties",
+   "key": "products/bdce7781-13b5-405a-a2e4-e556035a419b.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9c-76fd-a4e4-1f29c94cc6a4",
+   "name": "Bbq",
+   "photo": "pork-bbq",
+   "key": "products/9c28e1ad-7ad8-4f92-a1a9-4600f92c8a28.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cad-760e-9a3c-133b3b9e7288",
+   "name": "Buo",
+   "photo": "chicken-whole",
+   "key": "products/3fd76087-a9b4-42ef-bf80-cdb2f7e0fd5f.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca8-75c6-911d-1094ba21b175",
+   "name": "Bacon Cut 500g",
+   "photo": "bacon-raw",
+   "key": "products/42690994-778c-498f-ac68-d271fd909272.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca1-748f-a3aa-c3c86065bdb5",
+   "name": "TJ Hotdog 1kg Without Cheese",
+   "photo": "hotdog-links",
+   "key": "products/85881d32-dcc2-4afd-9982-2afacf14a11e.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca0-7510-8c43-c1122193ce57",
+   "name": "New Yorker Cheese Filled Hotdog 1kg",
+   "photo": "cheesedog-cut",
+   "key": "products/24c6ee35-1026-44b7-8f75-d548d0e6b812.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca8-75c6-911d-1e8cba3eeaa9",
+   "name": "Krunchy Chicken Poppers 450g",
+   "photo": "poppers",
+   "key": "products/5d9791dd-62ce-47d6-876b-23ec5fa75ac0.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cad-760e-9a3c-04aa05348aea",
+   "name": "Beef Tiil",
+   "photo": "cow-feet",
+   "key": "products/b5d4ba02-ff40-4de4-a6d6-10cc41495c29.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cae-7534-80b4-c3a58b65aa8a",
+   "name": "Beef Panit",
+   "photo": "cow-skin",
+   "key": "products/e18c3fb0-f555-4ed3-a5a7-675fafcda784.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6caf-7281-8e69-55181c287adc",
+   "name": "Sari Pork",
+   "photo": "cat-pork",
+   "key": "products/ea7a02b4-e3b3-47e5-8c16-c9644bd0c52f.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cae-7534-80b4-c925577bd03b",
+   "name": "Ribs Pork",
+   "photo": "pork-ribs",
+   "key": "products/e1234092-f7fe-444c-a495-efb18d970704.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca2-729e-8935-0a6e4b302d17",
+   "name": "Virginia Chicken Tocino 180g",
+   "photo": "tocino",
+   "key": "products/ecb43eb8-94e5-4ce2-9c63-b06b2ad37b3e.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9f-73ea-866d-9d3075479c36",
+   "name": "Chicken Popcorn",
+   "photo": "popcorn-chicken",
+   "key": "products/f78b66e6-0ca2-4753-b245-02c4d24d6a56.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cad-760e-9a3c-0ffdd58c1e3f",
+   "name": "Beef Ulo",
+   "photo": "cow-head",
+   "key": "products/0c5bba37-6092-4431-a2ac-ccea2eccb4cc.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca0-7510-8c43-b9c5ebcdacd2",
+   "name": "Longganiza Roll",
+   "photo": "longganisa",
+   "key": "products/ebfb3f96-7671-4391-bb75-352bbb21d81f.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca9-72c4-b728-bbd3d4c64d50",
+   "name": "Krunchy Chcken Poppers 450g",
+   "photo": "poppers",
+   "key": "products/0a8ce9fc-746f-4153-8d56-8df7e19c158f.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9c-76fd-a4e4-250a6acafc91",
+   "name": "Dogfood",
+   "photo": "dog-kibble",
+   "key": "products/02c76633-d3fa-4abc-9f6a-62a11c2c9506.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9b-71ff-8df8-4b65ff2a7a1a",
+   "name": "Frozen Jowl",
+   "photo": "pork-jowl",
+   "key": "products/c62453b7-0f1b-45f9-a7cf-9f9e38e92f36.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca9-72c4-b728-bef1867b56d0",
+   "name": "Marinated Chicken",
+   "photo": "chicken-thigh",
+   "key": "products/7fd4a605-d6c7-4ef6-bcee-7f2a3122541b.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9e-771f-9a28-648f9ce20102",
+   "name": "Champion 250g",
+   "photo": "hotdog-short",
+   "key": "products/991090ac-d0e8-47f6-8814-d4e96e7793b6.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9d-7139-ba20-5ff79ea0b6e9",
+   "name": "V160 1kg",
+   "photo": "rice",
+   "key": "products/24e05ec3-76db-4443-84a2-3be98d974b3d.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9c-76fd-a4e4-20ceaa3a56a0",
+   "name": "Skinless Chorizo",
+   "photo": "skinless",
+   "key": "products/2df77520-f58e-40ec-ab01-8a713bf4364c.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca0-7510-8c43-c7308f2b304e",
+   "name": "New Yorker Hotdog 1kg",
+   "photo": "hotdog-two",
+   "key": "products/27d2be92-3747-4a9a-9c00-118014f9b5fa.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9f-73ea-866d-a625545f86ef",
+   "name": "Krunchy Chicken Nuggets 180g",
+   "photo": "nuggets-plate",
+   "key": "products/06b21b5a-85dd-471e-99a9-07fe3027a65c.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca0-7510-8c43-bcd6f3f5522d",
+   "name": "Meaty Embutido",
+   "photo": "embutido-rolls",
+   "key": "products/b086d258-475d-4ee2-8393-617d545fce38.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9c-76fd-a4e4-2ac4d7a43552",
+   "name": "DD 10kg",
+   "photo": "rice",
+   "key": "products/79e4bdd4-eb15-4f04-a894-a9180ff24b95.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9e-771f-9a28-6de76742ad55",
+   "name": "Champion Chicken Loaf 200g",
+   "photo": "loaf-slices",
+   "key": "products/e1f7a678-63e7-4263-89c4-014bf33c1969.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca8-75c6-911d-0e811040c61a",
+   "name": "Big Shot Chicken Soimai 1kg",
+   "photo": "siomai",
+   "key": "products/fa434c6a-a043-466d-a7c8-8377fd6e474f.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6caa-753d-a1f3-71d82d03c276",
+   "name": "Bulaklak",
+   "photo": "bulaklak",
+   "key": "products/b31e7f5f-a2b5-4012-b339-229baa5af637.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9e-771f-9a28-723c958a2af9",
+   "name": "Champion Chicken Roll",
+   "photo": "embutido-rolls",
+   "key": "products/8f94b06e-7f4d-44d9-9201-26ffa583baae.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cac-704f-8e79-c74b3f4866a3",
+   "name": "Beef Unod",
+   "photo": "beef-tbone",
+   "key": "products/c74d34eb-1c16-4a0c-aa17-00168d70255a.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9d-7139-ba20-6f64b32abde6",
+   "name": "Breakfast Ham",
+   "photo": "ham-sliced",
+   "key": "products/7a42a710-505f-48b3-8bd0-eda1d9500bcd.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca2-729e-8935-15551fbbbc1b",
+   "name": "Virginia Pork Tocino 200g",
+   "photo": "tocino-raw",
+   "key": "products/af58622e-f8f9-4fc0-b765-7adc8094db73.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cac-704f-8e79-ccf8da70b967",
+   "name": "Beef Maskara",
+   "photo": "beef-raw",
+   "key": "products/17c22baf-e915-49bb-8148-723c5c7dad89.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cad-760e-9a3c-0b3d270b4a25",
+   "name": "Beef Yagbols",
+   "photo": "testicles",
+   "key": "products/9cee975c-dd93-4eea-b6e8-1f3980546593.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca8-75c6-911d-1743c83ebc0d",
+   "name": "Lumpia",
+   "photo": "lumpia",
+   "key": "products/0437bc4b-b372-4357-a0fc-1425263d81c9.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9f-73ea-866d-a20d80887549",
+   "name": "Cocktail 500g",
+   "photo": "cocktail-sausage",
+   "key": "products/fac2e8ab-3bf1-47bd-9ff6-8a223859cca3.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9b-71ff-8df8-3dbb549723ae",
+   "name": "Cuttings",
+   "photo": "cat-chicken",
+   "key": "products/5bb9c73b-0aa0-41ee-be66-7717bfebe1dc.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca7-766a-9e19-2bb2ba8a6b58",
+   "name": "Winner Sweet Ham 250g",
+   "photo": "ham-strips",
+   "key": "products/9f2c9d92-60d9-4dcb-bbe3-cb5f7e53a388.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cab-7012-9012-27bea699d9e3",
+   "name": "Cocktail 250g Virginia",
+   "photo": "cocktail-sausage",
+   "key": "products/c0ee52b9-4335-4c07-8eed-8dcdeab6fc18.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca3-7679-9969-7ffd242e0e4c",
+   "name": "Virginia Sisig Roll",
+   "photo": "sisig",
+   "key": "products/4de7a10c-c16b-4634-936d-b889d6e5eefa.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca7-766a-9e19-2f63f5de8789",
+   "name": "Empilya",
+   "photo": "dog-bowl",
+   "key": "products/6162e3c0-9f2e-4b56-b614-1f3a2380f47e.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6caa-753d-a1f3-787e395f1d69",
+   "name": "TJ Hotdog Cocktail 250g",
+   "photo": "cocktail-sausage",
+   "key": "products/7ac3f48d-1002-4a77-909d-cca953652aa7.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9d-7139-ba20-697489eda356",
+   "name": "Big Shot Balls 500g With Cheese",
+   "photo": "cheese-balls",
+   "key": "products/170fa69e-1556-480e-b18b-e2ef7f5a8f8a.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9f-73ea-866d-a8adac5ac825",
+   "name": "Krunchy Chicken Nuggets 420g",
+   "photo": "nuggets-box",
+   "key": "products/2b63eaae-7ba3-40b2-9eee-14f4ae0bd072.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cae-7534-80b4-c467c64b9763",
+   "name": "Unod Pork",
+   "photo": "pork-chop",
+   "key": "products/54fcfe50-1f4f-40e9-acc8-9f203226f06c.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca9-72c4-b728-b09f460220bc",
+   "name": "Bingo Chicken Nuggets 200g",
+   "photo": "nuggets",
+   "key": "products/501c8c12-5c6f-40ef-8167-85cddd6a6724.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca7-766a-9e19-35523f3734c5",
+   "name": "Kohaku 1kl",
+   "photo": "rice",
+   "key": "products/68653744-1754-437b-b760-ef74e2c3c060.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca1-748f-a3aa-b98a3573a9ec",
+   "name": "Pure Foods Chicken Breast Nuggets 135g",
+   "photo": "nuggets",
+   "key": "products/8cdcc7ab-3582-4296-a6ee-69a456a16457.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9e-771f-9a28-620a49af1c00",
+   "name": "Champion 1kg",
+   "photo": "hotdog-links",
+   "key": "products/366fcfce-4c4f-4af4-b223-adf2fc5556ac.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9e-771f-9a28-7b0039b4199b",
+   "name": "Champion Tocino Roll",
+   "photo": "tocino-raw",
+   "key": "products/d4fa1c3b-afc7-466a-bc28-0d2a79fbf393.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9e-771f-9a28-68807e22353b",
+   "name": "Champion Chicken Hotdog 250g",
+   "photo": "hotdog-plate",
+   "key": "products/e88762c1-f642-45cc-b4d8-14fc6f7cca20.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6caa-753d-a1f3-740d74f8b6f8",
+   "name": "TJ Cheesedog 230g",
+   "photo": "cheesedog-cut",
+   "key": "products/8c5e1f54-71dc-48d2-bab1-c6bd354924eb.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca2-729e-8935-0788e282b7c7",
+   "name": "Virginia Chicken Regular 250g",
+   "photo": "hotdog-plate",
+   "key": "products/99923597-6e0c-4985-a412-4f5de7808db8.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cac-704f-8e79-cb88e8786260",
+   "name": "Beef Ribs",
+   "photo": "beef-rib",
+   "key": "products/0b3b8c91-40ad-45cd-8a0f-200883ee6c25.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cab-7012-9012-2a749026d927",
+   "name": "Ulo",
+   "photo": "pig-head",
+   "key": "products/4de6fd8f-6c1a-41c3-9655-6e828f719ff5.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9d-7139-ba20-59c79da1c7eb",
+   "name": "V160 5kg",
+   "photo": "rice-tub",
+   "key": "products/481bcef8-a6ab-480b-9ce7-d04535974c0c.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca3-7679-9969-7583a3bb90bf",
+   "name": "Virginia Premium 1kg",
+   "photo": "hotdog-links",
+   "key": "products/5507c4b8-aaf5-4ad7-97ec-a761e7a7614e.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca1-748f-a3aa-c593dfb743e8",
+   "name": "TJ Hotdog With Cheese 1kl",
+   "photo": "cheesedog-cut",
+   "key": "products/d87ed637-0671-46ff-80f5-1a762ba1ba8a.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6caa-753d-a1f3-6c5fa1d7fb87",
+   "name": "Magnolia Chorizo",
+   "photo": "chorizo-links",
+   "key": "products/4effb79b-c552-4987-9c4f-b4cf2884779a.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca7-766a-9e19-300559a3eeba",
+   "name": "Panit Baboy",
+   "photo": "pork-skin",
+   "key": "products/89622bfe-5859-41c8-8a35-a2e6ca8222ce.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6c9e-771f-9a28-76c84443fea0",
+   "name": "Champion Hotdog Cheese 250g",
+   "photo": "cheesedog-cut",
+   "key": "products/33e3ec22-21b0-45f5-b0cf-3caf636df4b8.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6caa-753d-a1f3-7eeba97bdb28",
+   "name": "Beefies Hotdog Regular 230g",
+   "photo": "hotdog-plate",
+   "key": "products/5ac1ac82-b2dd-44b1-8455-1c4cda487c6a.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6cab-7012-9012-2d00f3f733f8",
+   "name": "Joint",
+   "photo": "pork-hock",
+   "key": "products/beded404-0e27-4827-925d-ba6cea3c7428.jpg"
+  },
+  {
+   "kind": "products",
+   "id": "01a278f0-6ca1-748f-a3aa-bf2c0d254aa2",
+   "name": "TJ Regular 230g",
+   "photo": "hotdog-short",
+   "key": "products/80727de2-6b99-4f8c-b92d-4d683a8512c8.jpg"
+  }
+ ]
+}

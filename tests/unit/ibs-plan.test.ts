@@ -1,105 +1,77 @@
 import { describe, expect, it } from 'vitest';
-import type { IbsItem } from '../../lib/ibs/parse-items';
-import { planImport, titleCase, type ClassMap, type ExistingProduct } from '../../lib/ibs/plan-import';
+import { checkRow, guessCategory, guessStorage, parsePrice, startRows, titleCase } from '../../lib/ibs/plan-import';
+import type { ImportRow } from '../../types/product';
 
-const item = (o: Partial<IbsItem> = {}): IbsItem => ({
-  code: 'Item-00143', posName: 'RIBS PORK', posClass: 'PORK', unit: 'kg', priceCents: 29000, taxCode: 'NV',
-  active: true, seniorDiscount: false, barcode: null, reorder: 0, line: 2, ...o,
+describe('guessCategory', () => {
+  it.each([
+    ['BEEF', 'BEEF UNOD', 'Beef'],
+    ['PORK', 'RIBS PORK', 'Pork'],
+    ['FROZEN JOWL', 'JOWL', 'Pork'],
+    ['MANOK', 'ATAY', 'Chicken'],
+    ['MANOK', 'MARINATED CHICKEN', 'Chicken'],
+    ['CHORIZO', 'CHORIZO DE CEBU', 'Processed'],
+    ['RICE', 'DD 10KG', 'Rice'],
+    ['DOGFOOD', 'PEDIGREE', 'Pet food'],
+    ['FROZEN', 'KRUNCHY CHICKEN POPPERS 450g', 'Processed'],
+    ['FROZEN', 'beefies 1kg', 'Processed'],
+    ['FROZEN', 'CHICKEN NUGGETS', 'Processed'],
+    ['JMS PRODUCT', 'TOCINO JMS', 'Processed'],
+    ['FROZEN', 'CHICKEN WINGS', 'Chicken'],
+    ['FROZEN', 'BEEF CUBES', 'Beef'],
+    ['FROZEN', 'CHAMPION 250G', null],
+    ['FROZEN', 'HAMBURGER BUN', null],
+  ])('%s / %s → %s', (cls, name, out) => expect(guessCategory(cls, name, 10000)).toBe(out));
+
+  it('gives ₱1 and ₱0 items no category, whatever the class', () => {
+    expect(guessCategory('LAMAS', 'LAMAS', 100)).toBeNull();
+    expect(guessCategory('BEEF', 'BEEF', 0)).toBeNull();
+  });
 });
-const existing = (o: Partial<ExistingProduct> = {}): ExistingProduct => ({
-  id: 'p1', sku: 'Item-00143', posName: 'RIBS PORK', unit: 'kg', priceCents: 29000, posTaxCode: 'NV',
-  isActive: true, specialDiscountEligible: false, barcode: null, online: false, ...o,
+
+describe('guessStorage', () => {
+  it.each([['FROZEN', 'frozen'], ['JMS PRODUCT', 'frozen'], ['RICE', 'shelf'], ['dogfood', 'shelf'], ['PORK', 'fresh'], ['ANYTHING', 'fresh']])('%s → %s', (cls, out) =>
+    expect(guessStorage(cls)).toBe(out));
 });
-const maps: ClassMap[] = [
-  { posClass: 'PORK', categoryId: 'cat-pork', storage: 'fresh', skip: false },
-  { posClass: 'LAMAS', categoryId: null, storage: null, skip: true },
-];
 
-describe('planImport', () => {
-  it('new items go to create', () => {
-    const plan = planImport([item()], [], [], maps);
-    expect(plan.create.map((i) => i.code)).toEqual(['Item-00143']);
-    expect(plan.update).toEqual([]);
+describe('parsePrice', () => {
+  it.each([['290', 29000], ['290.5', 29050], [' 180.0000 ', 18000], ['0', 0], ['1000000', 100_000_000], ['1,200.00', 120_000], ['12,345', 1_234_500]])('%s is fine', (t, cents) => expect(parsePrice(t)).toEqual({ cents }));
+  it.each([['', 'Enter a price'], ['abc', 'Price is not a number'], ['-5', 'Price is not a number'], ['1,50', 'Price is not a number'], ['250.505', 'Use up to 2 decimals'], ['1000000.01', 'Use ₱1,000,000 or less']])(
+    '"%s" → %s', (t, problem) => expect(parsePrice(t)).toEqual({ problem }));
+});
+
+const draft = { name: 'Ribs Pork', price: '290.00', unit: 'kg' as const, storage: 'fresh' as const, categoryId: null, newCategoryName: 'Pork' as const };
+
+describe('checkRow', () => {
+  it('accepts a complete row', () => expect(checkRow(draft, false)).toEqual({ problems: [], notices: [], active: true }));
+  it('lists everything that must be fixed', () =>
+    expect(checkRow({ ...draft, name: ' ', price: '', unit: null, newCategoryName: null }, false).problems).toEqual([
+      'Enter a name', 'Enter a price', 'Pick a UOM', 'Pick a category',
+    ]));
+  it('refuses a name over 80 characters', () => expect(checkRow({ ...draft, name: 'x'.repeat(81) }, false).problems).toEqual(['Use 80 characters or fewer for the name']));
+  it('₱1 is only a notice, and needs no category', () =>
+    expect(checkRow({ ...draft, price: '1', newCategoryName: null }, false)).toEqual({ problems: [], notices: ['₱1 or less: imported as inactive'], active: false }));
+  it('a real price makes a ₱1 item active again', () => expect(checkRow({ ...draft, price: '55' }, false).active).toBe(true));
+  it('an item inactive in iBS stays inactive at any price', () =>
+    expect(checkRow({ ...draft, newCategoryName: null }, true)).toEqual({ problems: [], notices: ['Inactive in iBS: imported as inactive'], active: false }));
+});
+
+const row = (o: Partial<ImportRow> = {}): ImportRow => ({
+  code: 'A1', posName: 'RIBS PORK', name: 'Ribs Pork', price: '290.00', unit: 'kg', storage: 'fresh', category: 'Pork', inactiveInIbs: false, ...o,
+});
+
+describe('startRows', () => {
+  it('uses an existing top-level category with the same name in any case', () => {
+    const [r] = startRows([row()], [{ id: 'sub', name: 'Pork', parentId: 'x' }, { id: 'c1', name: 'PORK', parentId: null }], true);
+    expect(r).toMatchObject({ categoryId: 'c1', newCategoryName: null, include: true, flagged: false });
   });
-
-  it('identical items count as unchanged', () => {
-    const plan = planImport([item()], [], [existing()], maps);
-    expect(plan.unchanged).toBe(1);
-    expect(plan.update).toEqual([]);
+  it('plans a new category when there is none', () => {
+    expect(startRows([row()], [], true)[0]).toMatchObject({ categoryId: null, newCategoryName: 'Pork', flagged: false });
   });
-
-  it('lists a price change', () => {
-    const plan = planImport([item({ priceCents: 30000 })], [], [existing()], maps);
-    expect(plan.update[0].changes).toEqual([{ field: 'price', from: '₱290.00', to: '₱300.00' }]);
+  it('asks for a category when the user cannot create one', () => {
+    expect(startRows([row()], [], false)[0]).toMatchObject({ categoryId: null, newCategoryName: null, flagged: true });
   });
-
-  it('lists name, active, discount, tax and barcode changes', () => {
-    const plan = planImport(
-      [item({ posName: 'PORK RIBS', active: false, seniorDiscount: true, taxCode: 'VI', barcode: '480' })], [], [existing()], maps,
-    );
-    expect(plan.update[0].changes.map((c) => c.field)).toEqual(['posName', 'active', 'seniorDiscount', 'tax', 'barcode']);
-  });
-
-  it('skips items in a Don\'t import class', () => {
-    const plan = planImport([item({ code: 'Item-00017', posClass: 'LAMAS' })], [], [], maps);
-    expect(plan.skipped.map((i) => i.code)).toEqual(['Item-00017']);
-    expect(plan.create).toEqual([]);
-  });
-
-  it('skips existing products of a class marked Don\'t import later', () => {
-    const plan = planImport([item({ posClass: 'LAMAS', priceCents: 1 })], [], [existing()], maps);
-    expect(plan.skipped).toHaveLength(1);
-    expect(plan.update).toEqual([]);
-    expect(plan.notInFile).toEqual([]);
-  });
-
-  it('reports unmapped classes once each', () => {
-    const plan = planImport(
-      [item({ posClass: 'BEEF' }), item({ code: 'B2', posClass: 'BEEF' }), item({ code: 'F1', posClass: 'FROZEN' })], [],
-      [], [...maps, { posClass: 'FROZEN', categoryId: null, storage: 'frozen', skip: false }],
-    );
-    expect(plan.unmappedClasses).toEqual(['BEEF', 'FROZEN']);
-  });
-
-  it('an online product priced 0 goes offline', () => {
-    const plan = planImport([item({ priceCents: 0 })], [], [existing({ online: true })], maps);
-    expect(plan.goOffline).toEqual([{ id: 'p1', sku: 'Item-00143', reason: 'price_zero' }]);
-  });
-
-  it('an online product made inactive goes offline', () => {
-    const plan = planImport([item({ active: false })], [], [existing({ online: true })], maps);
-    expect(plan.goOffline).toEqual([{ id: 'p1', sku: 'Item-00143', reason: 'inactive' }]);
-  });
-
-  it('an offline product priced 0 does not go offline', () => {
-    expect(planImport([item({ priceCents: 0 })], [], [existing()], maps).goOffline).toEqual([]);
-  });
-
-  it('warns about a ₱1 placeholder price', () => {
-    const plan = planImport([item({ priceCents: 100 })], [], [], maps);
-    expect(plan.warnings).toEqual([{ sku: 'Item-00143', message: 'Price ₱1.00 looks like a placeholder' }]);
-  });
-
-  it('lists products missing from the file', () => {
-    const plan = planImport([], [], [existing()], maps);
-    expect(plan.notInFile).toEqual([{ id: 'p1', sku: 'Item-00143' }]);
-  });
-
-  it('does not list a product whose row had an error as missing', () => {
-    const plan = planImport([], [{ line: 2, code: 'Item-00143', message: 'Price is not a number' }], [existing()], maps);
-    expect(plan.notInFile).toEqual([]);
-    expect(plan.errors).toHaveLength(1);
-  });
-
-  it('flags a unit change', () => {
-    const plan = planImport([item({ unit: 'piece' })], [], [existing()], maps);
-    expect(plan.update[0].unitChanged).toBe(true);
-    expect(plan.warnings).toEqual([{ sku: 'Item-00143', message: 'Unit changes from kg to piece; weight settings will be cleared' }]);
-  });
-
-  it('category set on create only', () => {
-    const plan = planImport([item({ posClass: 'PORK', priceCents: 30000 })], [], [existing()], maps);
-    expect(plan.update[0].changes.some((c) => (c.field as string) === 'category')).toBe(false);
+  it('flags notices and problems', () => {
+    expect(startRows([row({ price: '1.00', category: null }), row({ unit: null }), row()], [], true).map((r) => r.flagged)).toEqual([true, true, false]);
   });
 });
 

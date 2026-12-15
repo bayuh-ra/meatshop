@@ -11,7 +11,7 @@ vi.mock('../../lib/storage', () => ({ catalogPhotoUrl: (k: string | null) => k }
 
 import { listHomeCategories, pickShopBranch } from '../../services/shop';
 
-const top = (id: string) => ({ id, slug: id, name: id, color: null, imageKey: null, sortOrder: 1, parentId: null });
+const top = (id: string) => ({ id, slug: id, name: id, sortOrder: 1, parentId: null });
 
 beforeEach(() => vi.clearAllMocks());
 

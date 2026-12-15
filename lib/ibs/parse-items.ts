@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { HttpError } from '../http';
+import { parsePrice } from './plan-import';
 
 // Reads an iBS POS item export (SQLyog "Export as CSV" of `SELECT * FROM mydinein.inv_refitem`, column names ticked).
 // Real exports are tab-separated plain ASCII; comma CSV, a UTF-8 BOM, 1/0 booleans and Windows-1252 text are also accepted.
@@ -8,8 +9,11 @@ export type IbsItem = {
   code: string;
   posName: string;
   posClass: string;
-  unit: 'kg' | 'piece';
-  priceCents: number;
+  /** Null = unknown unit; staff pick one on the import screen. */
+  unit: 'kg' | 'piece' | null;
+  /** Null = missing or bad price; `priceText` is what the file says. */
+  priceCents: number | null;
+  priceText: string;
   taxCode: string | null;
   active: boolean;
   seniorDiscount: boolean;
@@ -21,7 +25,7 @@ export type IbsItem = {
 
 export type RowError = { line: number; code: string | null; message: string };
 
-/** Class key for items with no iBS class, so they can be mapped or skipped like any other class. */
+/** Class of items that have none in iBS. */
 export const NO_CLASS = '(NO CLASS)';
 
 export const MAX_ROWS = 5000;
@@ -45,7 +49,7 @@ const DISPLAY: Record<string, string> = {
   tax: 'Tax', active: 'active', withsc: 'withSC', barcode: 'barcode', reorder: 'Reorder',
 };
 
-const UNITS: Record<string, IbsItem['unit']> = { kilo: 'kg', pc: 'piece' };
+const UNITS: Record<string, 'kg' | 'piece'> = { kilo: 'kg', pc: 'piece' };
 
 export function fileHash(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
@@ -119,21 +123,17 @@ export function parseIbsItems(bytes: Uint8Array): { items: IbsItem[]; errors: Ro
     const code = empty(get('code'));
     if (!code) { errors.push({ line, code: null, message: 'Missing item code' }); continue; }
 
-    const unitRaw = (get('unit') ?? '').trim();
-    const unit = UNITS[unitRaw.toLowerCase()];
-    if (!unit) { errors.push({ line, code, message: `Unknown unit ${unitRaw || '(blank)'} (use Kilo or PC)` }); continue; }
-
-    const priceRaw = (get('price') ?? '').trim();
-    if (!/^\d+(\.\d+)?$/.test(priceRaw)) { errors.push({ line, code, message: 'Price is not a number' }); continue; }
-    if (/\.\d{3,}$/.test(priceRaw.replace(/0+$/, ''))) { errors.push({ line, code, message: 'Price has more than 2 decimals' }); continue; }
-
+    // A bad unit or price is kept, so it can be fixed on the import screen.
+    const priceText = empty(get('price')) ?? '';
+    const price = parsePrice(priceText);
     const reorder = Number((get('reorder') ?? '').trim());
     parsed.push({
       code,
       posName: empty(get('posName')) ?? code,
       posClass: empty(get('posClass'))?.trim() || NO_CLASS,
-      unit,
-      priceCents: Math.round(Number(priceRaw) * 100),
+      unit: UNITS[(get('unit') ?? '').trim().toLowerCase()] ?? null,
+      priceCents: 'cents' in price ? price.cents : null,
+      priceText,
       taxCode: empty(get('tax')),
       active: bool(get('active')),
       seniorDiscount: bool(get('seniorDiscount')),
@@ -143,12 +143,12 @@ export function parseIbsItems(bytes: Uint8Array): { items: IbsItem[]; errors: Ro
     });
   }
 
-  // A code that appears twice can't be matched safely: reject every copy.
+  // A code that appears twice (in any case) can't be matched safely: reject every copy.
   const count = new Map<string, number>();
-  for (const it of parsed) count.set(it.code, (count.get(it.code) ?? 0) + 1);
+  for (const it of parsed) count.set(it.code.toLowerCase(), (count.get(it.code.toLowerCase()) ?? 0) + 1);
   const items: IbsItem[] = [];
   for (const it of parsed) {
-    if (count.get(it.code)! > 1) errors.push({ line: it.line, code: it.code, message: `Code ${it.code} appears twice` });
+    if (count.get(it.code.toLowerCase())! > 1) errors.push({ line: it.line, code: it.code, message: `Code ${it.code} appears twice` });
     else items.push(it);
   }
   errors.sort((a, b) => a.line - b.line);

@@ -1,7 +1,8 @@
 'use client';
 
-// Import from iBS: 1) pick the item export, 2) map classes and check the preview, 3) confirm.
-// Nothing is saved until Import is pressed; iBS itself is never written to.
+// Import from iBS: choose the file, check the products grouped by category, press Import.
+// The app fills everything in (lib/ibs/plan-import.ts); staff fix what is wrong. Nothing is saved until Import, and
+// iBS itself is never written to.
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
@@ -9,37 +10,32 @@ import { toast } from 'sonner';
 import { Upload } from 'lucide-react';
 import type { CategoryRow } from '@/types/category';
 import type { ImportPreview, ImportResult } from '@/types/product';
+import { SHOP_CATEGORIES, checkRow, startRows, type DraftRow } from '@/lib/ibs/plan-import';
 import { useConfirmImport, usePreviewImport } from '@/hooks/use-products';
 import { useCategories } from '@/hooks/use-categories';
-import { ApiError } from '@/lib/api-client';
+import { useWarnBeforeLeaving } from '@/hooks/use-warn-before-leaving';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { CatalogTabs } from '@/app/internal/catalog/_components/catalog-tabs';
 import { CARD, apiMessage } from '@/app/internal/catalog/_components/form-styles';
-import { ClassMapTable } from './class-map-table';
-import { PreviewList } from './preview-list';
+import { CategoryGroup } from './category-group';
+import type { CategoryOptions } from './import-row';
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+const LOSE_CHANGES = 'Your changes to this list are not imported yet and will be lost. Continue?';
+const NO_CATEGORY = 'No category';
 
 export function ImportWizard({ categories: initialCategories, canCreateCategories }: { categories: CategoryRow[]; canCreateCategories: boolean }) {
-  const { data: categories = [] } = useCategories(initialCategories);
+  const { data: categories = [], refetch: reloadCategories } = useCategories(initialCategories);
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [rows, setRows] = useState<DraftRow[]>([]);
+  const [edited, setEdited] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
   const previewMut = usePreviewImport();
   const confirmMut = useConfirmImport();
-
-  const runPreview = (f: File) => {
-    setResult(null);
-    previewMut.mutate(f, {
-      onSuccess: setPreview,
-      onError: (err) => {
-        setPreview(null);
-        toast.error(apiMessage(err));
-      },
-    });
-  };
+  useWarnBeforeLeaving(edited, LOSE_CHANGES);
 
   const onPick = (f: File | undefined) => {
     if (!f) return;
@@ -47,49 +43,94 @@ export function ImportWizard({ categories: initialCategories, canCreateCategorie
       toast.error('File is over 2 MB');
       return;
     }
+    if (edited && !window.confirm(LOSE_CHANGES)) return;
     setFile(f);
-    runPreview(f);
+    setResult(null);
+    setPreview(null);
+    setRows([]);
+    setEdited(false);
+    previewMut.mutate(f, {
+      onSuccess: (p) => {
+        setPreview(p);
+        setRows(startRows(p.rows, categories, canCreateCategories));
+      },
+      onError: (err) => toast.error(apiMessage(err)),
+    });
   };
+
+  const onChange = (code: string, patch: Partial<DraftRow>) => {
+    setEdited(true);
+    setRows((all) => all.map((r) => (r.code === code ? { ...r, ...patch } : r)));
+  };
+
+  const ticked = rows.filter((r) => r.include);
+  const toFix = ticked.filter((r) => checkRow(r, r.inactiveInIbs).problems.length > 0).length;
 
   const onConfirm = () => {
     if (!file || !preview) return;
     confirmMut.mutate(
-      { file, fileHash: preview.fileHash },
+      {
+        file,
+        fileHash: preview.fileHash,
+        rows: ticked.map(({ code, name, price, unit, storage, categoryId, newCategoryName }) => ({ code, name, price, unit, storage, categoryId, newCategoryName })),
+      },
       {
         onSuccess: (r) => {
           setResult(r);
           setPreview(null);
+          setRows([]);
+          setEdited(false);
           toast.success('Import finished');
         },
-        onError: (err) => {
+        // The list stays as it is, so nothing typed is lost. Only a category someone deleted is cleared, to pick again.
+        onError: async (err) => {
           toast.error(apiMessage(err));
-          // The file or the mapping changed since the preview: show the fresh picture.
-          if (err instanceof ApiError && (err.code === 'FILE_CHANGED' || err.code === 'UNMAPPED')) runPreview(file);
+          const { data } = await reloadCategories();
+          if (!data) return;
+          const ids = new Set(data.map((c) => c.id));
+          setRows((all) => all.map((r) => (r.categoryId && !ids.has(r.categoryId) ? { ...r, categoryId: null } : r)));
         },
       },
     );
   };
 
-  const blocked = !preview || preview.unmappedClasses.length > 0;
-  const nothingToDo = preview && preview.create.length + preview.update.length + preview.goOffline.length + preview.missingBranchRows === 0;
+  // Group the rows: anything flagged first, then one group per category in the shop's order.
+  const labelOf = new Map(categories.map((c) => [c.id, c.parentName ? `${c.parentName} › ${c.name}` : c.name]));
+  const flagged = rows.filter((r) => r.flagged);
+  const groups = new Map<string, DraftRow[]>();
+  for (const r of rows) {
+    if (r.flagged) continue;
+    const label = (r.categoryId ? labelOf.get(r.categoryId) : r.newCategoryName) ?? NO_CATEGORY;
+    groups.set(label, [...(groups.get(label) ?? []), r]);
+  }
+  const rank = (label: string) => {
+    const i = SHOP_CATEGORIES.findIndex((c) => c.toLowerCase() === label.toLowerCase());
+    return i === -1 ? SHOP_CATEGORIES.length : i;
+  };
+  const sorted = [...groups].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b));
+
+  const topNames = new Set(categories.filter((c) => !c.parentId).map((c) => c.name.trim().toLowerCase()));
+  const options: CategoryOptions = {
+    existing: categories.map((c) => ({ id: c.id, label: labelOf.get(c.id)! })).sort((a, b) => a.label.localeCompare(b.label)),
+    toCreate: canCreateCategories ? SHOP_CATEGORIES.filter((c) => !topNames.has(c.toLowerCase())) : [],
+  };
 
   return (
     <div className="min-w-0">
-      <CatalogTabs active="products" />
       <PageHeader
         eyebrow="Products"
         title="Import from iBS"
-        description="iBS is the source of truth for item codes, names, prices and units. Export the item list from iBS and load it here. Nothing changes until you press Import."
+        description="Bring in the items already in iBS. Only new items are added; products already here are never changed. Nothing is saved until you press Import."
       />
+      <CatalogTabs active="import" canImport />
 
       <div className="space-y-4">
         <section className={CARD} aria-labelledby="file-title">
           <h2 id="file-title" className="text-lg font-semibold text-foreground">1. Choose the iBS export</h2>
-          <p className="mt-1 text-sm text-muted-foreground">In SQLyog, run this query and export the result as CSV or tab-separated (up to 2 MB):</p>
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-sm text-foreground">SELECT * FROM mydinein.inv_refitem;</pre>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Tick <strong>Add column names</strong> when exporting.
+          <p className="mt-1 text-sm text-muted-foreground">
+            In SQLyog, run this query and export the result as CSV with <strong>Add column names</strong> ticked (up to 2 MB):
           </p>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-sm text-foreground">SELECT * FROM mydinein.inv_refitem;</pre>
           <input
             ref={inputRef}
             type="file"
@@ -120,11 +161,26 @@ export function ImportWizard({ categories: initialCategories, canCreateCategorie
           <section className={CARD} aria-live="polite">
             <h2 className="text-lg font-semibold text-foreground">Import finished</h2>
             <p className="mt-2 text-sm text-foreground">
-              {plural(result.created, 'product', 'products')} added, {result.updated.toLocaleString()} updated, {result.unchanged.toLocaleString()} unchanged,{' '}
-              {result.skipped.toLocaleString()} skipped, {result.errors.toLocaleString()} rows with errors, {result.wentOffline.toLocaleString()} taken offline.
+              {plural(result.created, 'product', 'products')} added
+              {result.inactive > 0 && `, ${result.inactive.toLocaleString()} of them inactive`}
+              {result.alreadyInApp > 0 && `. ${plural(result.alreadyInApp, 'item was', 'items were')} already in the webapp`}
+              {result.notImported > 0 && `. ${plural(result.notImported, 'item was', 'items were')} not ticked`}.
             </p>
-            <p className="mt-2 text-sm text-muted-foreground">New products start offline. Add photos and switch them online per branch.</p>
-            <Button asChild className="mt-3">
+            <p className="mt-2 text-sm text-muted-foreground">New products start offline and new categories start hidden. Add photos, then switch them on.</p>
+            {result.changeInIbs.length > 0 && (
+              <div className="mt-4 rounded-lg bg-muted p-3">
+                <h3 className="text-sm font-semibold text-foreground">Also change these in iBS</h3>
+                <p className="mt-1 text-sm text-muted-foreground">You changed their price or UOM here, so receipts will be wrong until iBS matches.</p>
+                <ul className="mt-2 space-y-1 text-sm text-foreground">
+                  {result.changeInIbs.map((c) => (
+                    <li key={c.code}>
+                      {c.code} · {c.posName}: <strong>{c.price}</strong> per {c.unit}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <Button asChild className="mt-4">
               <Link href="/internal/catalog/products">Go to Products</Link>
             </Button>
           </section>
@@ -132,45 +188,61 @@ export function ImportWizard({ categories: initialCategories, canCreateCategorie
 
         {preview && (
           <>
-            <ClassMapTable
-              key={preview.fileHash + preview.unmappedClasses.join()}
-              classes={preview.classes} categories={categories}
-              canCreateCategories={canCreateCategories}
-              onSaved={() => file && runPreview(file)}
-            />
-
-            <section className={CARD} aria-labelledby="preview-title">
-              <h2 id="preview-title" className="text-lg font-semibold text-foreground">2. Check the changes</h2>
-              <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                {[
-                  ['New', preview.create.length],
-                  ['Updated', preview.update.length],
-                  ['Unchanged', preview.unchanged],
-                  ['Errors', preview.errors.length],
-                ].map(([label, n]) => (
-                  <div key={label} className="rounded-lg bg-muted p-3">
-                    <dt className="text-muted-foreground">{label}</dt>
-                    <dd className="text-2xl font-semibold text-foreground">{Number(n).toLocaleString()}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-
-            <PreviewList preview={preview} />
-
-            <section className={CARD}>
-              <h2 className="text-lg font-semibold text-foreground">3. Import</h2>
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">2. Check the products</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                {preview.unmappedClasses.length
-                  ? `Map these iBS classes first: ${preview.unmappedClasses.join(', ')}`
-                  : nothingToDo
-                    ? 'Everything already matches iBS. Nothing to import.'
-                    : 'New products are added offline. Prices update on every active branch.'}
+                {plural(rows.length, 'new item', 'new items')} in this file
+                {preview.alreadyInApp > 0 && ` · ${preview.alreadyInApp.toLocaleString()} already in the webapp`}. Click a category to see its products.
               </p>
-              <Button className="mt-3" onClick={onConfirm} disabled={blocked || !!nothingToDo || confirmMut.isPending || previewMut.isPending}>
-                {confirmMut.isPending ? 'Importing…' : 'Import'}
-              </Button>
-            </section>
+            </div>
+
+            {rows.length === 0 && <p className={CARD}>Nothing new to import. Every item in this file is already in the webapp or can&apos;t be read.</p>}
+
+            <div className="space-y-2">
+              {flagged.length > 0 && (
+                <CategoryGroup
+                  key={`${preview.fileHash}-check`}
+                  title="Needs checking"
+                  hint="Fix or untick the ones in red. The others are only notices."
+                  rows={flagged}
+                  options={options}
+                  startOpen
+                  disabled={confirmMut.isPending}
+                  onChange={onChange}
+                />
+              )}
+              {sorted.map(([label, list]) => (
+                <CategoryGroup key={`${preview.fileHash}-${label}`} title={label} rows={list} options={options} disabled={confirmMut.isPending} onChange={onChange} />
+              ))}
+            </div>
+
+            {preview.errors.length > 0 && (
+              <section className={CARD}>
+                <h3 className="font-semibold text-foreground">Can&apos;t be imported ({preview.errors.length.toLocaleString()})</h3>
+                <p className="mt-1 text-sm text-muted-foreground">Fix these in iBS, then export again.</p>
+                <ul className="mt-2 space-y-1 text-sm text-foreground">
+                  {preview.errors.map((e) => (
+                    <li key={e.line}>Line {e.line}: {e.message}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {rows.length > 0 && (
+              <section className={CARD}>
+                <h2 className="text-lg font-semibold text-foreground">3. Import</h2>
+                <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
+                  {toFix > 0
+                    ? `${plural(toFix, 'product needs', 'products need')} fixing or unticking first.`
+                    : ticked.length === 0
+                      ? 'Tick at least one product.'
+                      : 'Products are added offline, so shoppers see nothing yet.'}
+                </p>
+                <Button className="mt-3" onClick={onConfirm} disabled={toFix > 0 || ticked.length === 0 || confirmMut.isPending}>
+                  {confirmMut.isPending ? 'Importing…' : `Import ${plural(ticked.length, 'product', 'products')}`}
+                </Button>
+              </section>
+            )}
           </>
         )}
       </div>

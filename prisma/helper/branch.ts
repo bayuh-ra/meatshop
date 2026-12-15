@@ -8,6 +8,7 @@ const ROW = {
   id: true,
   code: true,
   name: true,
+  type: true,
   phone: true,
   email: true,
   openingHours: true,
@@ -18,16 +19,30 @@ const ROW = {
 } as const;
 
 export function findBranches() {
-  return prisma.branch.findMany({ select: ROW, orderBy: [{ code: 'asc' }] });
+  return prisma.branch.findMany({ select: ROW, orderBy: [{ type: 'asc' }, { code: 'asc' }] });
 }
 
 export function findBranchById(id: string, db: Db = prisma) {
-  return db.branch.findUnique({ where: { id }, select: { id: true, status: true } });
+  return db.branch.findUnique({ where: { id }, select: { id: true, status: true, type: true } });
 }
 
-/** Branches that count toward the plan limit (every status except closed). */
+/** Branches that count toward the plan limit (every status except closed). Storage locations don't count. */
 export function countOpenBranches(db: Db = prisma) {
-  return db.branch.count({ where: { status: { not: 'closed' } } });
+  return db.branch.count({ where: { type: 'store', status: { not: 'closed' } } });
+}
+
+export async function findLocationCodes(db: Db): Promise<string[]> {
+  return (await db.branch.findMany({ where: { code: { startsWith: 'LOC-' } }, select: { code: true } })).map((b) => b.code);
+}
+
+/** True when a branch or location still has stock in any batch, expired or not. */
+export async function hasStock(branchId: string, db: Db): Promise<boolean> {
+  return !!(await db.inventoryBatch.findFirst({ where: { quantity: { gt: 0 }, branchProduct: { branchId } }, select: { id: true } }));
+}
+
+/** Transfers not yet received, to or from here. */
+export function countOpenTransfers(branchId: string, db: Db): Promise<number> {
+  return db.stockTransfer.count({ where: { status: { in: ['requested', 'dispatched'] }, OR: [{ fromBranchId: branchId }, { toBranchId: branchId }] } });
 }
 
 /**

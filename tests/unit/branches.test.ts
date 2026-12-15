@@ -9,6 +9,8 @@ const { prisma } = vi.hoisted(() => ({
   },
 }));
 vi.mock('../../lib/db', () => ({ prisma }));
+const { fillBranchProducts } = vi.hoisted(() => ({ fillBranchProducts: vi.fn() }));
+vi.mock('../../services/product-rows', () => ({ fillBranchProducts }));
 
 import { branchSchema, updateBranchSchema } from '../../schema/branch';
 import { createBranch, updateBranch } from '../../services/branches';
@@ -74,6 +76,26 @@ describe('branch schemas', () => {
   it('rejects an email over 254 characters when adding', () =>
     expect(branchSchema.safeParse({ ...base, email: `${'a'.repeat(250)}@x.com` }).success).toBe(false));
   it('rejects an empty update', () => expect(updateBranchSchema.safeParse({}).success).toBe(false));
+});
+
+describe('products at a new branch', () => {
+  it('are added when a branch is created active, not when paused', async () => {
+    await createBranch(admin, branchSchema.parse(base));
+    expect(fillBranchProducts).toHaveBeenCalledWith('actor', id(1), prisma);
+    fillBranchProducts.mockClear();
+    await createBranch(admin, branchSchema.parse({ ...base, status: 'paused' }));
+    expect(fillBranchProducts).not.toHaveBeenCalled();
+  });
+  it.each([['paused', 'active', 1], ['closed', 'active', 1], ['active', 'active', 0], ['active', 'paused', 0]] as const)('status %s to %s fills %i time(s)', async (from, to, times) => {
+    prisma.branch.findUnique.mockResolvedValue({ id: id(1), status: from });
+    await updateBranch(admin, id(1), updateBranchSchema.parse({ status: to }));
+    expect(fillBranchProducts).toHaveBeenCalledTimes(times);
+  });
+  it('are left alone when only the name changes', async () => {
+    prisma.branch.findUnique.mockResolvedValue({ id: id(1), status: 'active' });
+    await updateBranch(admin, id(1), updateBranchSchema.parse({ name: 'New name' }));
+    expect(fillBranchProducts).not.toHaveBeenCalled();
+  });
 });
 
 describe('createBranch', () => {

@@ -1,13 +1,14 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
 import { queryKeys } from '@/constants/query-keys';
 import { ApiError, apiFetch } from '@/lib/api-client';
-import type { updateProductSchema } from '@/schema/product';
-import type { ClassMap, ImportPreview, ImportResult, ProductRow } from '@/types/product';
+import type { ImportRowInput, createProductSchema, updateProductSchema } from '@/schema/product';
+import type { ImportPreview, ImportResult, OnlineManyResult, ProductDetailRow, ProductRow } from '@/types/product';
 
 type UpdateProductValues = z.input<typeof updateProductSchema>;
+export type CreateProductValues = z.input<typeof createProductSchema>;
 
 /** POST a multipart form; errors come back as ApiError like apiFetch. */
 async function postForm<T>(url: string, form: FormData): Promise<T> {
@@ -22,9 +23,13 @@ async function postForm<T>(url: string, form: FormData): Promise<T> {
   return data;
 }
 
+/** A product change also shows in Price Lists and Inventory. */
+const refreshAll = (qc: QueryClient) =>
+  Promise.all([queryKeys.products, queryKeys.pricing, queryKeys.inventory].map((queryKey) => qc.invalidateQueries({ queryKey })));
+
 function useRefresh() {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: queryKeys.products });
+  return () => refreshAll(qc);
 }
 
 export function useProducts(initial?: ProductRow[]) {
@@ -32,6 +37,37 @@ export function useProducts(initial?: ProductRow[]) {
     queryKey: queryKeys.products,
     queryFn: async () => (await apiFetch<{ products: ProductRow[] }>('/api/admin/products')).products,
     initialData: initial,
+  });
+}
+
+/** One product. Not kept after leaving its page, so opening it again never shows an old copy. */
+export function useProduct(initial: ProductDetailRow) {
+  return useQuery({
+    queryKey: [...queryKeys.products, initial.id],
+    queryFn: async () => (await apiFetch<{ product: ProductDetailRow }>(`/api/admin/products/${initial.id}`)).product,
+    initialData: initial,
+    gcTime: 0,
+  });
+}
+
+export function useCreateProduct() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (values: CreateProductValues) => apiFetch<{ id: string; sku: string }>('/api/admin/products', { method: 'POST', body: values }),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiFetch<{ id: string }>(`/api/admin/products/${id}`, { method: 'DELETE' }),
+    // The open page still shows this product, so only the lists are refreshed, not the product itself.
+    onSuccess: ({ id }) => {
+      qc.setQueryData<ProductRow[]>(queryKeys.products, (cur) => cur?.filter((p) => p.id !== id));
+      for (const queryKey of [queryKeys.pricing, queryKeys.inventory]) void qc.invalidateQueries({ queryKey });
+      void qc.invalidateQueries({ queryKey: queryKeys.products, exact: true });
+    },
   });
 }
 
@@ -49,6 +85,15 @@ export function useSetOnline() {
   return useMutation({
     mutationFn: ({ id, branchId, online }: { id: string; branchId: string; online: boolean }) =>
       apiFetch<{ ok: true }>(`/api/admin/products/${id}/branches/${branchId}`, { method: 'PATCH', body: { online } }),
+    onSuccess: refresh,
+  });
+}
+
+/** Show or hide many products at one branch. */
+export function useSetOnlineMany() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: { ids: string[]; branchId: string; online: boolean }) => apiFetch<OnlineManyResult>('/api/admin/products/online', { method: 'PATCH', body }),
     onSuccess: refresh,
   });
 }
@@ -86,24 +131,17 @@ export function usePreviewImport() {
   });
 }
 
-export function useSaveClassMaps() {
+export function useConfirmImport() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (maps: ClassMap[]) => apiFetch<{ ok: true; created: number }>('/api/admin/pos-class-maps', { method: 'PUT', body: { maps } }),
-    // New categories may have been made from iBS classes.
-    onSuccess: ({ created }) => (created ? qc.invalidateQueries({ queryKey: queryKeys.categories }) : undefined),
-  });
-}
-
-export function useConfirmImport() {
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: ({ file, fileHash }: { file: File; fileHash: string }) => {
+    mutationFn: ({ file, fileHash, rows }: { file: File; fileHash: string; rows: ImportRowInput[] }) => {
       const fd = new FormData();
       fd.append('file', file);
       fd.append('fileHash', fileHash);
+      fd.append('rows', JSON.stringify(rows));
       return postForm<ImportResult>('/api/admin/products/import/confirm', fd);
     },
-    onSuccess: refresh,
+    // An import can also create categories.
+    onSuccess: () => Promise.all([refreshAll(qc), qc.invalidateQueries({ queryKey: queryKeys.categories })]),
   });
 }
