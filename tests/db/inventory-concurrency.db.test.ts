@@ -67,6 +67,14 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
+describe('a long delivery', () => {
+  it('saves 40 lines, which takes longer than the default 5 seconds on a slow link', async () => {
+    const lines = Array.from({ length: 40 }, (_, i) => ({ branchProductId: i % 2 ? hi : lo, quantity: '1', unitCost: '10', expiryDate: addDays(40 + i) }));
+    const { id } = await receiveStock(admin, { branchId: A, receiptNo: `DR-${STAMP}-long`, receivedAt: new Date().toISOString(), lines });
+    expect(await prisma.receivingLine.count({ where: { receivingId: id } })).toBe(40);
+  }, 70_000);
+});
+
 describe('receiving vs count completion on the same products', () => {
   it('never answers 500: both finish, or the loser gets 409', async () => {
     const statuses: number[] = [];

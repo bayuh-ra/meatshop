@@ -5,6 +5,7 @@ import { actorLabel } from '../../lib/actor-label';
 import { prisma } from '../../lib/db';
 import { canAccessBranch } from '../../lib/rbac/branch';
 import { invalid } from '../access/shared';
+import { TX_OPTIONS } from '../branches';
 import {
   countReceivingsWithPrefix,
   findActiveSuppliers,
@@ -104,5 +105,5 @@ export async function receiveStock(actor: SessionUser, input: ReceiveInput): Pro
       });
     }
     return receiving;
-  });
+  }, TX_OPTIONS);
 }
