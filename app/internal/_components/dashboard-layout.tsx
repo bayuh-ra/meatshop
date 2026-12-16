@@ -209,7 +209,7 @@ function Navbar({ crumbs, hideBranch }: { crumbs: Crumb[]; hideBranch?: boolean 
               <DropdownMenuItem onClick={() => { resetDemo(); toast.success('Demo data reset'); }}>
                 <RotateCcw className="w-4 h-4" /> Reset demo data
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => { if (confirmLeave()) void authClient.signOut().then(() => { router.replace(LOGIN.staff); router.refresh(); }); }}>
+              <DropdownMenuItem onClick={async () => { if (await confirmLeave()) void authClient.signOut().then(() => { router.replace(LOGIN.staff); router.refresh(); }); }}>
                 <LogOut className="w-4 h-4" /> Sign out
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -272,10 +272,10 @@ function GlobalSearch({ autoFocus, onDone }: { autoFocus?: boolean; onDone?: () 
     return [...orders, ...customers, ...products];
   }, [q, s.orders, s.customers, s.products, branchIds]);
 
-  const go = (href: string) => {
+  const go = async (href: string) => {
     // Links with a ?filter do a normal page load so the target page reads the filter on first render.
     if (href.includes('?')) window.location.assign(href);
-    else if (confirmLeave()) router.push(href);
+    else if (await confirmLeave()) router.push(href);
     else return;
     setQ('');
     setFocused(false);

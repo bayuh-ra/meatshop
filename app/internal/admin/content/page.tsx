@@ -17,6 +17,7 @@ import { can, cityName } from '@/lib/logic';
 import type { Banner } from '@/types';
 import { cn } from '@/lib/utils';
 import { ProductImage } from '@/components/product-image';
+import { useConfirm } from '@/components/providers/confirm-provider';
 
 // Literal class strings so Tailwind generates them.
 const GRADIENTS = [
@@ -75,6 +76,7 @@ const DEFAULT_SECTIONS = ['Banners carousel', 'Featured categories', 'Deals of t
 
 function HomeTab({ editable }: { editable: boolean }) {
   const s = useStore();
+  const confirm = useConfirm();
   const [dlg, setDlg] = useState<Banner | 'new' | null>(null);
   const [sections, setSections] = useState(DEFAULT_SECTIONS.map((name) => ({ name, on: true })));
   const [previewCity, setPreviewCity] = useState('all');
@@ -88,8 +90,8 @@ function HomeTab({ editable }: { editable: boolean }) {
     });
     toast.success(b.active ? 'Banner hidden' : 'Banner published', { description: 'Customer App home updates instantly.' });
   };
-  const delBanner = (b: Banner) => {
-    if (!confirm(`Delete banner “${b.title}”?`)) return;
+  const delBanner = async (b: Banner) => {
+    if (!(await confirm({ title: `Delete banner “${b.title}”?`, description: 'It is removed from the Customer App home.', confirmLabel: 'Delete', destructive: true }))) return;
     mutate((d) => {
       d.banners = d.banners.filter((x) => x.id !== b.id);
       addAudit(d, { module: 'Promotions', action: 'Delete banner', detail: `Banner “${b.title}” deleted` });

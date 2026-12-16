@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useConfirm } from '@/components/providers/confirm-provider';
 
 type Props = {
   modules: { id: string; key: string; name: string }[];
@@ -14,12 +15,13 @@ const OSWALD = { fontFamily: 'var(--font-oswald), Oswald, sans-serif' };
 
 export function PermissionsGrid({ modules, actions, permissions, perms }: Props) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const byPair = new Map(permissions.map((p) => [`${p.moduleId}:${p.actionId}`, p.id]));
 
   const toggle = async (moduleId: string, actionId: string, existingId: string | undefined) => {
-    if (existingId && !window.confirm('Delete this permission? It will also be removed from every role that has it.')) return;
+    if (existingId && !(await confirm({ title: 'Delete this permission?', description: 'It is also removed from every role that has it.', confirmLabel: 'Delete', destructive: true }))) return;
     const cell = `${moduleId}:${actionId}`;
     setBusy(cell);
     setError('');

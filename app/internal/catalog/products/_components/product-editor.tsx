@@ -21,6 +21,7 @@ import {
   BranchFields, CategoryFields, FieldError, PriceFields, TaxField, WeightFields, centsOf, gramsOf, priceInput, type BranchDraft, type Weights,
 } from './product-fields';
 import { BranchSwitch } from './online-switch';
+import { ProductDelete } from './product-delete';
 
 const STORAGE_LABEL: Record<StorageType, string> = { fresh: 'Fresh / chilled', frozen: 'Frozen', shelf: 'Shelf-stable' };
 const SECTION_TITLE = 'text-base font-semibold text-foreground';
@@ -34,6 +35,8 @@ type Props = {
   /** May change prices and the online switch per branch. */
   canSwitch: boolean;
   canRestock: boolean;
+  /** Shows the Delete button in the save bar. */
+  canDelete: boolean;
   /** Cost of the latest delivery, null before the first one. */
   deliveryCostCents: number | null;
 };
@@ -42,7 +45,7 @@ type Props = {
 const baseOf = (p: ProductDetailRow) => p.basePriceCents ?? p.branches[0]?.priceCents ?? null;
 const restockText = (p: ProductDetailRow, reorderPoint: number) => (reorderPoint ? fromBaseUnits(p.unit, reorderPoint) : '');
 
-export function ProductEditor({ product: p, categories, cuts, canSwitch, canRestock, deliveryCostCents }: Props) {
+export function ProductEditor({ product: p, categories, cuts, canSwitch, canRestock, canDelete, deliveryCostCents }: Props) {
   const update = useUpdateProduct();
   const photos = useProductPhotos(p.id);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -79,7 +82,7 @@ export function ProductEditor({ product: p, categories, cuts, canSwitch, canRest
   const typed = JSON.stringify([name, description, size, categoryId, storage, weights, basePrice, costPrice, at, cutIds, isActive, posName, barcode, taxCode, discount]);
   const [savedForm, setSavedForm] = useState(typed);
   const isDirty = typed !== savedForm;
-  useWarnBeforeLeaving(isDirty, 'Leave this product? Your changes are not saved.');
+  useWarnBeforeLeaving(isDirty, 'Your changes to this product are not saved.');
 
   const category = categories.find((c) => c.id === categoryId);
   const topId = category ? (category.parentId ?? category.id) : null;
@@ -325,12 +328,15 @@ export function ProductEditor({ product: p, categories, cuts, canSwitch, canRest
         </div>
       </div>
 
-      {/* Stays in view, so Save is reachable without scrolling. */}
+      {/* Stays in view, so Save and Delete are reachable without scrolling. */}
       <div className="sticky bottom-3 z-10 mt-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-card py-2 pl-4 pr-2 shadow-md">
         <p role="status" className="text-sm text-muted-foreground">{isDirty ? 'You have unsaved changes' : 'No unsaved changes'}</p>
-        <Button type="submit" className="h-11 px-8" disabled={update.isPending}>
-          {update.isPending ? 'Saving…' : 'Save'}
-        </Button>
+        <div className="flex items-center gap-2">
+          {canDelete && <ProductDelete product={p} />}
+          <Button type="submit" className="h-11 px-8" disabled={update.isPending}>
+            {update.isPending ? 'Saving…' : 'Save'}
+          </Button>
+        </div>
       </div>
     </form>
   );

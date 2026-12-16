@@ -14,6 +14,7 @@ import { SHOP_CATEGORIES, checkRow, startRows, type DraftRow } from '@/lib/ibs/p
 import { useConfirmImport, usePreviewImport } from '@/hooks/use-products';
 import { useCategories } from '@/hooks/use-categories';
 import { useWarnBeforeLeaving } from '@/hooks/use-warn-before-leaving';
+import { useConfirm } from '@/components/providers/confirm-provider';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { CatalogTabs } from '@/app/internal/catalog/_components/catalog-tabs';
@@ -22,7 +23,7 @@ import { CategoryGroup } from './category-group';
 import type { CategoryOptions } from './import-row';
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
-const LOSE_CHANGES = 'Your changes to this list are not imported yet and will be lost. Continue?';
+const LOSE_CHANGES = 'Your changes to this list are not imported yet and will be lost.';
 const NO_CATEGORY = 'No category';
 
 export function ImportWizard({ categories: initialCategories, canCreateCategories }: { categories: CategoryRow[]; canCreateCategories: boolean }) {
@@ -36,14 +37,15 @@ export function ImportWizard({ categories: initialCategories, canCreateCategorie
   const previewMut = usePreviewImport();
   const confirmMut = useConfirmImport();
   useWarnBeforeLeaving(edited, LOSE_CHANGES);
+  const confirm = useConfirm();
 
-  const onPick = (f: File | undefined) => {
+  const onPick = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > 2 * 1024 * 1024) {
       toast.error('File is over 2 MB');
       return;
     }
-    if (edited && !window.confirm(LOSE_CHANGES)) return;
+    if (edited && !(await confirm({ title: 'Load a different file?', description: 'Your changes to this list are not imported yet and will be lost.', confirmLabel: 'Load file', cancelLabel: 'Keep editing', destructive: true }))) return;
     setFile(f);
     setResult(null);
     setPreview(null);

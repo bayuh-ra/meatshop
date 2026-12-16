@@ -11,29 +11,45 @@ export function useWarnBeforeLeaving(on: boolean, message: string) {
     // Back can't be cancelled, so it first lands on a copy of this page; from there we ask.
     const addCopy = () => window.history.pushState(window.history.state, '');
     addCopy();
+    // One controller removes every listener at once, after the person agrees to leave.
+    const ac = new AbortController();
 
-    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
-    const onClick = (e: MouseEvent) => {
-      const link = (e.target as Element | null)?.closest?.('a[href]');
-      if (!link || link.getAttribute('target') === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (confirmLeave()) return;
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    const onBack = () => {
-      if (!confirmLeave()) return addCopy();
-      window.removeEventListener('popstate', onBack);
-      window.removeEventListener('beforeunload', onUnload);
-      window.history.back();
-    };
-    window.addEventListener('beforeunload', onUnload);
-    document.addEventListener('click', onClick, true);
-    window.addEventListener('popstate', onBack);
+    // Closing or refreshing the tab: only the browser's own box can do this, and it cannot be styled.
+    window.addEventListener('beforeunload', (e) => e.preventDefault(), { signal: ac.signal });
+
+    // A link click: hold the navigation, ask in the app's dialog, then follow the link if they agree.
+    document.addEventListener(
+      'click',
+      (e) => {
+        const link = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+        if (!link || link.getAttribute('target') === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        void confirmLeave().then((ok) => {
+          if (!ok) return;
+          ac.abort(); // stop intercepting, then let the same link go through
+          link.click();
+        });
+      },
+      { capture: true, signal: ac.signal },
+    );
+
+    // Browser Back: we are on the copy; ask, and either go back for real or push the copy again to stay.
+    window.addEventListener(
+      'popstate',
+      () => {
+        void confirmLeave().then((ok) => {
+          if (!ok) return addCopy();
+          ac.abort();
+          window.history.back();
+        });
+      },
+      { signal: ac.signal },
+    );
+
     return () => {
       setLeaveMessage(null);
-      window.removeEventListener('beforeunload', onUnload);
-      document.removeEventListener('click', onClick, true);
-      window.removeEventListener('popstate', onBack);
+      ac.abort();
     };
   }, [on, message]);
 }

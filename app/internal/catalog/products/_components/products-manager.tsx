@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useConfirm } from '@/components/providers/confirm-provider';
 import { Plus, Upload } from 'lucide-react';
 import type { CategoryRow } from '@/types/category';
 import type { ProductRow } from '@/types/product';
@@ -42,6 +43,7 @@ export function ProductsManager({ products: initial, lastImport, categories, bra
   const onFilter = (patch: Partial<ProductFilter>) => setFilter((cur) => ({ ...cur, ...patch }));
   const [adding, setAdding] = useState<'form' | 'saved' | null>(null);
   const typed = useRef(false);
+  const confirm = useConfirm();
 
   // Filters are kept in the address, so coming back from a product shows the same list.
   const query = filterQuery(filter);
@@ -60,8 +62,8 @@ export function ProductsManager({ products: initial, lastImport, categories, bra
     typed.current = false;
     setAdding('form');
   };
-  const closeAdd = () => {
-    if (adding === 'form' && typed.current && !window.confirm('Close without saving this product?')) return;
+  const closeAdd = async () => {
+    if (adding === 'form' && typed.current && !(await confirm({ title: 'Close without saving?', description: 'This product is not saved yet. Everything you typed will be lost.', confirmLabel: 'Discard', cancelLabel: 'Keep editing', destructive: true }))) return;
     setAdding(null);
   };
 
@@ -121,13 +123,12 @@ export function ProductsManager({ products: initial, lastImport, categories, bra
       <FormDialog
         isOpen={adding !== null}
         title={adding === 'saved' ? 'Product added' : 'Add product'}
-        description={adding === 'saved' ? 'One step left: iBS prints the receipts, so it needs this item too.' : 'One product for every branch, with a price and restock level for each.'}
-        className="sm:max-w-3xl"
+        description={adding === 'saved' ? 'One step left: iBS prints the receipts, so it needs this item too.' : `Item code: ${nextItemCode(products.map((p) => p.sku))}. Given automatically when you save.`}
+        className={adding === 'saved' ? undefined : 'md:max-h-[calc(100dvh-1.5rem)] md:max-w-[min(72rem,calc(100%-2rem))] md:gap-3'}
         keepOpenOnOutsideClick
         onClose={closeAdd}
       >
         <ProductCreate
-          nextCode={nextItemCode(products.map((p) => p.sku))}
           categories={categories}
           branches={branches}
           canSwitch={perms.switchOnline}

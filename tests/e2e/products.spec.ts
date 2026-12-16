@@ -134,20 +134,16 @@ test("admin checks the products by category, edits and imports", async ({ browse
   await rice.getByLabel("Category").selectOption({ label: "Rice" });
   await expect(page.getByRole("button", { name: /^Rice 1 item$/ })).toBeVisible();
   await page.screenshot({ path: "test-results/import-categories.png", fullPage: true });
-  // Leaving with changes asks first: browser Back, Log out, a link. Saying no keeps the changes.
-  const asked: string[] = [];
-  const refuse = (d: import("@playwright/test").Dialog) => { asked.push(d.message()); void d.dismiss(); };
-  page.on("dialog", refuse);
+  // Leaving with changes asks first, in the app's own dialog: browser Back, Log out, a link. Saying Stay keeps the changes.
+  const askLeave = page.getByRole("dialog", { name: "Leave without saving?" });
+  const stay = async () => { await expect(askLeave).toBeVisible(); await askLeave.getByRole("button", { name: "Stay" }).click(); await expect(askLeave).toHaveCount(0); };
   await page.evaluate(() => window.history.back());
-  await expect.poll(() => asked.length).toBe(1);
-  await page.evaluate(() => window.history.back());
-  await expect.poll(() => asked.length).toBe(2);
+  await stay();
   await page.getByRole("button", { name: "User menu" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
-  await expect.poll(() => asked.length).toBe(3);
+  await stay();
   await page.getByRole("link", { name: "Categories" }).first().click();
-  await expect.poll(() => asked.length).toBe(4);
-  page.off("dialog", refuse);
+  await stay();
   await expect(page).toHaveURL(/\/internal\/catalog\/import$/);
   await expect(ribs.getByLabel("Product name")).toHaveValue("Pork Ribs E2E");
 
@@ -186,8 +182,8 @@ test("admin adds a product, and switches an inactive one on", async ({ browser }
   const used = before.map((p) => /^item-(\d+)$/i.exec(p.sku)?.[1]).filter(Boolean).map(Number).sort((a, b) => a - b);
   const free = used.find((n) => !used.includes(n + 1))! + 1;
   const code = `Item-${String(free).padStart(5, "0")}`;
-  await expect(form.getByLabel("Item code")).toHaveValue(code);
-  await expect(form.getByLabel("Item code")).not.toBeEditable();
+  const popup = page.getByRole("dialog", { name: "Add product" });
+  await expect(popup).toContainText(`Item code: ${code}`);
   await form.getByLabel("Receipt name").fill(ADDED_NAME);
   await form.getByLabel("Display name").fill("Pork Belly E2E");
   // Weights are only for per-kilo products; a pack has its size instead.
@@ -220,7 +216,8 @@ test("admin adds a product, and switches an inactive one on", async ({ browser }
 
   // The next one gets the next free code.
   await card.getByRole("button", { name: "Add another" }).click();
-  await expect(form.getByLabel("Item code")).not.toHaveValue(code);
+  await expect(popup).toContainText("Item code: ");
+  await expect(popup).not.toContainText(code);
 
   // Its Details show what was typed, and a new base price moves the branches that use it.
   const addedId = (await product(code)).id;
@@ -256,7 +253,7 @@ test("admin adds a product, and switches an inactive one on", async ({ browser }
   await expect(page.getByRole("button", { name: "Add product" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Pork Belly E2E" })).toHaveCount(0);
   await page.getByRole("button", { name: "Add product" }).click();
-  await expect(form.getByLabel("Item code")).toHaveValue(code);
+  await expect(popup).toContainText(`Item code: ${code}`);
   await page.getByRole("button", { name: "Cancel" }).click();
 
   // LAMAS came in inactive at ₱1: refused online while inactive, and refused again at ₱1 once active.
@@ -289,16 +286,24 @@ test("admin adds a product, and switches an inactive one on", async ({ browser }
   await page.getByRole("tab", { name: "Price movement" }).click();
   await page.getByRole("tab", { name: "Details" }).click();
   await expect(grocery.getByLabel("Description")).toHaveValue("Only the description");
-  const leave = page.waitForEvent("dialog").then((d) => d.dismiss());
   await page.getByRole("link", { name: "Back to products" }).click();
-  await leave;
+  const askLeave2 = page.getByRole("dialog", { name: "Leave without saving?" });
+  await expect(askLeave2).toBeVisible();
+  await askLeave2.getByRole("button", { name: "Stay" }).click();
+  await expect(askLeave2).toHaveCount(0);
   await expect(grocery.getByLabel("Description")).toHaveValue("Only the description");
   await grocery.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Grocery saved")).toBeVisible();
   expect((await product("Item-00018")).isActive).toBe(true);
 
-  // A normal product goes online, and switching Active off takes it offline again.
+  // Choosing Leave in the dialog actually navigates away, dropping the unsaved edit.
+  await grocery.getByLabel("Description").fill("edited again, will be dropped");
   await page.getByRole("link", { name: "Back to products" }).click();
+  await expect(askLeave2).toBeVisible();
+  await askLeave2.getByRole("button", { name: "Leave" }).click();
+  await expect(page).toHaveURL(/\/catalog\/products(\?.*)?$/);
+
+  // A normal product goes online, and switching Active off takes it offline again.
   await list.getByRole("link", { name: "Pork Ribs E2E" }).click();
   const ribs = page.getByRole("form", { name: "Edit Pork Ribs E2E" });
   const branchSwitch = ribs.getByRole("switch", { name: /online at/ }).first();
@@ -376,14 +381,17 @@ test("the list shows one branch: cards, categories, prices and show/hide for man
   await list.getByRole("button", { name: "Hide from app" }).click();
   await expect.poll(async () => (await product("Item-00086")).branches.some((b) => b.isAvailable)).toBe(false);
 
-  // Add product is a pop-up: a click beside it keeps it open, and closing a half-typed one asks first.
+  // Add product is a pop-up: a click beside it keeps it open, and closing a half-typed one asks first — in the app's own dialog, not the browser's.
   await page.getByRole("button", { name: "Add product" }).click();
   const add = page.getByRole("dialog", { name: "Add product" });
   await add.getByLabel("Receipt name").fill("HALF TYPED");
   await page.mouse.click(5, 400);
   await expect(add).toBeVisible();
-  page.once("dialog", (d) => void d.dismiss());
   await page.keyboard.press("Escape");
+  const askClose = page.getByRole("dialog", { name: "Close without saving?" });
+  await expect(askClose).toBeVisible();
+  await askClose.getByRole("button", { name: "Keep editing" }).click();
+  await expect(askClose).toHaveCount(0);
   await expect(add.getByLabel("Receipt name")).toHaveValue("HALF TYPED");
   await page.screenshot({ path: "test-results/products-add-popup.png" });
 
@@ -391,14 +399,39 @@ test("the list shows one branch: cards, categories, prices and show/hide for man
   await expect(add.getByRole("button", { name: "Add product" })).toBeInViewport();
   expect(await add.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   await page.screenshot({ path: "test-results/products-add-popup-phone.png" });
-  page.once("dialog", (d) => void d.accept());
   await add.getByRole("button", { name: "Cancel" }).click();
+  await askClose.getByRole("button", { name: "Discard" }).click();
   await expect(add).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: "test-results/products-phone.png", fullPage: true });
   await page.setViewportSize({ width: 820, height: 1100 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: "test-results/products-tablet.png" });
+  await context.close();
+});
+
+test("Add product fits one screen on a tablet, laptop and computer", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { username, password } = adminCredentials();
+  const context = await newUiContext(browser);
+  const page = await loginStaffUi(context, username, password);
+  await page.goto("/internal/catalog/products");
+  await page.getByRole("button", { name: "Add product" }).click();
+  const add = page.getByRole("dialog", { name: "Add product" });
+  await expect(add.getByRole("checkbox", { name: "500 g", exact: true })).toBeVisible();
+  for (const [width, height] of [[1920, 950], [1366, 633], [1280, 650], [1024, 768], [768, 1024]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(400); // the pop-up glides to its new size
+    for (const unit of ["Per pack", "Per kilo"]) {
+      await add.getByRole("radio", { name: unit }).check();
+      const size = await add.evaluate((e) => ({ over: e.scrollHeight - e.clientHeight, wide: e.scrollWidth - e.clientWidth, top: e.getBoundingClientRect().top, left: e.getBoundingClientRect().left }));
+      expect.soft(size.over, `${width}x${height} ${unit}: pixels to scroll`).toBeLessThanOrEqual(0);
+      expect.soft(size.wide, `${width}x${height} ${unit}: pixels sideways`).toBeLessThanOrEqual(0);
+      expect.soft(Math.min(size.top, size.left), `${width}x${height} ${unit}: edge of the screen`).toBeGreaterThanOrEqual(8);
+    }
+    for (const label of ["Receipt name", "Base price", "Barcode", "Description"]) await expect.soft(add.getByLabel(label)).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: `test-results/add-fit-${width}.png` });
+  }
   await context.close();
 });
 

@@ -29,6 +29,13 @@ const EMPTY = {
 };
 const NO_WEIGHTS: Weights = { choices: [], min: '', est: '' };
 const NEW_BRANCH: BranchDraft & { online: boolean } = { price: '', restockLevel: '', online: false };
+/** Everything fits one screen from a tablet up: two or three columns, shorter fields, and a long branch list scrolls by itself. */
+const COLUMNS = cn(
+  'grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-x-6 md:gap-y-4 lg:grid-cols-3',
+  'md:[&_.h-10]:h-9 md:[&_.h-11]:h-9',
+  'md:[&_ul]:-mx-1 md:[&_ul]:max-h-[max(8.5rem,calc(100dvh-47rem))] lg:[&_ul]:max-h-[max(8.5rem,calc(100dvh-32rem))] md:[&_ul]:overflow-y-auto md:[&_ul]:px-1',
+);
+const HEADING = 'border-b border-border pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground';
 const WEIGHT_KEYS = ['weightChoicesG', 'minWeightG', 'estWeightG'];
 
 type Saved = { id: string; sku: string; posName: string; unit: Unit; price: string; online: boolean };
@@ -37,9 +44,7 @@ const priceText = (text: string) => {
   return 'cents' in p ? peso(p.cents) : text;
 };
 
-/** `nextCode` is what the item will most likely get; the server decides when it is saved. */
 type Props = {
-  nextCode: string;
   categories: CategoryRow[];
   branches: { id: string; name: string }[];
   canSwitch: boolean;
@@ -51,7 +56,7 @@ type Props = {
   onEdit?: (id: string) => void;
 };
 
-export function ProductCreate({ nextCode, categories, branches, canSwitch, onClose, onTyped, onStep, onEdit }: Props) {
+export function ProductCreate({ categories, branches, canSwitch, onClose, onTyped, onStep, onEdit }: Props) {
   const create = useCreateProduct();
   const [v, setV] = useState(EMPTY);
   const [weights, setWeights] = useState(NO_WEIGHTS);
@@ -137,88 +142,88 @@ export function ProductCreate({ nextCode, categories, branches, canSwitch, onClo
 
   return (
     <form onSubmit={onSave} onChange={onTyped} noValidate aria-label="Add product">
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-x-4">
-        <div className="sm:col-span-2">
-          <label htmlFor="n-sku" className={LABEL}>Item code</label>
-          <input id="n-sku" readOnly aria-describedby="n-sku-hint" className={cn(FIELD, 'mt-1.5 h-11 bg-muted font-semibold')} value={nextCode} />
-          <p id="n-sku-hint" className="mt-1.5 text-xs text-muted-foreground">Given automatically. After saving, type this code into iBS.</p>
-        </div>
-        {text('posName', 'Receipt name', 200, 'e.g. PORK BELLY')}
-        {text('name', 'Display name', 80, 'What shoppers see')}
-        <fieldset className="sm:col-span-2">
-          <legend className={LABEL}>Sold by</legend>
-          <div className="mt-1.5 grid grid-cols-3 gap-2">
-            {SOLD_BY.map((o) => (
-              <label key={o.unit} className={cn('flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-1 py-2.5 text-sm', v.unit === o.unit ? 'border-primary bg-primary/5 font-semibold' : 'border-border')}>
-                <input type="radio" name="n-unit" className="accent-primary" checked={v.unit === o.unit} onChange={() => { set({ unit: o.unit, size: '' }); clearErrors([...WEIGHT_KEYS, 'branches']); }} />
-                {o.label}
-              </label>
-            ))}
-          </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">This and the item code can&apos;t be changed later.</p>
-        </fieldset>
-        {v.unit === 'kg' && (
-          <div className="sm:col-span-2">
-            <WeightFields id="n" value={weights} errors={errors} canEditList={!!onEdit} onChange={(patch) => { setWeights((cur) => ({ ...cur, ...patch })); clearErrors(WEIGHT_KEYS); }} />
-          </div>
-        )}
-        {v.unit === 'pack' && text('size', 'Pack size or range', 40, 'e.g. 500g–550g')}
-        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:col-span-2 sm:gap-x-4">
+      <div className={COLUMNS}>
+        <section aria-labelledby="n-item" className="min-w-0 space-y-3">
+          <h3 id="n-item" className={HEADING}>Item</h3>
+          {text('posName', 'Receipt name', 200, 'e.g. PORK BELLY')}
+          {text('name', 'Display name', 80, 'What shoppers see')}
           <CategoryFields id="n" categories={categories} value={v.categoryId} errors={errors.categoryId} onChange={(categoryId) => set({ categoryId })} />
-          <div>
-            <label htmlFor="n-storage" className={LABEL}>Storage</label>
-            <select id="n-storage" className={cn(FIELD, 'mt-1.5 h-11')} value={v.storage} onChange={(e) => set({ storage: e.target.value as StorageType })}>
-              {STORAGE_TYPES.map((s) => (
-                <option key={s} value={s}>{STORAGE_LABEL[s]}</option>
-              ))}
-            </select>
-          </div>
-          <TaxField id="n" value={v.posTaxCode} errors={errors.posTaxCode} onChange={(code) => set({ posTaxCode: code as TaxCode })} />
-        </div>
-        <div className="sm:col-span-2">
-          <PriceFields id="n" unit={v.unit} price={v.price} cost={v.costPrice} errors={errors} priceKey="price" onChange={set} />
-        </div>
-        {branches.length > 0 && (
-          <div className="sm:col-span-2">
-          <BranchFields
-            unit={v.unit}
-            basePrice={v.price}
-            canPrice
-            canRestock
-            errors={errors.branches}
-            onChange={setBranch}
-            rows={branches.map((b) => ({
-              id: b.id,
-              name: b.name,
-              draft: at[b.id] ?? NEW_BRANCH,
-              online: canSwitch && (
-                <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <input type="checkbox" role="switch" className="size-4 accent-primary" aria-label={`Online at ${b.name}`} checked={at[b.id]?.online ?? false} onChange={(e) => setBranch(b.id, { online: e.target.checked })} />
-                  Online
-                </label>
-              ),
-            }))}
-          />
-          </div>
-        )}
-
-        <details className="sm:col-span-2">
-          <summary className="cursor-pointer text-sm font-semibold text-foreground">More details (optional)</summary>
-          <div className="mt-4 space-y-5">
-            {text('barcode', 'Barcode', 60)}
-            {v.unit !== 'pack' && text('size', 'Size', 40, 'e.g. 1 L')}
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="n-desc" className={LABEL}>Description</label>
-              <textarea id="n-desc" rows={3} className={cn(FIELD, 'mt-1.5 py-2.5')} value={v.description} maxLength={1000} onChange={(e) => set({ description: e.target.value })} />
+              <label htmlFor="n-storage" className={LABEL}>Storage</label>
+              <select id="n-storage" className={cn(FIELD, 'mt-1.5 h-11')} value={v.storage} onChange={(e) => set({ storage: e.target.value as StorageType })}>
+                {STORAGE_TYPES.map((s) => (
+                  <option key={s} value={s}>{STORAGE_LABEL[s]}</option>
+                ))}
+              </select>
             </div>
-            <label className="flex items-center gap-2 text-sm text-foreground">
-              <Checkbox checked={v.specialDiscountEligible} onCheckedChange={(c) => set({ specialDiscountEligible: c === true })} />
-              Senior / PWD discount applies
-            </label>
+            <TaxField id="n" value={v.posTaxCode} errors={errors.posTaxCode} onChange={(code) => set({ posTaxCode: code as TaxCode })} />
           </div>
-        </details>
+        </section>
+
+        <section aria-labelledby="n-selling" className="min-w-0 space-y-3">
+          <h3 id="n-selling" className={HEADING}>Selling</h3>
+          <fieldset>
+            <legend className={LABEL}>Sold by</legend>
+            <div className="mt-1.5 grid grid-cols-3 gap-2">
+              {SOLD_BY.map((o) => (
+                <label key={o.unit} className={cn('flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-1 py-2.5 text-sm md:py-2', v.unit === o.unit ? 'border-primary bg-primary/5 font-semibold' : 'border-border')}>
+                  <input type="radio" name="n-unit" className="accent-primary" checked={v.unit === o.unit} onChange={() => { set({ unit: o.unit, size: '' }); clearErrors([...WEIGHT_KEYS, 'branches']); }} />
+                  {o.label}
+                </label>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">Can&apos;t be changed later.</p>
+          </fieldset>
+          {v.unit === 'kg' && (
+            <WeightFields id="n" value={weights} errors={errors} canEditList={!!onEdit} onChange={(patch) => { setWeights((cur) => ({ ...cur, ...patch })); clearErrors(WEIGHT_KEYS); }} />
+          )}
+          {v.unit === 'pack' && text('size', 'Pack size or range', 40, 'e.g. 500g–550g')}
+          <PriceFields id="n" unit={v.unit} price={v.price} cost={v.costPrice} errors={errors} priceKey="price" onChange={set} />
+        </section>
+
+        <section aria-labelledby="n-more" className="min-w-0 space-y-3 md:col-span-2 lg:col-span-1">
+          <h3 id="n-more" className={HEADING}>{branches.length > 0 ? 'Branches and extras' : 'Extras'}</h3>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-x-6 lg:grid-cols-1">
+            {branches.length > 0 && (
+              <BranchFields
+                unit={v.unit}
+                basePrice={v.price}
+                canPrice
+                canRestock
+                errors={errors.branches}
+                onChange={setBranch}
+                rows={branches.map((b) => ({
+                  id: b.id,
+                  name: b.name,
+                  draft: at[b.id] ?? NEW_BRANCH,
+                  online: canSwitch && (
+                    <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <input type="checkbox" role="switch" className="size-4 accent-primary" aria-label={`Online at ${b.name}`} checked={at[b.id]?.online ?? false} onChange={(e) => setBranch(b.id, { online: e.target.checked })} />
+                      Online
+                    </label>
+                  ),
+                }))}
+              />
+            )}
+            <div className="space-y-3">
+              <div className={cn('grid gap-3', v.unit !== 'pack' && 'grid-cols-2')}>
+                {text('barcode', 'Barcode', 60, 'Optional')}
+                {v.unit !== 'pack' && text('size', 'Size', 40, 'e.g. 1 L')}
+              </div>
+              <div>
+                <label htmlFor="n-desc" className={LABEL}>Description</label>
+                <textarea id="n-desc" rows={2} className={cn(FIELD, 'mt-1.5 block resize-none py-2')} placeholder="Optional" value={v.description} maxLength={1000} onChange={(e) => set({ description: e.target.value })} />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-foreground">
+                <Checkbox checked={v.specialDiscountEligible} onCheckedChange={(c) => set({ specialDiscountEligible: c === true })} />
+                Senior / PWD discount applies
+              </label>
+            </div>
+          </div>
+        </section>
       </div>
-      <div className="sticky -bottom-6 z-10 -mx-6 mt-6 -mb-6 flex justify-end gap-2 rounded-b-xl border-t border-border bg-white px-6 py-4">
+      <div className="sticky -bottom-6 z-10 -mx-6 mt-6 -mb-6 flex justify-end gap-2 rounded-b-xl border-t border-border bg-white px-6 py-4 md:mt-4 md:py-3">
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving…' : 'Add product'}</Button>
       </div>

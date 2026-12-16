@@ -10,7 +10,7 @@ import type { ProductRow } from '@/types/product';
 import { useDeleteProduct } from '@/hooks/use-products';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { CARD, apiMessage } from '@/app/internal/catalog/_components/form-styles';
+import { apiMessage } from '@/app/internal/catalog/_components/form-styles';
 import { lastListHref } from './product-links';
 
 export function ProductDelete({ product: p }: { product: ProductRow }) {
@@ -32,12 +32,8 @@ export function ProductDelete({ product: p }: { product: ProductRow }) {
     });
 
   return (
-    <section className={`${CARD} mt-4 flex flex-wrap items-center justify-between gap-3`} aria-labelledby="p-delete-title">
-      <div className="min-w-0">
-        <h2 id="p-delete-title" className="text-base font-semibold text-foreground">Delete product</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">Only for products with no orders, deliveries or stock history. {p.sku} can then be used again.</p>
-      </div>
-      <Button type="button" variant="outline" className="text-destructive" onClick={() => onOpenChange(true)}>
+    <>
+      <Button type="button" variant="outline" className="h-11 text-destructive" onClick={() => onOpenChange(true)}>
         <Trash2 aria-hidden /> Delete product
       </Button>
 
@@ -60,6 +56,6 @@ export function ProductDelete({ product: p }: { product: ProductRow }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </>
   );
 }

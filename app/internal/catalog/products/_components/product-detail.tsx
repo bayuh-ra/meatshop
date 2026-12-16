@@ -16,7 +16,6 @@ import { useProduct } from '@/hooks/use-products';
 import { PageHeader } from '@/components/page-header';
 import { cn } from '@/lib/utils';
 import { peso } from '@/app/internal/catalog/_components/form-styles';
-import { ProductDelete } from './product-delete';
 import { ProductEditor } from './product-editor';
 import { CostTab, MovementTab, PriceTab, SupplierTab } from './product-history-tabs';
 import { PRODUCTS_PATH, lastListHref, unitLabel } from './product-links';
@@ -85,7 +84,7 @@ export function ProductDetail({ product: initial, categories, cuts, stock, price
   const panel = (key: string) => ({ role: 'tabpanel', id: `panel-${key}`, 'aria-labelledby': `tab-${key}` });
 
   return (
-    <div className="min-w-0">
+    <div className="flex min-h-[calc(100dvh-5.5rem)] min-w-0 flex-col sm:min-h-[calc(100dvh-6.5rem)] md:min-h-[calc(100dvh-8rem)]">
       <Link
         href={PRODUCTS_PATH}
         onClick={(e) => {
@@ -134,8 +133,7 @@ export function ProductDetail({ product: initial, categories, cuts, stock, price
       {/* Details stays in the page while another tab is open, so half-typed changes are kept. */}
       {perms.edit && (
         <div {...panel('details')} hidden={active !== 'details'}>
-          <ProductEditor product={p} categories={categories} cuts={cuts} canSwitch={perms.switchOnline} canRestock={perms.restock} deliveryCostCents={stock?.lastDelivery?.unitCostCents ?? null} />
-          {perms.delete && <ProductDelete product={p} />}
+          <ProductEditor product={p} categories={categories} cuts={cuts} canSwitch={perms.switchOnline} canRestock={perms.restock} canDelete={perms.delete} deliveryCostCents={stock?.lastDelivery?.unitCostCents ?? null} />
         </div>
       )}
       {stock && active === 'movements' && <div {...panel('movements')}><MovementTab rows={stock.movements} /></div>}
@@ -143,6 +141,8 @@ export function ProductDetail({ product: initial, categories, cuts, stock, price
       {prices && active === 'price' && <div {...panel('price')}><PriceTab rows={prices} /></div>}
       {stock && active === 'suppliers' && <div {...panel('suppliers')}><SupplierTab rows={stock.suppliers} unit={p.unit} /></div>}
 
+      {/* Pushes the record row to the bottom on short tabs; collapses on tall ones. */}
+      <div aria-hidden className="grow" />
       <dl aria-label="Record" className="mt-4 flex flex-wrap gap-px overflow-hidden rounded-xl border border-border bg-border shadow-sm">
         <Fact label="Date created" value={dateText(p.createdAt)} />
         <Fact label="Created by" value={p.createdByName ?? 'Not recorded'} />

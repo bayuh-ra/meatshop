@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useConfirm } from '@/components/providers/confirm-provider';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 
 type Row = {
@@ -16,11 +17,12 @@ const btn = 'inline-flex items-center justify-center h-9 px-3 rounded-lg border 
 
 export function RolesManager({ roles, perms }: { roles: Row[]; perms: { create: boolean; update: boolean; delete: boolean } }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   const remove = async (r: Row) => {
-    if (!window.confirm(`Delete the role "${r.name}"?`)) return;
+    if (!(await confirm({ title: `Delete the role “${r.name}”?`, description: 'Staff with this role lose it. This cannot be undone.', confirmLabel: 'Delete', destructive: true }))) return;
     setBusy(r.id);
     setError('');
     try {

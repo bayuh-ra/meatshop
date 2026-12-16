@@ -216,7 +216,7 @@ export function WeightFields({ id, value, onChange, errors, canEditList }: Weigh
           </div>
         )}
       </div>
-      <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
+      <div className="grid grid-cols-1 items-end gap-4 min-[420px]:grid-cols-2">
         {([['min', 'Minimum weight (g)', 'minWeightG'], ['est', 'Est. weight per piece (g)', 'estWeightG']] as const).map(([key, label, field]) => (
           <div key={key}>
             <label htmlFor={`${id}-${key}`} className={LABEL}>{label}</label>
