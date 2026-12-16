@@ -51,6 +51,9 @@ export async function listReceivings(actor: SessionUser, branchId: string): Prom
   };
 }
 
+/** Suppliers the Receive stock page can pick. */
+export const listActiveSuppliers = (): Promise<ReceivingSupplier[]> => findActiveSuppliers();
+
 /** Posts a receiving. Number: RCV-<branch code>-<YYYYMMDD Manila date received>-<4-digit sequence>. */
 export async function receiveStock(actor: SessionUser, input: ReceiveInput): Promise<{ id: string; number: string }> {
   if (!canAccessBranch(actor, input.branchId)) throw otherBranchWrite();

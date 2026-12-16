@@ -33,7 +33,10 @@ export type StockRow = {
   branchProductId: string;
   productId: string;
   sku: string;
+  barcode: string | null;
   name: string;
+  /** The first photo, if there is one. */
+  photoUrl: string | null;
   categoryName: string | null;
   unit: ProductUnit;
   /** Non-expired stock (expiry date on or after today, Manila). */

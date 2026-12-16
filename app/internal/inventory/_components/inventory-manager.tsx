@@ -65,7 +65,7 @@ export function InventoryManager({ branches, branchId, initialLevels, perms, tab
       ) : active === 'stock' ? (
         <StockTab key={branchId} branchId={branchId} initial={initialLevels} canUpdate={perms.update} today={today} />
       ) : active === 'receiving' ? (
-        <ReceivingTab key={branchId} branchId={branchId} canCreate={perms.create} today={today} />
+        <ReceivingTab key={branchId} branchId={branchId} canCreate={perms.create} />
       ) : active === 'movements' ? (
         <MovementsTab key={branchId} branchId={branchId} today={today} />
       ) : active === 'count' ? (

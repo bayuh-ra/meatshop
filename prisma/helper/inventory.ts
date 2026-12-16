@@ -24,7 +24,8 @@ export function findStockRows(branchId: string) {
       reorderPoint: true,
       product: {
         select: {
-          id: true, sku: true, name: true, unit: true,
+          id: true, sku: true, barcode: true, name: true, unit: true,
+          productImages: { select: { url: true }, orderBy: { sortOrder: 'asc' }, take: 1 },
           productCategories: { select: { category: { select: { name: true } } }, take: 1 },
         },
       },

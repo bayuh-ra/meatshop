@@ -121,16 +121,18 @@ test("admin receives 1 line and on hand goes up; the receiving is listed", async
   await page.getByLabel("Branch", { exact: true }).selectOption({ label: "E2E Branch B" });
   await page.waitForURL(/branch=/);
   const receiving = page.getByRole("region", { name: "Receiving" });
-  await receiving.getByRole("button", { name: "Receive stock" }).click();
-  const dialog = page.getByRole("dialog", { name: "Receive stock" });
-  await dialog.getByLabel("Receipt number").fill(RECEIPT);
-  const line = dialog.getByRole("group", { name: "Line 1" });
-  await line.getByLabel("Product").selectOption({ label: `${P.name} (${P.sku})` });
+  await receiving.getByRole("link", { name: "Receive stock" }).click();
+  const form = page.getByRole("form", { name: "Receive stock" });
+  await form.getByLabel("Receipt number").fill(RECEIPT);
+  // Typing the item code and pressing Enter is what a scanner does.
+  await form.getByRole("combobox", { name: "Scan a barcode or search products" }).fill(P.sku);
+  await page.keyboard.press("Enter");
+  const line = form.getByRole("listitem", { name: P.name });
   await line.getByLabel("Quantity").fill("3");
   await line.getByLabel("Unit cost").fill("250");
   await line.getByLabel("Expiry date").fill(manilaDate(10));
-  await dialog.getByRole("button", { name: "Receive", exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await form.getByRole("button", { name: "Receive", exact: true }).click();
+  await page.waitForURL(/tab=receiving/);
   await expect(receiving.getByRole("row", { name: new RegExp(RECEIPT) })).toBeVisible();
   await expect(receiving.getByRole("row", { name: new RegExp(RECEIPT) }).getByText("₱750.00")).toBeVisible();
 

@@ -3,12 +3,13 @@
 // One product in the list: a table-like line on wide screens, a card on smaller ones.
 
 import Link from 'next/link';
-import { Eye, EyeOff, ImageOff, MoreHorizontal, Pencil, Power } from 'lucide-react';
+import { Eye, EyeOff, MoreHorizontal, Pencil, Power } from 'lucide-react';
 import { formatQty } from '@/schema/inventory';
 import type { ProductRow } from '@/types/product';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ProductThumb } from '@/components/product-thumb';
 import { cn } from '@/lib/utils';
 import { peso } from '@/app/internal/catalog/_components/form-styles';
 import { InAppSwitch } from './online-switch';
@@ -74,14 +75,7 @@ export function ProductLine({ row, canSwitch, canEdit, selected, onSelect, onPri
       {canSwitch ? <Checkbox className="relative z-10" checked={selected} onCheckedChange={(v) => onSelect(v === true)} aria-label={`Select ${p.name}`} /> : <span />}
 
       <div className="flex min-w-0 items-center gap-3">
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- public bucket URL
-          <img src={photo} alt="" loading="lazy" className="size-11 shrink-0 rounded-lg bg-muted object-cover" />
-        ) : (
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-dashed border-primary/30 bg-primary/5 text-primary">
-            <ImageOff className="size-4" aria-hidden />
-          </span>
-        )}
+        <ProductThumb url={photo} />
         <div className="min-w-0">
           <p className="font-semibold text-foreground">
             {/* The link covers the whole line; the controls sit above it. */}

@@ -1,21 +1,19 @@
 'use client';
 
-// Receiving: stock received from suppliers at one branch (newest first) and the "Receive stock" dialog.
+// Receiving: stock received from suppliers at one branch (newest first), with a link to the Receive stock page.
 
+import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { useReceivings } from '@/hooks/use-inventory';
-import { useFormDialog } from '@/hooks/use-form-dialog';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { apiMessage, peso } from '@/app/internal/catalog/_components/form-styles';
-import { ReceiveDialog } from './receive-dialog';
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-export function ReceivingTab({ branchId, canCreate, today }: { branchId: string; canCreate: boolean; today: string }) {
+export function ReceivingTab({ branchId, canCreate }: { branchId: string; canCreate: boolean }) {
   const { data, isFetching, error } = useReceivings(branchId);
-  const dialog = useFormDialog<null>();
   const receivings = data?.receivings ?? [];
 
   return (
@@ -23,8 +21,10 @@ export function ReceivingTab({ branchId, canCreate, today }: { branchId: string;
       <div className="flex items-center justify-between gap-3 border-b border-border p-4">
         <p className="text-sm text-muted-foreground">Stock received from suppliers. Each line becomes a batch with its own expiry date.</p>
         {canCreate && (
-          <Button onClick={() => dialog.open()}>
-            <Plus /> Receive stock
+          <Button asChild>
+            <Link href={`/internal/inventory/receive?branch=${encodeURIComponent(branchId)}`}>
+              <Plus /> Receive stock
+            </Link>
           </Button>
         )}
       </div>
@@ -63,8 +63,6 @@ export function ReceivingTab({ branchId, canCreate, today }: { branchId: string;
           </TableBody>
         </Table>
       )}
-
-      <ReceiveDialog isOpen={dialog.isOpen} branchId={branchId} suppliers={data?.suppliers ?? []} today={today} onClose={dialog.close} />
     </section>
   );
 }
