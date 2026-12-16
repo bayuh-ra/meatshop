@@ -173,6 +173,7 @@ Every list/add/edit screen needs the same plumbing. It lives in these helpers; a
 | `<PageHeader eyebrow title action description>` | [components/page-header.tsx](components/page-header.tsx) | the eyebrow + Oswald title + Add button block |
 | `useDataTableClient` + `DataTable` + `DataTableSearch` | `hooks/`, `components/data-table/` | table state and markup |
 | `InputField`, `SelectField`, `CheckboxField`, `TextareaField`, `LoadingButton` | [components/forms/](components/forms/) | raw inputs, `<Controller>`, error text |
+| `<PasswordForm onDone?>` | [components/auth/password-form.tsx](components/auth/password-form.tsx) | change-password forms for a logged-in user |
 | `withApi`, `requirePermission`, `HttpError`, `applyApiError` | `lib/` | try/catch, auth checks and error mapping in routes and forms |
 
 A whole hooks file is one call:

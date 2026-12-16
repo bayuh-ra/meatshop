@@ -15,10 +15,12 @@ import { cn } from '@/lib/utils';
 import { authClient } from '@/lib/auth-client';
 import { BrandIcon, BrandLogo } from '@/components/brand';
 import {
-  Container, DEMO_ADDRESSES, GUEST_ADDRESS, ShopContext, cartEstimate, orderedTopCategories, routeHref, type Route, type ShopCtx, type ToastAction,
+  Container, GUEST_ADDRESS, ShopContext, cartEstimate, orderedTopCategories, routeHref, type Route, type ShopCtx, type ToastAction,
 } from '@/components/shopper/shared';
 import { LocationSheet } from '@/components/shopper/location-sheet';
 import { ShopNotReady } from '@/components/shopper/shop-not-ready';
+import { useMyAccount } from '@/hooks/use-my-account';
+import { shopperFromAccount } from './account-helpers';
 import { AccountMenu } from './account-menu';
 
 const ANIMATIONS = `
@@ -77,21 +79,21 @@ function ShopShellContent({ children }: { children: React.ReactNode }) {
   const s = useStore();
   const router = useRouter();
   const pathname = usePathname() ?? '/';
-  // Logged in = a real Better Auth customer session. Demo data (addresses, orders, cart) still comes
-  // from the demo customer record until those features move to the server.
-  const { data: authSession } = authClient.useSession();
-  const authUser = authSession?.user as { name?: string; email?: string; userType?: string } | undefined;
-  const demoShopper = s.customers.find((c) => c.id === s.session.shopperId) ?? s.customers[0];
-  const shopper = authUser?.userType === 'customer' && demoShopper
-    ? { ...demoShopper, name: authUser.name || authUser.email || demoShopper.name, firstName: (authUser.name || '').split(' ')[0] || undefined, email: authUser.email ?? demoShopper.email, profileComplete: true }
-    : undefined;
+  // Logged in = a real customer session, with the account loaded from the database.
+  const { data: authSession, isPending, isRefetching } = authClient.useSession();
+  const authUser = authSession?.user as { id: string; userType?: string } | undefined;
+  const isCustomer = authUser?.userType === 'customer';
+  const account = useMyAccount(isCustomer ? authUser.id : undefined);
+  const shopper = isCustomer && account.data ? shopperFromAccount(account.data) : undefined;
+  const isLoadingAccount = isCustomer ? account.isFetching : !authUser && (isPending || isRefetching);
+  const accountState = shopper ? 'ready' : isLoadingAccount ? 'loading' : isCustomer ? 'error' : 'guest';
 
   // ---- address / branch / mode ----
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
   useEffect(() => {
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* ignore */ }
   }, [prefs]);
-  const addresses = shopper ? [...shopper.addresses, ...DEMO_ADDRESSES] : [GUEST_ADDRESS];
+  const addresses = shopper?.addresses.length ? shopper.addresses : [GUEST_ADDRESS];
   const addrIdx = Math.min(prefs.addrIdx, addresses.length - 1);
   const address = addresses[addrIdx];
   const autoBranch = nearestBranch(s, address, 'delivery');
@@ -168,7 +170,7 @@ function ShopShellContent({ children }: { children: React.ReactNode }) {
   const [locOpen, setLocOpen] = useState(false);
 
   const ctx: ShopCtx = {
-    s, shopper, addresses, addrIdx, address, branch, autoBranch, pickupBranch, outside, deliveryOk, deliveryBlockReason, effMode,
+    s, shopper, accountState, retryAccount: () => void account.refetch(), addresses, addrIdx, address, branch, autoBranch, pickupBranch, outside, deliveryOk, deliveryBlockReason, effMode,
     setAddrIdx: (i) => setPrefs((p) => ({ ...p, addrIdx: i, branchOverride: undefined })),
     mode: prefs.mode,
     setMode: (m) => setPrefs((p) => ({ ...p, mode: m })),
@@ -378,8 +380,8 @@ function LocationPill({ ctx, compact }: { ctx: ShopCtx; compact?: boolean }) {
   // "Purok 3, Dawis, Digos City" → "Dawis, Digos City · about 45 min" (ETA from the delivery zone).
   const area = address.line.split(',').map((x) => x.trim()).filter((x) => x && !/^purok\b/i.test(x)).join(', ');
   const eta = findZone(s, branch, address)?.etaMins;
-  const label = !delivery ? 'Pickup' : shopper ? `Deliver to ${address.label}` : 'Delivery area';
-  const value = !delivery ? `Pickup at ${branch.name} branch` : shopper ? `${area}${eta ? ` · about ${eta} min` : ''}` : 'Set your barangay to see fees';
+  const label = !delivery ? 'Pickup' : shopper?.addresses.length ? `Deliver to ${address.label}` : 'Delivery area';
+  const value = !delivery ? `Pickup at ${branch.name} branch` : shopper?.addresses.length ? `${area}${eta ? ` · about ${eta} min` : ''}` : 'Set your barangay to see fees';
   return (
     <button onClick={openLocation}
       className={cn('min-w-0 h-11 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-2.5 flex items-center gap-2 text-left transition',

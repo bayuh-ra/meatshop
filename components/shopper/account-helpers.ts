@@ -2,7 +2,8 @@
 
 // Small helpers for the My account pages, the header account menu and stock alerts.
 
-import type { Customer, CustomerNotifyPrefs, SavedPaymentMethod } from '@/types';
+import type { Address, Customer } from '@/types';
+import type { MyAccount } from '@/types/customer';
 import { mutate } from '@/contexts/store';
 import { useShop } from './shared';
 
@@ -12,6 +13,35 @@ export function fmtPhonePH(mobile: string) {
   const local = d.startsWith('63') ? d.slice(2) : d.startsWith('0') ? d.slice(1) : d;
   if (local.length !== 10) return mobile;
   return `+63 ${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`;
+}
+
+const ADDRESS_LABELS: Address['label'][] = ['Home', 'Work', 'Office', 'Other'];
+
+/** The database account in the shape the shop pages read. */
+export function shopperFromAccount(a: MyAccount): Customer {
+  return {
+    id: a.id,
+    name: `${a.firstName} ${a.lastName}`,
+    firstName: a.firstName,
+    lastName: a.lastName,
+    username: a.username ?? undefined,
+    email: a.email,
+    mobile: a.mobile,
+    cityId: '',
+    addresses: a.addresses.map((x) => ({
+      label: ADDRESS_LABELS.find((l) => l === x.label) ?? 'Other',
+      line: x.line,
+      landmark: x.landmark ?? undefined,
+      lat: x.lat,
+      lng: x.lng,
+    })),
+    createdAt: a.createdAt,
+    blocked: false,
+    storeCredit: 0,
+    points: 0,
+    source: 'app',
+    profileComplete: true,
+  };
 }
 
 /** Two-letter initials, e.g. "MS". */
@@ -25,21 +55,6 @@ export function customerInitials(c: Customer) {
 export function customerSinceLabel(c: Customer) {
   const d = new Date(c.customerSince ?? c.createdAt);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-}
-
-export const DEFAULT_NOTIFY_PREFS: CustomerNotifyPrefs = { emailReceipts: true, backInStock: true, offers: false };
-
-/** Cash on delivery is always available, so customers without saved methods still see it. */
-export function paymentMethodsOf(c: Customer): SavedPaymentMethod[] {
-  return c.paymentMethods?.length ? c.paymentMethods : [{ id: 'pm-cod', kind: 'cod', label: 'Cash on delivery', isDefault: true }];
-}
-
-/** Update the signed-in customer's record. */
-export function updateCustomer(id: string, recipe: (c: Customer) => void) {
-  mutate((d) => {
-    const c = d.customers.find((x) => x.id === id);
-    if (c) recipe(c);
-  });
 }
 
 /**

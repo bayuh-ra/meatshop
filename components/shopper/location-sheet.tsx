@@ -10,7 +10,7 @@ import { Sheet, type ShopCtx } from './shared';
 export function LocationSheet({ open, onClose, ctx }: { open: boolean; onClose: () => void; ctx: ShopCtx }) {
   const { s, shopper, addresses, addrIdx, setAddrIdx, address, branch, autoBranch, branchOverride, setBranchOverride, mode, setMode, outside, pickupBranch } = ctx;
   const cities = s.cities.filter((c) => s.branches.some((b) => b.cityId === c.id && b.status !== 'closed'));
-  const savedCount = shopper?.addresses.length ?? 0;
+  const hasSaved = !!shopper?.addresses.length;
   return (
     <Sheet open={open} onClose={onClose} title="Delivery & branch">
       <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#f3ebe4] rounded-full mb-5">
@@ -32,7 +32,7 @@ export function LocationSheet({ open, onClose, ctx }: { open: boolean; onClose: 
             <button key={i} onClick={() => setAddrIdx(i)} className={cn('w-full text-left rounded-2xl border p-3 flex gap-3', addrIdx === i ? 'border-primary bg-[#fdf1f1]' : 'border-gray-200 hover:border-gray-300')}>
               <MapPin className={cn('w-4 h-4 mt-0.5 shrink-0', addrIdx === i ? 'text-primary' : 'text-gray-400')} />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{shopper ? a.label : 'Digos City area'}{shopper && i >= savedCount && <span className="ml-1.5 text-[11px] font-medium text-gray-400">demo</span>}</p>
+                <p className="text-sm font-semibold">{hasSaved ? a.label : 'Digos City area'}</p>
                 <p className="text-xs text-gray-500 truncate">{a.line}</p>
                 <p className={cn('text-[11px] mt-0.5 font-medium', nb ? 'text-emerald-700' : 'text-primary')}>{nb ? `Delivered by ${nb.name} branch` : 'Outside all delivery zones — pickup only'}</p>
               </div>

@@ -64,6 +64,9 @@ export interface ShopCtx {
   s: AppState;
   /** Signed-in customer (undefined while browsing as a guest). */
   shopper?: Customer;
+  /** Guest, still loading the login or account, loaded, or the account could not be loaded. */
+  accountState: 'loading' | 'guest' | 'ready' | 'error';
+  retryAccount: () => void;
   addresses: Address[];
   addrIdx: number;
   address: Address;
@@ -133,16 +136,10 @@ export function useDocumentTitle(title?: string) {
   }, [title]);
 }
 
-/** Demo addresses beyond the customer's saved ones (not persisted). */
-export const DEMO_ADDRESSES: Address[] = [
-  { label: 'Work', line: 'Digos City Hall, Rizal Ave, Digos City', landmark: 'Main entrance', lat: 6.7512, lng: 125.3556 },
-  { label: 'Other', line: 'Poblacion, Sta. Cruz, Davao del Sur (far)', landmark: "Lola's house", lat: 6.8337, lng: 125.4113 },
-];
-
 /** Branch area used as the default map pin (Digos City). */
 export const DIGOS_CENTER = { lat: 6.7497, lng: 125.3572 };
 
-/** Address used while browsing as a guest (prices and stock follow the nearest branch). */
+/** Address used for guests and customers with no saved address (prices and stock follow the nearest branch). */
 export const GUEST_ADDRESS: Address = { label: 'Other', line: 'Digos City, Davao del Sur', lat: DIGOS_CENTER.lat, lng: DIGOS_CENTER.lng };
 
 /** Phase 1: staff call the customer about unavailable items, so every line uses "ask". */

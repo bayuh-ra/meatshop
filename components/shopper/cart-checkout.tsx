@@ -401,7 +401,6 @@ export function CheckoutScreen() {
   const methods: PaymentMethod[] = fulfillment === 'delivery' ? ['gcash', 'maya', 'card', 'cod'] : ['gcash', 'maya', 'card', 'pay_at_pickup'];
   const payMethod: PaymentMethod = methods.includes(pay) && !(pay === 'cod' && total > codLimit) ? pay : 'gcash';
   const walletVouchers = s.vouchers.filter((v) => v.active && new Date(v.end) > new Date());
-  const eta = feeInfo?.zone?.etaMins ?? calcDeliveryFee(s, branch.id, subtotal, address).zone?.etaMins ?? 45;
 
   if (!lines.length && !paying) {
     return (
@@ -416,6 +415,7 @@ export function CheckoutScreen() {
     );
   }
 
+  const eta = feeInfo?.zone?.etaMins ?? calcDeliveryFee(s, branch.id, subtotal, address).zone?.etaMins ?? 45;
   const problems: string[] = [];
   if (!lines.length) problems.push('Your cart is empty');
   if (subtotal < minOrder) problems.push(`Minimum order is ${pesoShort(minOrder)}`);

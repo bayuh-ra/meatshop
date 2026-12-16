@@ -22,6 +22,25 @@ export function findCustomers() {
   return prisma.customer.findMany({ select: ROW, orderBy: [{ createdAt: 'desc' }] });
 }
 
+/** One customer's own details, found by their login (user id). */
+export function findMyAccount(userId: string) {
+  return prisma.customer.findUnique({
+    where: { userId },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      mobile: true,
+      createdAt: true,
+      user: { select: { username: true, email: true } },
+      addresses: {
+        select: { ...ROW.addresses.select, landmark: true, latitude: true, longitude: true },
+        orderBy: ROW.addresses.orderBy,
+      },
+    },
+  });
+}
+
 export function findCustomerForUpdate(id: string) {
   return prisma.customer.findUnique({
     where: { id },
