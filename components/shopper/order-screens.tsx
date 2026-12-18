@@ -66,7 +66,7 @@ function NotFound({ title }: { title: string }) {
       <div className="text-center py-14">
         <p className="text-4xl" aria-hidden>🧾</p>
         <p className="text-base font-semibold mt-2">Order not found</p>
-        <Link href="/my-orders" className="inline-flex items-center min-h-11 mt-2 text-sm font-semibold text-[#c8151d] hover:underline">See my orders</Link>
+        <Link href="/my-orders" className="inline-flex items-center min-h-11 mt-2 text-sm font-semibold text-primary hover:underline">See my orders</Link>
       </div>
     </Container>
   );
@@ -140,7 +140,7 @@ export function TrackScreen({ orderId }: { orderId: string }) {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_380px] md:gap-6 items-start">
         <div className="space-y-3 min-w-0">
           {/* Hero */}
-          <div className={cn('rounded-2xl p-4 md:p-6 text-white shadow-md', ended ? 'bg-gradient-to-br from-gray-500 to-gray-700' : isDone(o) ? 'bg-gradient-to-br from-emerald-600 to-emerald-800' : 'bg-gradient-to-br from-[#2a2322] to-[#4a3d3c]')}>
+          <div className={cn('rounded-2xl p-4 md:p-6 text-white shadow-md', ended ? 'bg-gradient-to-br from-gray-500 to-gray-700' : isDone(o) ? 'bg-gradient-to-br from-emerald-600 to-emerald-800' : 'bg-gradient-to-br from-brand-ink to-[#4a3d3c]')}>
             <div className="flex items-center gap-3">
               <span className="text-4xl md:text-5xl" aria-hidden>{h.emoji}</span>
               <div className="min-w-0" aria-live="polite">
@@ -149,14 +149,14 @@ export function TrackScreen({ orderId }: { orderId: string }) {
               </div>
             </div>
             {o.status === 'out_for_delivery' && (
-              <div className="mt-3 h-1.5 bg-white/25 rounded-full overflow-hidden"><div className="h-full bg-[#ec1b26] rounded-full transition-all duration-1000" style={{ width: `${Math.round(pos.progress * 100)}%` }} /></div>
+              <div className="mt-3 h-1.5 bg-white/25 rounded-full overflow-hidden"><div className="h-full bg-primary rounded-full transition-all duration-1000" style={{ width: `${Math.round(pos.progress * 100)}%` }} /></div>
             )}
             {o.autoConfirmed && !ended && <p className="mt-3 text-xs bg-white/15 rounded-lg px-2.5 py-1.5">⚡ Confirmed automatically — paid online with {PAYMENT_LABEL[o.paymentMethod]}</p>}
           </div>
 
           {/* Cold chain */}
           {o.coldChain && !ended && !isDone(o) && (
-            <div className="rounded-2xl bg-white border border-[#eadfd6] px-3.5 py-2.5 text-xs md:text-sm text-[#2a2322]">
+            <div className="rounded-2xl bg-white border border-[#eadfd6] px-3.5 py-2.5 text-xs md:text-sm text-brand-ink">
               🧊 Packed in an insulated bag with ice packs{o.fulfillment === 'delivery' ? ` and delivered within ${o.maxDeliveryMins ?? 60} minutes of pickup` : ''}.
             </div>
           )}
@@ -171,11 +171,11 @@ export function TrackScreen({ orderId }: { orderId: string }) {
                 fitToMarkers
                 className="h-56 md:h-80"
                 markers={[
-                  { id: 'b', lat: b.lat, lng: b.lng, label: '🏪', color: '#2a2322', title: `${b.name} branch` },
+                  { id: 'b', lat: b.lat, lng: b.lng, label: '🏪', color: '#1a1a1a', title: `${b.name} branch` },
                   { id: 'h', lat: o.address.lat, lng: o.address.lng, label: '🏠', color: '#059669', title: o.address.line },
-                  { id: 'r', lat: pos.lat, lng: pos.lng, label: '🛵', color: '#c8151d', title: rider?.name ?? 'Rider', pulse: true },
+                  { id: 'r', lat: pos.lat, lng: pos.lng, label: '🛵', color: '#e10600', title: rider?.name ?? 'Rider', pulse: true },
                 ]}
-                lines={[{ points: [[b.lat, b.lng], [pos.lat, pos.lng], [o.address.lat, o.address.lng]], color: '#c8151d', dashed: true }]}
+                lines={[{ points: [[b.lat, b.lng], [pos.lat, pos.lng], [o.address.lat, o.address.lng]], color: '#e10600', dashed: true }]}
               />
               <p className="text-xs text-gray-600 mt-1.5 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live location · ETA {pos.etaMins} min</p>
             </div>
@@ -185,7 +185,7 @@ export function TrackScreen({ orderId }: { orderId: string }) {
           {rider && o.fulfillment === 'delivery' && !ended && (
             <Card className="p-4">
               <div className="flex items-center gap-3">
-                <span className="w-12 h-12 rounded-full bg-gradient-to-br from-[#2a2322] to-[#c8151d] text-white font-bold flex items-center justify-center text-lg shrink-0">{initials}</span>
+                <span className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-ink to-primary text-white font-bold flex items-center justify-center text-lg shrink-0">{initials}</span>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold">{rider.name}</p>
                   <p className="text-xs text-gray-600 capitalize">{rider.vehicle} · {rider.plate}</p>
@@ -194,7 +194,7 @@ export function TrackScreen({ orderId }: { orderId: string }) {
                 {!isDone(o) && (
                   <div className="flex gap-2">
                     <button onClick={() => setCalling(true)} className="w-11 h-11 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center" aria-label="Call rider"><Phone className="w-5 h-5" /></button>
-                    {chatOn && <button onClick={chatRider} className="w-11 h-11 rounded-full bg-[#fdecec] text-[#c8151d] flex items-center justify-center" aria-label="Chat with rider"><MessageCircle className="w-5 h-5" /></button>}
+                    {chatOn && <button onClick={chatRider} className="w-11 h-11 rounded-full bg-[#fdecec] text-primary flex items-center justify-center" aria-label="Chat with rider"><MessageCircle className="w-5 h-5" /></button>}
                   </div>
                 )}
               </div>
@@ -209,7 +209,7 @@ export function TrackScreen({ orderId }: { orderId: string }) {
               <p className="text-xs text-gray-600">{b.pickupInstructions} · {b.address}</p>
               <div className="flex justify-center mt-3"><PseudoQR seed={o.number + o.pickupPin} /></div>
               <p className="text-xs text-gray-600 mt-3">Pickup PIN</p>
-              <p className="text-2xl font-bold tracking-[0.4em] text-[#c8151d] pl-[0.4em]">{o.pickupPin}</p>
+              <p className="text-2xl font-bold tracking-[0.4em] text-primary pl-[0.4em]">{o.pickupPin}</p>
               {o.status !== 'ready' && <p className="text-xs text-amber-800 mt-2">We&apos;ll notify you when your order is ready.</p>}
             </Card>
           )}
@@ -217,7 +217,7 @@ export function TrackScreen({ orderId }: { orderId: string }) {
           {/* Delivery proof */}
           {o.status === 'delivered' && (
             <Card className="p-4">
-              <p className="text-sm font-semibold flex items-center gap-1.5"><Camera className="w-4 h-4 text-[#c8151d]" /> Proof of delivery</p>
+              <p className="text-sm font-semibold flex items-center gap-1.5"><Camera className="w-4 h-4 text-primary" /> Proof of delivery</p>
               <div className="mt-2.5 h-32 md:h-44 rounded-xl bg-gradient-to-br from-amber-100 via-orange-50 to-stone-200 relative overflow-hidden flex items-end justify-center">
                 <span className="absolute top-3 left-4 text-4xl" aria-hidden>🚪</span>
                 <span className="text-5xl mb-2" aria-hidden>🛍️📦</span>
@@ -240,7 +240,7 @@ export function TrackScreen({ orderId }: { orderId: string }) {
           <Card className="p-4 md:p-5">
             <p className="text-sm font-semibold mb-3">Order status</p>
             {ended ? (
-              <div className="flex items-center gap-2 text-sm text-gray-800"><CircleX className="w-5 h-5 text-[#c8151d]" /> {STATUS_LABEL[o.status]} {o.completedAt && <span className="text-xs text-gray-500">· {fmtTime(o.completedAt)}</span>}</div>
+              <div className="flex items-center gap-2 text-sm text-gray-800"><CircleX className="w-5 h-5 text-primary" /> {STATUS_LABEL[o.status]} {o.completedAt && <span className="text-xs text-gray-500">· {fmtTime(o.completedAt)}</span>}</div>
             ) : (
               <ol className="relative">
                 {steps.map((st, i) => {
@@ -249,9 +249,9 @@ export function TrackScreen({ orderId }: { orderId: string }) {
                   const t = at(st.key) ?? (i === 0 ? o.placedAt : undefined);
                   return (
                     <li key={st.key} className="flex gap-3 pb-4 last:pb-0 relative">
-                      {i < steps.length - 1 && <span className={cn('absolute left-[11px] top-6 bottom-0 w-0.5', i < idx ? 'bg-[#c8151d]' : 'bg-gray-200')} />}
-                      <span className={cn('w-6 h-6 rounded-full flex items-center justify-center shrink-0 z-10', done ? 'bg-[#c8151d] text-white' : current ? 'bg-white border-2 border-[#c8151d]' : 'bg-gray-100 border-2 border-gray-200')}>
-                        {done ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : current ? <span className="w-2 h-2 rounded-full bg-[#c8151d] animate-pulse" /> : null}
+                      {i < steps.length - 1 && <span className={cn('absolute left-[11px] top-6 bottom-0 w-0.5', i < idx ? 'bg-primary' : 'bg-gray-200')} />}
+                      <span className={cn('w-6 h-6 rounded-full flex items-center justify-center shrink-0 z-10', done ? 'bg-primary text-white' : current ? 'bg-white border-2 border-primary' : 'bg-gray-100 border-2 border-gray-200')}>
+                        {done ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : current ? <span className="w-2 h-2 rounded-full bg-primary animate-pulse" /> : null}
                       </span>
                       <div className="flex-1 flex justify-between gap-2 -mt-0.5">
                         <div>
@@ -289,7 +289,7 @@ export function TrackScreen({ orderId }: { orderId: string }) {
                     </p>
                   </div>
                   <span className="text-xs font-semibold tabular-nums">{peso(lineTotal(i))}</span>
-                  {isDone(o) && supportOn && <button onClick={() => setReport(i)} className="min-h-11 text-[11px] text-[#a3111a] font-semibold flex items-center gap-0.5"><Flag className="w-3 h-3" />Report</button>}
+                  {isDone(o) && supportOn && <button onClick={() => setReport(i)} className="min-h-11 text-[11px] text-primary-hover font-semibold flex items-center gap-0.5"><Flag className="w-3 h-3" />Report</button>}
                 </div>
               ))}
             </div>
@@ -310,7 +310,7 @@ export function TrackScreen({ orderId }: { orderId: string }) {
               <CallBranchButton branch={b} />
             )}
             {canCancel(s, o) && (
-              <button onClick={() => setCancelOpen(true)} className="h-11 rounded-xl bg-white border border-[#f5c6c8] text-sm font-semibold text-[#a3111a] hover:bg-[#fdf5f5]">Cancel order</button>
+              <button onClick={() => setCancelOpen(true)} className="h-11 rounded-xl bg-white border border-[#f5c6c8] text-sm font-semibold text-primary-hover hover:bg-[#fdf5f5]">Cancel order</button>
             )}
           </div>
         </div>
@@ -318,15 +318,15 @@ export function TrackScreen({ orderId }: { orderId: string }) {
 
       {/* Masked call overlay */}
       {calling && rider && (
-        <div className="fixed inset-0 z-[60] bg-gradient-to-b from-[#1a1514] to-[#2a2322] text-white flex flex-col items-center justify-between py-16 fm-fade" role="dialog" aria-modal="true" aria-label={`Calling ${rider.name}`}>
+        <div className="fixed inset-0 z-[60] bg-gradient-to-b from-[#1a1514] to-brand-ink text-white flex flex-col items-center justify-between py-16 fm-fade" role="dialog" aria-modal="true" aria-label={`Calling ${rider.name}`}>
           <div className="text-center px-6">
-            <span className="w-24 h-24 rounded-full bg-gradient-to-br from-[#c8151d] to-[#ae754d] mx-auto flex items-center justify-center text-3xl font-bold">{initials}</span>
+            <span className="w-24 h-24 rounded-full bg-gradient-to-br from-primary to-primary mx-auto flex items-center justify-center text-3xl font-bold">{initials}</span>
             <p className="text-xl font-semibold mt-4">{rider.name}</p>
             <p className="text-sm text-white/70 mt-1 animate-pulse">Calling via Jovanne’s masked line…</p>
             <p className="text-xs text-white/60 mt-4">+63 2 8••• ••42 · Order {o.number}</p>
             <p className="text-[11px] text-white/60 mt-1">🔒 Neither of you sees the other&apos;s real number</p>
           </div>
-          <button onClick={() => setCalling(false)} className="w-16 h-16 rounded-full bg-[#c8151d] flex items-center justify-center shadow-lg" aria-label="End call"><PhoneOff className="w-7 h-7" /></button>
+          <button onClick={() => setCalling(false)} className="w-16 h-16 rounded-full bg-primary flex items-center justify-center shadow-lg" aria-label="End call"><PhoneOff className="w-7 h-7" /></button>
         </div>
       )}
 
@@ -334,7 +334,7 @@ export function TrackScreen({ orderId }: { orderId: string }) {
         <p className="text-sm text-gray-700 mb-3">{o.paymentStatus === 'paid' ? `Your payment of ${peso(o.total)} will be refunded automatically to ${PAYMENT_LABEL[o.paymentMethod]}.` : 'No payment has been collected for this order.'}</p>
         <div className="space-y-2" role="radiogroup" aria-label="Reason">
           {CANCEL_REASONS.map((r) => (
-            <button key={r} role="radio" aria-checked={cancelReason === r} onClick={() => setCancelReason(r)} className={cn('w-full text-left rounded-xl border px-3 min-h-12 text-sm', cancelReason === r ? 'border-[#c8151d] bg-[#fdf5f5]' : 'border-gray-200')}>{r}</button>
+            <button key={r} role="radio" aria-checked={cancelReason === r} onClick={() => setCancelReason(r)} className={cn('w-full text-left rounded-xl border px-3 min-h-12 text-sm', cancelReason === r ? 'border-primary bg-[#fdf5f5]' : 'border-gray-200')}>{r}</button>
           ))}
         </div>
         <button
@@ -344,7 +344,7 @@ export function TrackScreen({ orderId }: { orderId: string }) {
             setCancelOpen(false);
             flash('Order cancelled');
           }}
-          className="mt-4 w-full h-12 rounded-full bg-[#c8151d] hover:bg-[#a3111a] text-white font-semibold text-sm"
+          className="mt-4 w-full h-12 rounded-full bg-primary hover:bg-primary-hover text-white font-semibold text-sm"
         >
           Cancel order
         </button>
@@ -404,16 +404,16 @@ function ReportSheet({ o, item, onClose }: { o: Order; item: OrderItem | null; o
     <Sheet open={!!item} onClose={onClose} title="Report a problem">
       {item && (
         <>
-          <div className="flex items-center gap-3 rounded-2xl bg-[#faf6f2] p-3 mb-3">
+          <div className="flex items-center gap-3 rounded-2xl bg-background p-3 mb-3">
             <span className="text-3xl" aria-hidden><PhotoImg image={item.image} /></span>
             <div><p className="text-sm font-semibold">{item.name}</p><p className="text-xs text-gray-600">Order {o.number} · {peso(lineTotal(item))}</p></div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             {(Object.keys(labels) as (keyof typeof labels)[]).map((k) => (
-              <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={cn('rounded-xl border px-3 min-h-12 text-sm font-medium', kind === k ? 'border-[#c8151d] bg-[#fdecec] text-[#a3111a]' : 'border-gray-200 text-gray-800')}>{labels[k]}</button>
+              <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={cn('rounded-xl border px-3 min-h-12 text-sm font-medium', kind === k ? 'border-primary bg-[#fdecec] text-primary-hover' : 'border-gray-200 text-gray-800')}>{labels[k]}</button>
             ))}
           </div>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-label="What happened" placeholder="Tell us what happened (optional)" className="mt-3 w-full rounded-xl border border-gray-200 px-3 py-2 text-base md:text-sm outline-none focus:border-[#c8151d] resize-none" />
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-label="What happened" placeholder="Tell us what happened (optional)" className="mt-3 w-full rounded-xl border border-gray-200 px-3 py-2 text-base md:text-sm outline-none focus:border-primary resize-none" />
           <button onClick={() => flash('Photo attached (demo)', 'info')} className="mt-2 h-11 px-3 rounded-xl border border-dashed border-gray-300 text-sm text-gray-700 flex items-center gap-1.5"><Camera className="w-4 h-4" /> Add photo</button>
           <PrimaryButton onClick={submit} className="mt-4">Send report &amp; open chat</PrimaryButton>
         </>
@@ -441,13 +441,13 @@ export function ReceiptScreen({ orderId }: { orderId: string }) {
       <div className="max-w-xl mx-auto">
         <div className="bg-white rounded-2xl border border-[#eadfd6] shadow-sm p-5 md:p-7 relative overflow-hidden">
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <span className="text-[26px] md:text-[34px] font-black text-[#c8151d]/10 -rotate-[24deg] whitespace-nowrap">NOT AN OFFICIAL RECEIPT</span>
+            <span className="text-[26px] md:text-[34px] font-black text-primary/10 -rotate-[24deg] whitespace-nowrap">NOT AN OFFICIAL RECEIPT</span>
           </div>
           <div className="text-center">
-            <p className="font-display uppercase tracking-wide text-lg font-semibold text-[#c8151d]">Jovanne’s Meat Shop · {b?.name}</p>
+            <p className="font-display uppercase tracking-wide text-lg font-semibold text-primary">Jovanne’s Meat Shop · {b?.name}</p>
             <p className="text-[11px] text-gray-600">{b?.address}</p>
             <p className="text-[11px] text-gray-600">{b?.phone} · VAT Reg. TIN 008-123-456-000</p>
-            <p className="mt-2 inline-block text-[10px] font-bold text-[#a3111a] border border-[#a3111a] rounded px-1.5 py-0.5">NOT AN OFFICIAL RECEIPT</p>
+            <p className="mt-2 inline-block text-[10px] font-bold text-primary-hover border border-primary-hover rounded px-1.5 py-0.5">NOT AN OFFICIAL RECEIPT</p>
           </div>
           <div className="mt-4 text-xs text-gray-700 space-y-0.5">
             <div className="flex justify-between gap-2"><span>Order</span><span className="font-semibold text-gray-900">{o.number}</span></div>
@@ -465,7 +465,7 @@ export function ReceiptScreen({ orderId }: { orderId: string }) {
                 </div>
                 <div className="flex justify-between gap-2 text-[11px] text-gray-600">
                   <span>{i.soldByWeight ? `${fmtKg(i.actualWeightKg ?? i.estWeightKg ?? 1)}${i.actualWeightKg ? '' : ' est.'} × ${peso(i.substitute?.status === 'accepted' ? i.substitute.unitPrice : i.unitPrice)}/kg` : `${i.qty} × ${peso(i.substitute?.status === 'accepted' ? i.substitute.unitPrice : i.unitPrice)}`}</span>
-                  {isDone(o) && supportOn && <button onClick={() => setReport(i)} className="text-[#a3111a] font-semibold">Report a problem</button>}
+                  {isDone(o) && supportOn && <button onClick={() => setReport(i)} className="text-primary-hover font-semibold">Report a problem</button>}
                 </div>
                 {i.cut && <p className="text-[11px] text-gray-600">{i.cut.name}{cutFeeText(i.cut) ? ` · cut fee ${cutFeeText(i.cut)}` : ''}</p>}
               </div>
@@ -478,7 +478,7 @@ export function ReceiptScreen({ orderId }: { orderId: string }) {
             {o.feeRule && <p className="text-[11px] text-gray-500 -mt-0.5">{o.feeRule}</p>}
             {o.serviceFee > 0 && <div className="flex justify-between gap-2"><span className="text-gray-700">Service fee</span><span>{peso(o.serviceFee)}</span></div>}
             {o.discount > 0 && <div className="flex justify-between gap-2 text-emerald-800"><span>Discount{o.voucherCode ? ` (${o.voucherCode})` : ''}</span><span>−{peso(o.discount)}</span></div>}
-            <div className="flex justify-between gap-2 text-sm font-bold pt-1"><span>TOTAL</span><span className="text-[#c8151d]">{peso(o.total)}</span></div>
+            <div className="flex justify-between gap-2 text-sm font-bold pt-1"><span>TOTAL</span><span className="text-primary">{peso(o.total)}</span></div>
             <div className="flex justify-between gap-2 text-[11px] text-gray-600"><span>VAT ({vatRate}%) included</span><span>{peso(vat)}</span></div>
             <div className="flex justify-between gap-2 text-xs pt-1"><span className="text-gray-700">Paid via {PAYMENT_LABEL[o.paymentMethod]}</span><span className="capitalize">{o.paymentStatus.replace('_', ' ')}</span></div>
             {o.refundedAmount > 0 && <div className="flex justify-between gap-2 text-xs text-emerald-800"><span>Refunded</span><span>{peso(o.refundedAmount)}</span></div>}
@@ -489,10 +489,10 @@ export function ReceiptScreen({ orderId }: { orderId: string }) {
           <button onClick={() => { flash('Opening the print dialog — choose “Save as PDF”', 'info'); setTimeout(() => window.print(), 300); }} className="h-11 rounded-xl bg-white border border-gray-200 text-sm font-semibold text-gray-800 hover:border-gray-300 flex items-center justify-center gap-1.5"><Download className="w-4 h-4" /> Download</button>
           <button onClick={() => flash('Share sheet opened (demo)', 'info')} className="h-11 rounded-xl bg-white border border-gray-200 text-sm font-semibold text-gray-800 hover:border-gray-300 flex items-center justify-center gap-1.5"><Share2 className="w-4 h-4" /> Share</button>
         </div>
-        {OPEN_STATUSES.includes(o.status) && <Link href={`/my-orders/${o.id}`} className="mt-3 w-full h-12 rounded-full bg-[#c8151d] hover:bg-[#a3111a] text-white font-semibold text-sm flex items-center justify-center">Track order</Link>}
+        {OPEN_STATUSES.includes(o.status) && <Link href={`/my-orders/${o.id}`} className="mt-3 w-full h-12 rounded-full bg-primary hover:bg-primary-hover text-white font-semibold text-sm flex items-center justify-center">Track order</Link>}
         {isDone(o) && !supportOn && <CallBranchButton branch={b ?? s.branches[0]} label="Problem with an item? Call the branch" className="mt-3" />}
         {isDone(o) && !o.rating && ratingsEnabled(s, o.branchId) && (
-          <Link href={`/my-orders/${o.id}/rate`} className="mt-3 w-full h-12 rounded-full bg-[#c8151d] hover:bg-[#a3111a] text-white font-semibold text-sm flex items-center justify-center">Rate this order</Link>
+          <Link href={`/my-orders/${o.id}/rate`} className="mt-3 w-full h-12 rounded-full bg-primary hover:bg-primary-hover text-white font-semibold text-sm flex items-center justify-center">Rate this order</Link>
         )}
         {o.rating && ratingsEnabled(s, o.branchId) && (
           <Card className="mt-3 p-4 text-xs text-gray-700">
@@ -552,7 +552,7 @@ export function RateScreen({ orderId }: { orderId: string }) {
         </Card>
         {rider && (
           <Card className="p-5 text-center">
-            <span className="w-12 h-12 mx-auto rounded-full bg-gradient-to-br from-[#2a2322] to-[#c8151d] text-white font-bold flex items-center justify-center"><Bike className="w-5 h-5" /></span>
+            <span className="w-12 h-12 mx-auto rounded-full bg-gradient-to-br from-brand-ink to-primary text-white font-bold flex items-center justify-center"><Bike className="w-5 h-5" /></span>
             <p className="text-sm font-semibold mt-2">Rate {rider.name}</p>
             <Stars value={riderStars} onChange={setRiderStars} />
           </Card>
@@ -565,11 +565,11 @@ export function RateScreen({ orderId }: { orderId: string }) {
               const on = tags.includes(t);
               return (
                 <button key={t} onClick={() => setTags(on ? tags.filter((x) => x !== t) : [...tags, t])} aria-pressed={on}
-                  className={cn('h-11 md:h-9 px-3 rounded-full text-xs font-medium border', on ? 'bg-[#fdecec] border-[#c8151d] text-[#a3111a]' : 'border-gray-200 text-gray-700')}>{t}</button>
+                  className={cn('h-11 md:h-9 px-3 rounded-full text-xs font-medium border', on ? 'bg-[#fdecec] border-primary text-primary-hover' : 'border-gray-200 text-gray-700')}>{t}</button>
               );
             })}
           </div>
-          <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} aria-label="Comment" placeholder="Add a comment (optional)" className="mt-3 w-full rounded-xl border border-gray-200 px-3 py-2 text-base md:text-sm outline-none focus:border-[#c8151d] resize-none" />
+          <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} aria-label="Comment" placeholder="Add a comment (optional)" className="mt-3 w-full rounded-xl border border-gray-200 px-3 py-2 text-base md:text-sm outline-none focus:border-primary resize-none" />
         </Card>
         <div className="hidden md:block">{submitBtn}</div>
       </div>

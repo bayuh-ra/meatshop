@@ -37,7 +37,7 @@ export function ActionsManager({ actions: initial, perms }: { actions: ActionRow
       accessorKey: 'key',
       header: ({ column }) => <DataTableColumnHeader column={column} title="Key" />,
       cell: ({ row }) => (
-        <span className="font-mono text-[#2a2322]">
+        <span className="font-mono text-brand-ink">
           {row.original.key}
           {row.original.isSystem && <span className="ml-2 rounded-full bg-[#f5f1ec] px-2 py-0.5 font-sans text-xs text-[#5b4f4b]">system</span>}
         </span>
@@ -62,7 +62,7 @@ export function ActionsManager({ actions: initial, perms }: { actions: ActionRow
             <Button
               variant="outline"
               size="icon"
-              className="text-[#a3111a]"
+              className="text-primary-hover"
               disabled={inUse || (del.isPending && del.variables === a.id)}
               title={inUse ? 'Used by permissions' : undefined}
               aria-label={`Delete ${a.name}`}
@@ -83,11 +83,11 @@ export function ActionsManager({ actions: initial, perms }: { actions: ActionRow
 
   return (
     <div className="min-w-0">
-      <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-[#ae754d]">{actions.length} actions</p>
-      <h1 className="mt-1 mb-2 text-4xl md:text-5xl font-bold uppercase leading-none text-[#2a2322]" style={OSWALD}>Actions</h1>
+      <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary">{actions.length} actions</p>
+      <h1 className="mt-1 mb-2 text-4xl md:text-5xl font-bold uppercase leading-none text-brand-ink" style={OSWALD}>Actions</h1>
       <p className="mb-5 max-w-2xl text-sm text-[#5b4f4b]">A new action only does something where the code checks for it. System actions cannot be deleted.</p>
 
-      {error && <p role="alert" className="mb-3 text-sm text-[#a3111a]">{error}</p>}
+      {error && <p role="alert" className="mb-3 text-sm text-primary-hover">{error}</p>}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_320px] items-start">
         <DataTable table={table} emptyText="No actions yet." toolbar={<DataTableSearch value={globalFilter} onChange={setGlobalFilter} placeholder="Search actions" />} />
@@ -113,11 +113,11 @@ function AddActionForm() {
   return (
     <FormProvider {...form}>
       <form onSubmit={onSubmit} className="space-y-3 rounded-lg border border-[#e8ddd4] bg-[#f5f1ec] p-4" noValidate>
-        <h2 className="text-xl font-bold uppercase text-[#2a2322]" style={OSWALD}>Add action</h2>
+        <h2 className="text-xl font-bold uppercase text-brand-ink" style={OSWALD}>Add action</h2>
         <InputField<Values> name="key" label="Key" description="Lowercase letters, digits and underscores" isRequired autoComplete="off" autoCapitalize="none" />
         <InputField<Values> name="name" label="Name" isRequired autoComplete="off" />
         <InputField<Values> name="description" label="Description (optional)" autoComplete="off" />
-        {formError && <p role="alert" className="text-sm text-[#a3111a]">{formError}</p>}
+        {formError && <p role="alert" className="text-sm text-primary-hover">{formError}</p>}
         <LoadingButton type="submit" isLoading={create.isPending} loadingText="Adding…" className="w-full">Add action</LoadingButton>
       </form>
     </FormProvider>

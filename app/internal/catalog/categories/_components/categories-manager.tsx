@@ -8,18 +8,19 @@ import { toast } from 'sonner';
 import type { CategoryRow } from '@/types/category';
 import { useCategories, useDeleteCategory, useMoveCategory } from '@/hooks/use-categories';
 import { errorMessage } from '@/lib/api-client';
+import { CategoryIcon } from '@/components/category-icon';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { CatalogTabs } from '@/app/internal/catalog/_components/catalog-tabs';
-import { NO_COLOR, stripes } from './category-colors';
 import { CategoryTree, useCategoryGroups } from './category-tree';
 import { CategoryForm, type CategoryFormTarget } from './category-form';
 
 type Props = {
   categories: CategoryRow[];
   perms: { create: boolean; update: boolean; delete: boolean };
+  canImport: boolean;
 };
 
 /** What the side editor shows; an id (not the row) so it always reads the latest data. */
@@ -27,7 +28,7 @@ type View = { mode: 'edit'; id: string } | { mode: 'add'; parentId: string | nul
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export function CategoriesManager({ categories: initial, perms }: Props) {
+export function CategoriesManager({ categories: initial, perms, canImport }: Props) {
   const { data: categories = [] } = useCategories(initial);
   const { tops } = useCategoryGroups(categories);
   const move = useMoveCategory();
@@ -82,8 +83,6 @@ export function CategoriesManager({ categories: initial, perms }: Props) {
 
   return (
     <div className="min-w-0">
-      <CatalogTabs active="categories" />
-
       <PageHeader
         eyebrow={`${plural(tops.length, 'category', 'categories')} · ${plural(categories.length - tops.length, 'subcategory', 'subcategories')}`}
         title="Categories"
@@ -96,6 +95,7 @@ export function CategoriesManager({ categories: initial, perms }: Props) {
           )
         }
       />
+      <CatalogTabs active="categories" canImport={canImport} />
 
       {/* Customer app order */}
       <section className="mb-4 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5 md:mb-5 lg:p-6">
@@ -107,32 +107,23 @@ export function CategoriesManager({ categories: initial, perms }: Props) {
           <p className="mt-4 text-sm text-muted-foreground">Categories you add show up here.</p>
         ) : (
           <ol className="-mx-4 mt-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:gap-6 sm:px-0">
-            {tops.map((c) => {
-              const color = c.color ?? NO_COLOR;
-              return (
-                <li key={c.id} className="w-[76px] shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => show({ mode: 'edit', id: c.id })}
-                    className={cn('flex w-full flex-col items-center gap-1.5 text-center', !c.showInApp && 'opacity-50')}
+            {tops.map((c) => (
+              <li key={c.id} className="w-[76px] shrink-0">
+                <button
+                  type="button"
+                  onClick={() => show({ mode: 'edit', id: c.id })}
+                  className={cn('flex w-full flex-col items-center gap-1.5 text-center', !c.showInApp && 'opacity-50')}
+                >
+                  <span
+                    className={cn('flex size-[66px] items-center justify-center rounded-full border-2 border-primary bg-background text-primary', selectedId === c.id && 'ring-4 ring-primary/15')}
                   >
-                    <span
-                      className={cn('relative size-[66px] overflow-hidden rounded-full border-2 bg-background', selectedId === c.id && 'ring-4 ring-primary/15')}
-                      style={{ borderColor: color }}
-                    >
-                      {c.photoUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- public bucket URL
-                        <img src={c.photoUrl} alt="" className="absolute inset-[3px] size-[calc(100%-6px)] rounded-full object-cover" />
-                      ) : (
-                        <span className="absolute inset-[3px] rounded-full" style={stripes(color)} aria-hidden />
-                      )}
-                    </span>
-                    <span className="text-xs leading-tight font-semibold text-foreground">{c.name}</span>
-                    {!c.showInApp && <span className="-mt-1 text-[10px] text-muted-foreground">Hidden</span>}
-                  </button>
-                </li>
-              );
-            })}
+                    <CategoryIcon name={c.name} className="size-8" />
+                  </span>
+                  <span className="text-xs leading-tight font-semibold text-foreground">{c.name}</span>
+                  {!c.showInApp && <span className="-mt-1 text-[10px] text-muted-foreground">Hidden</span>}
+                </button>
+              </li>
+            ))}
           </ol>
         )}
       </section>

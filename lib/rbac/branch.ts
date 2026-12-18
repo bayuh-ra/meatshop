@@ -15,3 +15,12 @@ export function branchWhere(user: SessionUser): { branchId: string } | Record<st
   if (user.userType === "branch_staff" && user.branchId) return { branchId: user.branchId };
   throw new HttpError(403, "FORBIDDEN", "No branch assigned");
 }
+
+// Admin and Super Admin see every branch. Used by screens that are not branch-scoped (e.g. Customers).
+export function isAllBranches(user: SessionUser): boolean {
+  return user.userType === "super_admin" || user.userType === "admin";
+}
+
+export function requireAllBranches(user: SessionUser, message = "Only Admins can manage customers"): void {
+  if (!isAllBranches(user)) throw new HttpError(403, "FORBIDDEN", message);
+}

@@ -68,25 +68,25 @@ export function HomeScreen() {
   return (
     <div className="pb-4">
       {/* Hero */}
-      <section className="relative bg-[#2a2322] text-white overflow-hidden">
+      <section className="relative bg-brand-ink text-white overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/images/photos/hero-butcher.jpg" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-40 md:opacity-55" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#2a2322] via-[#2a2322]/90 to-[#2a2322]/45 md:from-[#2a2322] md:from-25% md:via-[#2a2322]/80 md:via-50% md:to-[#2a2322]/30" aria-hidden />
+        <div className="absolute inset-0 bg-gradient-to-r from-brand-ink via-brand-ink/90 to-brand-ink/45 md:from-brand-ink md:from-25% md:via-brand-ink/80 md:via-50% md:to-brand-ink/30" aria-hidden />
         <Container className={cn(WIDE, 'relative py-10 md:py-16 lg:py-20')}>
-          <p className="text-[#ae754d] font-display uppercase font-semibold tracking-[0.35em] text-xs md:text-sm">Digos City · Davao del Sur</p>
+          <p className="text-primary font-display uppercase font-semibold tracking-[0.35em] text-xs md:text-sm">Digos City · Davao del Sur</p>
           <h1 className="mt-3 leading-none">
             <span className="block font-display uppercase font-bold text-[#e3202a] text-[60px] md:text-[84px] lg:text-[96px] leading-[0.95] tracking-wide">Jovanne’s</span>
             <span className="block [font-family:var(--font-lobster)] text-[44px] md:text-[56px] lg:text-[62px] leading-none -mt-1">Meat Shop</span>
           </h1>
           <p className="mt-5 flex items-center gap-3 md:gap-4 font-display uppercase font-semibold tracking-[0.3em] text-sm md:text-lg">
-            <span className="h-0.5 w-8 bg-[#ae754d] shrink-0" aria-hidden /> Premium Quality Meats
+            <span className="h-0.5 w-8 bg-primary shrink-0" aria-hidden /> Premium Quality Meats
           </p>
           <p className="mt-4 text-sm md:text-base text-white/80 leading-relaxed max-w-[440px]">Fresh beef, pork and chicken, cut the way you like, packed cold and delivered around Digos City, or ready for pickup.</p>
           <div className="mt-6 grid grid-cols-3 gap-2 max-w-md sm:flex sm:flex-wrap sm:max-w-none sm:gap-3">
             {heroCats.map((c) => {
               const Icon = HERO_ICON[c.id] ?? Beef;
               return (
-                <Link key={c.id} href={`/category/${c.id}`} className="h-11 md:h-12 px-2 sm:px-5 md:px-6 rounded-full bg-[#d6202a] hover:bg-[#c8151d] transition font-display uppercase tracking-wider font-semibold text-[13px] md:text-base flex items-center justify-center gap-2 whitespace-nowrap shadow-lg shadow-black/30">
+                <Link key={c.id} href={`/category/${c.id}`} className="h-11 md:h-12 px-2 sm:px-5 md:px-6 rounded-full bg-[#d6202a] hover:bg-primary transition font-display uppercase tracking-wider font-semibold text-[13px] md:text-base flex items-center justify-center gap-2 whitespace-nowrap shadow-lg shadow-black/30">
                   <Icon className="hidden sm:block w-4 h-4" aria-hidden /> Shop {c.name}
                 </Link>
               );
@@ -119,9 +119,9 @@ export function HomeScreen() {
         <div className="mt-4 md:mt-5 rounded-lg border border-[#eadfd6] bg-[#eadfd6] overflow-hidden grid grid-cols-2 lg:grid-cols-4 gap-px">
           {trust.map(({ icon: Icon, title, sub }) => (
             <div key={title} className="bg-[#fffdfb] p-3 md:px-4 md:py-3.5 flex items-start md:items-center gap-2.5 md:gap-3">
-              <Icon className="w-5 h-5 text-[#c8151d] shrink-0 mt-0.5 md:mt-0" strokeWidth={1.75} aria-hidden />
+              <Icon className="w-5 h-5 text-primary shrink-0 mt-0.5 md:mt-0" strokeWidth={1.75} aria-hidden />
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-[#2a2322] leading-snug">{title}</p>
+                <p className="text-[13px] font-semibold text-brand-ink leading-snug">{title}</p>
                 <p className="text-[11px] text-gray-500 leading-snug">{sub}</p>
               </div>
             </div>
@@ -129,7 +129,7 @@ export function HomeScreen() {
         </div>
 
         {/* Shop by category */}
-        <h2 className="mt-8 md:mt-10 pb-2 mb-3 border-b border-[#e6dbd2] text-xl md:text-[22px] font-semibold text-[#2a2322]">Shop by category</h2>
+        <h2 className="mt-8 md:mt-10 pb-2 mb-3 border-b border-[#e6dbd2] text-xl md:text-[22px] font-semibold text-brand-ink">Shop by category</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 md:gap-3">
           {tops.map((c) => {
             const n = products.filter((p) => inShopCategory(s, p, c.id)).length;
@@ -143,10 +143,10 @@ export function HomeScreen() {
                 </span>
                 <span className="px-3 py-2.5 flex items-center gap-2">
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-[#2a2322] truncate">{c.name}</span>
+                    <span className="block text-sm font-semibold text-brand-ink truncate">{c.name}</span>
                     <span className="block text-[11px] text-gray-500">{n} {unit}</span>
                   </span>
-                  <ArrowRight className="w-4 h-4 text-gray-500 shrink-0 group-hover:text-[#c8151d]" aria-hidden />
+                  <ArrowRight className="w-4 h-4 text-gray-500 shrink-0 group-hover:text-primary" aria-hidden />
                 </span>
               </Link>
             );
@@ -155,15 +155,15 @@ export function HomeScreen() {
 
         {/* How ordering by weight works (guests and customers without orders) */}
         {!lastOrder && <section className="mt-8 rounded-lg border border-[#eadfd6] bg-[#eadfd6] overflow-hidden grid grid-cols-1 md:grid-cols-3 lg:grid-cols-[minmax(0,310px)_1fr_1fr_1fr] gap-px" aria-labelledby="by-weight">
-          <div className="bg-[#2a2322] text-white px-4 py-4 md:col-span-3 lg:col-span-1 flex flex-col justify-center">
+          <div className="bg-brand-ink text-white px-4 py-4 md:col-span-3 lg:col-span-1 flex flex-col justify-center">
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#d9a07a]">First order?</p>
             <h2 id="by-weight" className="text-lg font-semibold leading-snug mt-0.5">How ordering by weight works</h2>
           </div>
           {steps.map((st, i) => (
             <div key={st.title} className="bg-[#fffdfb] p-4 flex items-start gap-3">
-              <span className="w-7 h-7 rounded-full border-[1.5px] border-[#c8151d] text-[#c8151d] text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden>{i + 1}</span>
+              <span className="w-7 h-7 rounded-full border-[1.5px] border-primary text-primary text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden>{i + 1}</span>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#2a2322]">{st.title}</p>
+                <p className="text-sm font-semibold text-brand-ink">{st.title}</p>
                 <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{st.sub}</p>
               </div>
             </div>
@@ -173,21 +173,21 @@ export function HomeScreen() {
         {/* Popular this week */}
         <div className="mt-8 md:mt-10 mb-3 border-b border-[#e6dbd2] flex flex-col md:flex-row md:items-end md:justify-between gap-2 md:gap-4">
           <div className="pb-0 md:pb-2">
-            <h2 className="text-xl md:text-[22px] font-semibold text-[#2a2322]">Popular this week</h2>
+            <h2 className="text-xl md:text-[22px] font-semibold text-brand-ink">Popular this week</h2>
             <p className="text-xs text-gray-500 mt-0.5">Priced per kilogram unless stated. Each order is weighed after preparation.</p>
           </div>
           <div className="flex overflow-x-auto fm-noscroll -mx-4 px-4 md:mx-0 md:px-0" role="tablist" aria-label="Popular products">
             {POPULAR_TABS.map((t) => (
               <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
                 className={cn('shrink-0 h-10 px-3 text-[13px] whitespace-nowrap border-b-2 -mb-px transition',
-                  tab === t.id ? 'border-[#c8151d] font-semibold text-[#2a2322]' : 'border-transparent text-gray-500 hover:text-[#2a2322]')}>
+                  tab === t.id ? 'border-primary font-semibold text-brand-ink' : 'border-transparent text-gray-500 hover:text-brand-ink')}>
                 {t.label}
               </button>
             ))}
           </div>
         </div>
         {shown.length === 0 ? (
-          <p className="py-10 text-center text-sm text-gray-500">Nothing here yet. <Link href="/products" className="font-semibold text-[#c8151d] hover:underline">Browse all products</Link></p>
+          <p className="py-10 text-center text-sm text-gray-500">Nothing here yet. <Link href="/products" className="font-semibold text-primary hover:underline">Browse all products</Link></p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7 gap-2.5 md:gap-3" role="tabpanel">
             {shown.map((p) => <PopularCard key={p.id} p={p} />)}
@@ -220,7 +220,7 @@ function WelcomeBack({ o, firstName }: { o: Order; firstName: string }) {
   return (
     <section className="mt-4 md:mt-5 rounded-lg border border-[#eadfd6] bg-[#fffdfb] p-3 md:px-4 md:py-3 flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-5" aria-label="Your last order">
       <div className="shrink-0">
-        <p className="text-[15px] font-semibold text-[#2a2322]">Welcome back, {firstName}</p>
+        <p className="text-[15px] font-semibold text-brand-ink">Welcome back, {firstName}</p>
         <p className="text-[11px] text-gray-500">Last order · {date} · {STATUS_LABEL[o.status].toLowerCase()}</p>
       </div>
       <ul className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4">
@@ -228,7 +228,7 @@ function WelcomeBack({ o, firstName }: { o: Order; firstName: string }) {
           <li key={`${i.productId}|${i.cut?.id ?? ''}`} className="flex items-center gap-2.5 min-w-0">
             <ProductImage emoji={i.image} size="sm" className="w-9 h-9 rounded shrink-0" />
             <span className="min-w-0">
-              <span className="block text-[13px] font-medium text-[#2a2322] truncate">{i.name}</span>
+              <span className="block text-[13px] font-medium text-brand-ink truncate">{i.name}</span>
               <span className="block text-[11px] text-gray-500 truncate">
                 {i.soldByWeight ? fmtKg(i.actualWeightKg ?? i.estWeightKg ?? 1) : `× ${i.qty}`}{i.cut ? ` · ${i.cut.name.toLowerCase()}` : ''} · {money(lineTotal(i))}
               </span>
@@ -237,8 +237,8 @@ function WelcomeBack({ o, firstName }: { o: Order; firstName: string }) {
         ))}
       </ul>
       <div className="shrink-0 flex flex-col-reverse sm:flex-row sm:items-center gap-2 sm:gap-4">
-        <Link href="/my-orders" className="text-[13px] font-semibold text-[#c8151d] hover:underline min-h-11 sm:min-h-0 inline-flex items-center justify-center">Order history</Link>
-        <button onClick={reorder} className="h-11 sm:h-10 px-4 rounded-lg bg-[#d6202a] hover:bg-[#c8151d] text-white text-[13px] font-semibold flex items-center justify-center gap-1.5 w-full sm:w-auto whitespace-nowrap transition">
+        <Link href="/my-orders" className="text-[13px] font-semibold text-primary hover:underline min-h-11 sm:min-h-0 inline-flex items-center justify-center">Order history</Link>
+        <button onClick={reorder} className="h-11 sm:h-10 px-4 rounded-lg bg-[#d6202a] hover:bg-primary text-white text-[13px] font-semibold flex items-center justify-center gap-1.5 w-full sm:w-auto whitespace-nowrap transition">
           <RotateCcw className="w-4 h-4" aria-hidden /> Reorder{approx > 0 ? ` · approx. ${money(Math.round(approx))}` : ''}
         </button>
       </div>
@@ -264,29 +264,29 @@ function PopularCard({ p }: { p: Product }) {
     <div className="group bg-[#fffdfb] rounded-lg border border-[#eadfd6] overflow-hidden flex flex-col min-w-0 hover:shadow-md transition">
       <Link href={href} className="relative block" aria-label={p.name}>
         <ProductImage emoji={p.image} className="aspect-[4/3]" />
-        {avail === 0 && <span className="absolute inset-x-2 bottom-2 rounded bg-[#2a2322]/90 text-white text-[11px] font-semibold text-center py-1">Out of stock today</span>}
-        {avail > 0 && promo && <span className="absolute top-2 left-2 bg-[#c8151d] text-white text-[11px] font-bold px-1.5 py-0.5 rounded">−{Math.round((1 - info.price / info.compareAt!) * 100)}%</span>}
+        {avail === 0 && <span className="absolute inset-x-2 bottom-2 rounded bg-brand-ink/90 text-white text-[11px] font-semibold text-center py-1">Out of stock today</span>}
+        {avail > 0 && promo && <span className="absolute top-2 left-2 bg-primary text-white text-[11px] font-bold px-1.5 py-0.5 rounded">−{Math.round((1 - info.price / info.compareAt!) * 100)}%</span>}
       </Link>
       <div className="p-3 flex-1 flex flex-col">
         <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-gray-500 truncate">{cat?.name}</p>
-        <Link href={href} className="mt-0.5 text-sm font-semibold text-[#2a2322] truncate hover:text-[#c8151d]">{p.name}</Link>
+        <Link href={href} className="mt-0.5 text-sm font-semibold text-brand-ink truncate hover:text-primary">{p.name}</Link>
         <p className="text-xs text-gray-500 truncate mt-0.5">{p.description}</p>
         <p className="mt-2 flex items-baseline gap-1.5 flex-wrap">
-          <b className="text-[15px] font-bold text-[#2a2322] leading-none">{money(info.price)}</b>
+          <b className="text-[15px] font-bold text-brand-ink leading-none">{money(info.price)}</b>
           <span className="text-[11px] text-gray-500">{per}</span>
           {promo && <span className="text-[11px] text-gray-400 line-through">{money(info.compareAt!)}</span>}
         </p>
         <div className="mt-auto pt-3">
           {avail === 0 ? (
             <button onClick={follow} disabled={notified}
-              className={cn(btn, 'bg-white border border-[#d9cdc3] text-[#2a2322] hover:border-[#2a2322] disabled:text-gray-500 disabled:hover:border-[#d9cdc3]')}>
+              className={cn(btn, 'bg-white border border-[#d9cdc3] text-brand-ink hover:border-brand-ink disabled:text-gray-500 disabled:hover:border-[#d9cdc3]')}>
               {notified ? <><BellRing className="w-3.5 h-3.5" /> We&apos;ll let you know</> : 'Notify me when available'}
             </button>
           ) : needsChoice ? (
-            <Link href={href} className={cn(btn, 'bg-[#1d1716] hover:bg-[#372e2f] text-white')}>{p.soldByWeight ? 'Select weight' : 'Select cut'}</Link>
+            <Link href={href} className={cn(btn, 'bg-[#1d1716] hover:bg-brand-ink-soft text-white')}>{p.soldByWeight ? 'Select weight' : 'Select cut'}</Link>
           ) : (
             <button onClick={() => { cartAdd({ productId: p.id, qty: 1 }); flash(`${p.name} added to cart`, 'ok', { label: 'View cart', href: '/cart' }); }}
-              className={cn(btn, 'bg-[#1d1716] hover:bg-[#372e2f] text-white')} aria-label={`Add ${p.name} to cart`}>
+              className={cn(btn, 'bg-[#1d1716] hover:bg-brand-ink-soft text-white')} aria-label={`Add ${p.name} to cart`}>
               Add to cart
             </button>
           )}
@@ -307,7 +307,7 @@ export function CategoriesScreen() {
   return (
     <Container className={cn(WIDE, 'pb-6')}>
       <div className="pt-5 pb-4 md:pt-8 md:pb-5 mb-5 md:mb-8 border-b border-[#e6dbd2]">
-        <h1 className="text-2xl md:text-[30px] font-bold text-[#2a2322] leading-tight">Shop by category</h1>
+        <h1 className="text-2xl md:text-[30px] font-bold text-brand-ink leading-tight">Shop by category</h1>
         <p className="mt-1 text-sm md:text-[15px] text-gray-500">{plural(active.length, 'product')} across {tops.length} {tops.length === 1 ? 'category' : 'categories'} · {branch.name} branch</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
@@ -326,7 +326,7 @@ export function CategoriesScreen() {
                     <h2 className="text-[26px] md:text-[28px] font-bold leading-tight truncate">{c.name}</h2>
                     <span className="block text-sm font-medium text-white/90">{plural(countIn(c.id), 'product')}</span>
                   </span>
-                  <span className="mb-1 w-10 h-10 rounded-full bg-white text-[#2a2322] flex items-center justify-center shrink-0 shadow-md transition group-hover:bg-[#c8151d] group-hover:text-white" aria-hidden>
+                  <span className="mb-1 w-10 h-10 rounded-full bg-white text-brand-ink flex items-center justify-center shrink-0 shadow-md transition group-hover:bg-primary group-hover:text-white" aria-hidden>
                     <ArrowRight className="w-[18px] h-[18px]" />
                   </span>
                 </span>
@@ -334,15 +334,15 @@ export function CategoriesScreen() {
               <ul className="flex-1 px-5 pt-1 pb-4 grid grid-cols-2 gap-x-5 content-start">
                 {kids.map((k) => (
                   <li key={k.id} className="min-w-0">
-                    <Link href={`/category/${k.id}`} className="flex items-center justify-between gap-2 min-h-[52px] py-2 border-b border-[#eadfd6] text-sm md:text-[15px] text-[#2a2322] hover:text-[#c8151d]">
+                    <Link href={`/category/${k.id}`} className="flex items-center justify-between gap-2 min-h-[52px] py-2 border-b border-[#eadfd6] text-sm md:text-[15px] text-brand-ink hover:text-primary">
                       <span className="min-w-0 leading-snug">{k.name}</span>
                       <span className="shrink-0 text-xs text-gray-500 tabular-nums">{countIn(k.id)}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
-              <div className="border-t border-[#eadfd6] bg-[#faf6f2] px-5 py-3.5">
-                <Link href={href} className="inline-flex items-center gap-1.5 min-h-8 text-sm md:text-[15px] font-semibold text-[#c8151d] hover:underline">
+              <div className="border-t border-[#eadfd6] bg-background px-5 py-3.5">
+                <Link href={href} className="inline-flex items-center gap-1.5 min-h-8 text-sm md:text-[15px] font-semibold text-primary hover:underline">
                   Shop all {c.name.toLowerCase()} <ArrowRight className="w-4 h-4" aria-hidden />
                 </Link>
               </div>
@@ -402,7 +402,7 @@ function FilteredProducts({ products, q, onClearSearch }: { products: Product[];
         <label className="ml-auto flex items-center gap-2 text-xs text-gray-600">
           <span className="hidden sm:inline">Sort by</span>
           <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort products"
-            className="h-11 md:h-9 rounded-full border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#c8151d] max-w-[170px]">
+            className="h-11 md:h-9 rounded-full border border-gray-200 bg-white px-3 text-sm outline-none focus:border-primary max-w-[170px]">
             {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => <option key={k} value={k}>{SORT_LABEL[k]}</option>)}
           </select>
         </label>
@@ -416,7 +416,7 @@ function FilteredProducts({ products, q, onClearSearch }: { products: Product[];
           <p className="text-4xl" aria-hidden>🔍</p>
           <p className="text-base font-semibold mt-2">No products found</p>
           <p className="text-sm text-gray-600 mt-1">Try a different spelling, remove filters or browse categories.</p>
-          <button onClick={() => { setPromoOnly(false); setInStock(false); onClearSearch?.(); }} className="mt-3 min-h-11 px-4 text-sm font-semibold text-[#c8151d] hover:underline">Clear search &amp; filters</button>
+          <button onClick={() => { setPromoOnly(false); setInStock(false); onClearSearch?.(); }} className="mt-3 min-h-11 px-4 text-sm font-semibold text-primary hover:underline">Clear search &amp; filters</button>
         </div>
       ) : (
         <ProductGrid>{scored.map(({ p }) => <ProductTile key={p.id} p={p} />)}</ProductGrid>
@@ -427,7 +427,7 @@ function FilteredProducts({ products, q, onClearSearch }: { products: Product[];
 
 function Chip({ children, on, onClick }: { children: React.ReactNode; on?: boolean; onClick?: () => void }) {
   return (
-    <button onClick={onClick} aria-pressed={on} className={cn('shrink-0 h-11 md:h-9 px-4 rounded-full text-xs font-semibold border inline-flex items-center gap-1 whitespace-nowrap transition', on ? 'bg-[#c8151d] border-[#c8151d] text-white' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300')}>
+    <button onClick={onClick} aria-pressed={on} className={cn('shrink-0 h-11 md:h-9 px-4 rounded-full text-xs font-semibold border inline-flex items-center gap-1 whitespace-nowrap transition', on ? 'bg-primary border-primary text-white' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300')}>
       {children}
     </button>
   );
@@ -444,7 +444,7 @@ export function CategoryScreen({ id }: { id: string }) {
       <Container className="py-16 text-center">
         <p className="text-4xl" aria-hidden>🔍</p>
         <p className="text-base font-semibold mt-2">Category not found</p>
-        <Link href="/category" className="inline-flex items-center min-h-11 mt-2 text-sm font-semibold text-[#c8151d] hover:underline">See all categories</Link>
+        <Link href="/category" className="inline-flex items-center min-h-11 mt-2 text-sm font-semibold text-primary hover:underline">See all categories</Link>
       </Container>
     );
   }
@@ -455,15 +455,15 @@ export function CategoryScreen({ id }: { id: string }) {
   return (
     <Container className="pb-6">
       <nav className="hidden md:flex items-center gap-1 text-sm text-gray-500 pt-6 -mb-4" aria-label="Breadcrumb">
-        <Link href="/" className="hover:text-[#c8151d]">Home</Link><ChevronRight className="w-3.5 h-3.5" />
-        <Link href="/category" className="hover:text-[#c8151d]">Categories</Link>
-        {parent && <><ChevronRight className="w-3.5 h-3.5" /><Link href={`/category/${parent.id}`} className="hover:text-[#c8151d]">{parent.name}</Link></>}
+        <Link href="/" className="hover:text-primary">Home</Link><ChevronRight className="w-3.5 h-3.5" />
+        <Link href="/category" className="hover:text-primary">Categories</Link>
+        {parent && <><ChevronRight className="w-3.5 h-3.5" /><Link href={`/category/${parent.id}`} className="hover:text-primary">{parent.name}</Link></>}
       </nav>
       <ScreenHeader title={<><span aria-hidden>{cat.icon}</span> {cat.name}</>} sub={`${products.length} products`} back={parent ? `/category/${parent.id}` : '/category'} />
       {kids.length > 0 && (
         <div className="flex gap-2 mb-4 overflow-x-auto fm-noscroll -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap">
           {kids.map((k) => (
-            <Link key={k.id} href={`/category/${k.id}`} className="shrink-0 h-11 md:h-9 px-4 rounded-full text-xs font-semibold border bg-white border-gray-200 text-gray-700 hover:border-[#c8151d] inline-flex items-center gap-1 whitespace-nowrap">
+            <Link key={k.id} href={`/category/${k.id}`} className="shrink-0 h-11 md:h-9 px-4 rounded-full text-xs font-semibold border bg-white border-gray-200 text-gray-700 hover:border-primary inline-flex items-center gap-1 whitespace-nowrap">
               {k.icon} {k.name} · {countIn(k.id)}
             </Link>
           ))}
@@ -538,7 +538,7 @@ export function SearchScreen() {
             onChange={(e) => { setQuery(e.target.value); setTyping(true); }}
             placeholder="Search beef, pork, chicken, cuts…"
             aria-label="Search products"
-            className="w-full h-12 rounded-full bg-white border border-[#eadfd6] pl-11 pr-12 text-base md:text-sm outline-none focus:border-[#c8151d] focus:ring-4 focus:ring-[#c8151d]/10 [&::-webkit-search-cancel-button]:hidden"
+            className="w-full h-12 rounded-full bg-white border border-[#eadfd6] pl-11 pr-12 text-base md:text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button type="button" onClick={() => { setQuery(''); setTyping(true); inputRef.current?.focus(); }} className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100" aria-label="Clear search">
@@ -565,7 +565,7 @@ export function SearchScreen() {
               </span>
             </Link>
           ))}
-          <button onClick={() => submit(query)} className="w-full px-4 min-h-12 text-left text-sm text-[#c8151d] font-semibold hover:bg-[#fdf8f4]">Search for “{query.trim()}”</button>
+          <button onClick={() => submit(query)} className="w-full px-4 min-h-12 text-left text-sm text-primary font-semibold hover:bg-[#fdf8f4]">Search for “{query.trim()}”</button>
           {suggestions.length === 0 && <p className="px-4 pb-4 text-xs text-gray-500">No close matches — try another spelling.</p>}
         </Card>
       ) : submitted ? (
@@ -576,23 +576,23 @@ export function SearchScreen() {
             <>
               <div className="flex items-center justify-between mb-1">
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Recent searches</p>
-                <button onClick={() => { setRecent([]); saveRecent([]); }} className="min-h-11 px-2 text-xs text-gray-600 hover:text-[#c8151d]">Clear</button>
+                <button onClick={() => { setRecent([]); saveRecent([]); }} className="min-h-11 px-2 text-xs text-gray-600 hover:text-primary">Clear</button>
               </div>
               {recent.map((r) => (
-                <button key={r} onClick={() => submit(r)} className="w-full flex items-center gap-3 min-h-11 text-sm text-gray-700 hover:text-[#c8151d]"><Clock className="w-4 h-4 text-gray-400" /> {r}</button>
+                <button key={r} onClick={() => submit(r)} className="w-full flex items-center gap-3 min-h-11 text-sm text-gray-700 hover:text-primary"><Clock className="w-4 h-4 text-gray-400" /> {r}</button>
               ))}
             </>
           )}
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mt-4 mb-2">Popular</p>
           <div className="flex flex-wrap gap-2">
             {POPULAR.map((t) => (
-              <button key={t} onClick={() => submit(t)} className="h-11 md:h-9 px-4 rounded-full bg-white border border-[#eadfd6] text-sm text-gray-700 hover:border-[#c8151d]">{t}</button>
+              <button key={t} onClick={() => submit(t)} className="h-11 md:h-9 px-4 rounded-full bg-white border border-[#eadfd6] text-sm text-gray-700 hover:border-primary">{t}</button>
             ))}
           </div>
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mt-6 mb-2">Browse</p>
           <div className="flex flex-wrap gap-2">
             {orderedTopCategories(s).map((c) => (
-              <Link key={c.id} href={`/category/${c.id}`} className="h-11 md:h-9 px-4 rounded-full bg-white border border-[#eadfd6] text-sm text-gray-700 hover:border-[#c8151d] inline-flex items-center gap-1.5">{c.icon} {c.name}</Link>
+              <Link key={c.id} href={`/category/${c.id}`} className="h-11 md:h-9 px-4 rounded-full bg-white border border-[#eadfd6] text-sm text-gray-700 hover:border-primary inline-flex items-center gap-1.5">{c.icon} {c.name}</Link>
             ))}
           </div>
         </div>
@@ -619,7 +619,7 @@ export function ProductScreen({ id, editKey }: { id: string; editKey?: string })
       <Container className="py-16 text-center">
         <p className="text-4xl" aria-hidden>🥩</p>
         <p className="text-base font-semibold mt-2">This product is no longer available.</p>
-        <Link href="/category" className="inline-flex items-center min-h-11 mt-2 text-sm font-semibold text-[#c8151d] hover:underline">Browse categories</Link>
+        <Link href="/category" className="inline-flex items-center min-h-11 mt-2 text-sm font-semibold text-primary hover:underline">Browse categories</Link>
       </Container>
     );
   }
@@ -665,7 +665,7 @@ export function ProductScreen({ id, editKey }: { id: string; editKey?: string })
   };
 
   const actions = avail === 0 ? (
-    <PrimaryButton onClick={follow} disabled={notified} className={notified ? '' : 'bg-[#2a2322] hover:bg-[#372e2f]'}>
+    <PrimaryButton onClick={follow} disabled={notified} className={notified ? '' : 'bg-brand-ink hover:bg-brand-ink-soft'}>
       <span className="inline-flex items-center gap-2">{notified ? <><BellRing className="w-4 h-4" /> We&apos;ll let you know</> : <><Bell className="w-4 h-4" /> Notify me when available</>}</span>
     </PrimaryButton>
   ) : (
@@ -684,8 +684,8 @@ export function ProductScreen({ id, editKey }: { id: string; editKey?: string })
     <div className="pb-4">
       <Container>
         <nav className="hidden md:flex items-center gap-1 text-sm text-gray-500 pt-6 pb-4 min-w-0" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-[#c8151d]">Home</Link><ChevronRight className="w-3.5 h-3.5 shrink-0" />
-          {cat && <><Link href={`/category/${cat.id}`} className="hover:text-[#c8151d]">{cat.name}</Link><ChevronRight className="w-3.5 h-3.5 shrink-0" /></>}
+          <Link href="/" className="hover:text-primary">Home</Link><ChevronRight className="w-3.5 h-3.5 shrink-0" />
+          {cat && <><Link href={`/category/${cat.id}`} className="hover:text-primary">{cat.name}</Link><ChevronRight className="w-3.5 h-3.5 shrink-0" /></>}
           <span className="text-gray-800 truncate">{p.name}</span>
         </nav>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-10 items-start">
@@ -694,18 +694,18 @@ export function ProductScreen({ id, editKey }: { id: string; editKey?: string })
             <ProductImage emoji={p.image} size="xl" className="aspect-[4/3] md:aspect-square md:rounded-3xl md:border md:border-[#eadfd6] fm-pop" />
             <button onClick={() => back(cat ? `/category/${cat.id}` : '/')} className="md:hidden absolute top-3 left-3 w-11 h-11 rounded-full bg-white/90 shadow flex items-center justify-center" aria-label="Back"><ChevronLeft className="w-6 h-6" /></button>
             <span className="absolute bottom-4 left-4 md:top-4 md:bottom-auto flex gap-1.5">
-              {promo && <span className="bg-[#c8151d] text-white text-xs font-bold px-2 py-1 rounded-lg">SAVE {Math.round((1 - info.price / info.compareAt!) * 100)}%</span>}
-              {p.storage === 'fresh' && <span className="bg-[#ae754d] text-white text-xs font-semibold uppercase tracking-wide px-2 py-1 rounded-lg">Fresh cut</span>}
+              {promo && <span className="bg-primary text-white text-xs font-bold px-2 py-1 rounded-lg">SAVE {Math.round((1 - info.price / info.compareAt!) * 100)}%</span>}
+              {p.storage === 'fresh' && <span className="bg-primary text-white text-xs font-semibold uppercase tracking-wide px-2 py-1 rounded-lg">Fresh cut</span>}
             </span>
           </div>
 
           {/* Details */}
           <div className="min-w-0">
             <p className="text-xs md:text-sm text-gray-500">{p.brand} · {cat?.name}</p>
-            <h1 className="font-display uppercase tracking-wide text-2xl md:text-4xl font-semibold leading-tight mt-0.5 text-[#2a2322]">{p.name}</h1>
+            <h1 className="font-display uppercase tracking-wide text-2xl md:text-4xl font-semibold leading-tight mt-0.5 text-brand-ink">{p.name}</h1>
             {!p.soldByWeight && <p className="text-sm text-gray-600">{p.size}</p>}
             <div className="flex items-end gap-2 mt-3">
-              <p className="text-2xl md:text-3xl font-bold text-[#c8151d]">{peso(info.price)}{p.soldByWeight && <span className="text-sm font-medium text-gray-500"> / kg</span>}</p>
+              <p className="text-2xl md:text-3xl font-bold text-primary">{peso(info.price)}{p.soldByWeight && <span className="text-sm font-medium text-gray-500"> / kg</span>}</p>
               {promo && <p className="text-sm text-gray-500 line-through mb-1">{peso(info.compareAt!)}</p>}
             </div>
             <p className="text-xs text-gray-500">{branch.name} branch price · VAT inclusive</p>
@@ -717,8 +717,8 @@ export function ProductScreen({ id, editKey }: { id: string; editKey?: string })
               ))}
             </div>
 
-            <div className={cn('mt-3 inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-2.5 py-1', avail === 0 ? 'bg-[#fdecec] text-[#a3111a]' : avail <= 5 ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800')}>
-              <span className={cn('w-1.5 h-1.5 rounded-full', avail === 0 ? 'bg-[#c8151d]' : avail <= 5 ? 'bg-amber-500' : 'bg-emerald-500')} />
+            <div className={cn('mt-3 inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-2.5 py-1', avail === 0 ? 'bg-[#fdecec] text-primary-hover' : avail <= 5 ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800')}>
+              <span className={cn('w-1.5 h-1.5 rounded-full', avail === 0 ? 'bg-primary' : avail <= 5 ? 'bg-amber-500' : 'bg-emerald-500')} />
               {avail === 0 ? `Out of stock at ${branch.name}` : avail <= 5 ? `Limited stock at ${branch.name}` : `Available at ${branch.name}`}
             </div>
 
@@ -728,10 +728,10 @@ export function ProductScreen({ id, editKey }: { id: string; editKey?: string })
               <>
                 {p.soldByWeight && (
                   <div className="mt-5">
-                    <p className="text-sm font-semibold mb-2 flex items-center gap-1.5"><Scale className="w-4 h-4 text-[#c8151d]" /> How much?</p>
+                    <p className="text-sm font-semibold mb-2 flex items-center gap-1.5"><Scale className="w-4 h-4 text-primary" /> How much?</p>
                     <div className="flex flex-wrap gap-2">
                       {choices.map((w) => (
-                        <button key={w} onClick={() => pickKg(w)} aria-pressed={kg === w} className={cn('h-11 px-4 rounded-xl border text-sm font-semibold', kg === w ? 'border-[#c8151d] bg-[#fdecec] text-[#a3111a]' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300')}>{fmtKg(w)}</button>
+                        <button key={w} onClick={() => pickKg(w)} aria-pressed={kg === w} className={cn('h-11 px-4 rounded-xl border text-sm font-semibold', kg === w ? 'border-primary bg-[#fdecec] text-primary-hover' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300')}>{fmtKg(w)}</button>
                       ))}
                     </div>
                     <div className="flex flex-wrap items-center gap-2 mt-3">
@@ -739,11 +739,11 @@ export function ProductScreen({ id, editKey }: { id: string; editKey?: string })
                       <input id="kg-input" type="number" inputMode="decimal" min={min} step={0.25} value={kgText}
                         onChange={(e) => { setKgText(e.target.value); const n = Number(e.target.value); if (n >= min) setKg(roundKg(n)); }}
                         onBlur={commitKgText}
-                        className={cn('w-24 h-11 rounded-xl border px-3 text-base md:text-sm outline-none focus:border-[#c8151d] tabular-nums bg-white', kgError ? 'border-[#c8151d]' : 'border-gray-200')} />
+                        className={cn('w-24 h-11 rounded-xl border px-3 text-base md:text-sm outline-none focus:border-primary tabular-nums bg-white', kgError ? 'border-primary' : 'border-gray-200')} />
                       <span className="text-xs text-gray-600">kg</span>
                       <span className="text-[11px] text-gray-500 sm:ml-auto">min {fmtKg(min)} · 0.25 kg steps</span>
                     </div>
-                    {kgError && <p className="text-xs text-[#a3111a] mt-1">{kgError}</p>}
+                    {kgError && <p className="text-xs text-primary-hover mt-1">{kgError}</p>}
                   </div>
                 )}
 
@@ -752,7 +752,7 @@ export function ProductScreen({ id, editKey }: { id: string; editKey?: string })
                     <p className="text-sm font-semibold mb-2">Cut &amp; preparation</p>
                     <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
                       {cuts.map((c) => (
-                        <button key={c.id} onClick={() => setCutId(c.id)} aria-pressed={cutId === c.id} className={cn('min-h-11 rounded-xl border px-3 py-2 text-left text-xs font-semibold flex items-center justify-between gap-1', cutId === c.id ? 'border-[#c8151d] bg-[#fdecec] text-[#a3111a]' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300')}>
+                        <button key={c.id} onClick={() => setCutId(c.id)} aria-pressed={cutId === c.id} className={cn('min-h-11 rounded-xl border px-3 py-2 text-left text-xs font-semibold flex items-center justify-between gap-1', cutId === c.id ? 'border-primary bg-[#fdecec] text-primary-hover' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300')}>
                           <span className="truncate">{c.name}</span>
                           {cutFeeText(c) && <span className="shrink-0 text-[11px] font-semibold text-gray-500">{cutFeeText(c)}</span>}
                         </button>
@@ -780,7 +780,7 @@ export function ProductScreen({ id, editKey }: { id: string; editKey?: string })
 
                 <div className="mt-4">
                   <label htmlFor="butcher-note" className="block text-sm font-semibold mb-1.5">Note for the butcher <span className="font-normal text-gray-500">(optional)</span></label>
-                  <input id="butcher-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={p.soldByWeight ? 'e.g. less fat, please' : 'e.g. longest expiry date'} className="w-full h-11 rounded-xl border border-gray-200 bg-white px-3 text-base md:text-sm outline-none focus:border-[#c8151d]" />
+                  <input id="butcher-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={p.soldByWeight ? 'e.g. less fat, please' : 'e.g. longest expiry date'} className="w-full h-11 rounded-xl border border-gray-200 bg-white px-3 text-base md:text-sm outline-none focus:border-primary" />
                 </div>
 
                 {inCart.length > 0 && (
@@ -794,7 +794,7 @@ export function ProductScreen({ id, editKey }: { id: string; editKey?: string })
             {/* Desktop / tablet: inline action. Phones use the sticky bar below. */}
             <div className="hidden md:block mt-6 max-w-md">{actions}</div>
             {(p.storage === 'fresh' || p.storage === 'frozen') && (
-              <p className="mt-4 text-xs text-gray-600 flex items-center gap-1.5"><Snowflake className="w-3.5 h-3.5 text-[#ae754d]" /> Packed with ice packs and delivered within {meatMaxMins(s, branch.id)} minutes of pickup.</p>
+              <p className="mt-4 text-xs text-gray-600 flex items-center gap-1.5"><Snowflake className="w-3.5 h-3.5 text-primary" /> Packed with ice packs and delivered within {meatMaxMins(s, branch.id)} minutes of pickup.</p>
             )}
           </div>
         </div>

@@ -18,7 +18,7 @@ export function PhotoCapture({ value, onChange, label = 'Take delivery photo' }:
   }
   return (
     <button type="button" onClick={() => onChange(`IMG_${Date.now().toString().slice(-6)}.jpg · ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`)}
-      className="w-full h-40 rounded-lg border-2 border-dashed border-[#d8c3b0] bg-white flex flex-col items-center justify-center gap-2 text-stone-600 hover:border-[#c8151d] hover:text-[#c8151d] transition-colors">
+      className="w-full h-40 rounded-lg border-2 border-dashed border-[#d8c3b0] bg-white flex flex-col items-center justify-center gap-2 text-stone-600 hover:border-primary hover:text-primary transition-colors">
       <Camera className="w-7 h-7" strokeWidth={1.75} />
       <span className="text-sm font-medium">{label}</span>
     </button>
@@ -52,7 +52,7 @@ export function SignaturePad({ onChange }: { onChange: (signed: boolean) => void
     ctx.scale(2, 2);
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
-    ctx.strokeStyle = '#2a2322';
+    ctx.strokeStyle = '#1a1a1a';
   }, []);
 
   const pos = (e: React.PointerEvent<HTMLCanvasElement>) => {

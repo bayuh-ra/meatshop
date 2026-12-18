@@ -35,6 +35,14 @@ enum RoleScope {
   @@map("role_scope")
 }
 
+/// store = sells to customers. storage = a location that only holds stock (e.g. a warehouse): no prices, never shown to customers.
+enum BranchType {
+  store
+  storage
+
+  @@map("branch_type")
+}
+
 enum BranchStatus {
   active
   paused
@@ -84,6 +92,8 @@ model User {
   rider                                  Rider?                          @relation("Rider_user")
   codRemittancesReceivedBy               CodRemittance[]                 @relation("CodRemittance_receivedBy")
   productsCreatedBy                      Product[]                       @relation("Product_createdBy")
+  productsUpdatedBy                      Product[]                       @relation("Product_updatedBy")
+  posImports                             PosImport[]                     @relation("PosImport_importedBy")
   branchProductsUpdatedBy                BranchProduct[]                 @relation("BranchProduct_updatedBy")
   discountsCreatedBy                     Discount[]                      @relation("Discount_createdBy")
   specialDiscountProgramsUpdatedBy       SpecialDiscountProgram[]        @relation("SpecialDiscountProgram_updatedBy")
@@ -98,7 +108,11 @@ model User {
   cutOptionsUpdated                      CutOption[]                     @relation("CutOption_updatedBy")
   receivingsReceivedBy                   Receiving[]                     @relation("Receiving_receivedBy")
   receivingsApprovedBy                   Receiving[]                     @relation("Receiving_approvedBy")
-  stockCountsCountedBy                   StockCount[]                    @relation("StockCount_countedBy")
+  physicalCountsCountedBy                   PhysicalCount[]                    @relation("PhysicalCount_countedBy")
+  stockTransfersRequestedBy              StockTransfer[]                 @relation("StockTransfer_requestedBy")
+  stockTransfersDispatchedBy             StockTransfer[]                 @relation("StockTransfer_dispatchedBy")
+  stockTransfersReceivedBy               StockTransfer[]                 @relation("StockTransfer_receivedBy")
+  stockTransfersCancelledBy              StockTransfer[]                 @relation("StockTransfer_cancelledBy")
   settingsUpdatedBy                      Setting[]                       @relation("Setting_updatedBy")
   themeSettingsUpdatedBy                 ThemeSetting[]                  @relation("ThemeSetting_updatedBy")
   featureFlagsUpdatedBy                  FeatureFlag[]                   @relation("FeatureFlag_updatedBy")
@@ -319,6 +333,7 @@ model Branch {
   id                 String       @id @default(uuid(7)) @db.Uuid
   code               String       @unique
   name               String
+  type               BranchType   @default(store)
   // Nullable for now; made required in Phase 1.
   addressId          String?      @unique @map("address_id") @db.Uuid
   phone              String
@@ -340,7 +355,9 @@ model Branch {
   codRemittances CodRemittance[] @relation("CodRemittance_branch")
   branchProducts BranchProduct[] @relation("BranchProduct_branch")
   receivings     Receiving[]     @relation("Receiving_branch")
-  stockCounts    StockCount[]    @relation("StockCount_branch")
+  physicalCounts    PhysicalCount[]    @relation("PhysicalCount_branch")
+  transfersOut   StockTransfer[] @relation("StockTransfer_fromBranch")
+  transfersIn    StockTransfer[] @relation("StockTransfer_toBranch")
   settings       Setting[]       @relation("Setting_branch")
   auditLogs      AuditLog[]      @relation("AuditLog_branch")
   supportTickets SupportTicket[] @relation("SupportTicket_branch")
@@ -526,6 +543,8 @@ enum MovementType {
   wastage
   expiry_write_off
   count_correction
+  transfer_out
+  transfer_in
 
   @@map("movement_type")
 }
@@ -1016,14 +1035,25 @@ model Product {
   estWeightG              Int?        @map("est_weight_g")
   minWeightG              Int?        @map("min_weight_g")
   weightChoicesG          Int[]       @map("weight_choices_g")
+  /// The usual price; each branch has its own in branch_products. Null on products added before this field.
+  basePriceCents          Int?        @map("base_price_cents")
+  /// Cost typed by staff, used for the margin until the first delivery.
+  costPriceCents          Int?        @map("cost_price_cents")
   storage                 StorageType
   specialDiscountEligible Boolean     @map("special_discount_eligible")
   isActive                Boolean     @map("is_active")
+  /// Item name as typed in iBS POS (Xname). Overwritten on every import; `name` is the website display name.
+  posName                 String      @map("pos_name")
+  /// iBS tax code (e.g. NV, VI). Stored only; no tax logic yet.
+  posTaxCode              String?     @map("pos_tax_code")
+  lastImportedAt          DateTime?   @map("last_imported_at") @db.Timestamptz
   createdById             String?     @map("created_by") @db.Uuid
+  updatedById             String?     @map("updated_by_id") @db.Uuid
   createdAt               DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt               DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 
   createdBy         User?              @relation("Product_createdBy", fields: [createdById], references: [id])
+  updatedBy         User?              @relation("Product_updatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   orderItems        OrderItem[]        @relation("OrderItem_product")
   productImages     ProductImage[]     @relation("ProductImage_product")
   productCategories ProductCategory[]  @relation("ProductCategory_product")
@@ -1031,7 +1061,44 @@ model Product {
   branchProducts    BranchProduct[]    @relation("BranchProduct_product")
 
   @@index([createdById])
+  @@index([updatedById])
   @@map("products")
+}
+
+/// How an iBS POS item class (inv_refitem.Class) maps onto a website category. Set in the import preview.
+model PosClassMap {
+  posClass   String       @id @map("pos_class")
+  categoryId String?      @map("category_id") @db.Uuid
+  storage    StorageType?
+  /// "Don't import": items of this class are skipped.
+  skip       Boolean      @default(false)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  category Category? @relation("PosClassMap_category", fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([categoryId])
+  @@map("pos_class_maps")
+}
+
+/// One confirmed iBS item import.
+model PosImport {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  fileName     String   @map("file_name")
+  fileHash     String   @map("file_hash")
+  created      Int
+  updated      Int
+  unchanged    Int
+  skipped      Int
+  errors       Int
+  wentOffline  Int      @map("went_offline")
+  importedById String   @map("imported_by_id") @db.Uuid
+  importedAt   DateTime @default(now()) @map("imported_at") @db.Timestamptz
+
+  importedBy User @relation("PosImport_importedBy", fields: [importedById], references: [id])
+
+  @@index([importedById])
+  @@index([importedAt])
+  @@map("pos_imports")
 }
 
 model ProductImage {
@@ -1077,6 +1144,7 @@ model Category {
   productCategories                ProductCategory[]                @relation("ProductCategory_category")
   specialDiscountProgramCategories SpecialDiscountProgramCategory[] @relation("SpecialDiscountProgramCategory_category")
   cutOptionCategories              CutOptionCategory[]              @relation("CutOptionCategory_category")
+  posClassMaps                     PosClassMap[]                    @relation("PosClassMap_category")
 
   @@index([parentId])
   @@map("categories")
@@ -1160,7 +1228,8 @@ model BranchProduct {
   inventoryBatches   InventoryBatch[]    @relation("InventoryBatch_branchProduct")
   inventoryMovements InventoryMovement[] @relation("InventoryMovement_branchProduct")
   receivingLines     ReceivingLine[]     @relation("ReceivingLine_branchProduct")
-  stockCountLines    StockCountLine[]    @relation("StockCountLine_branchProduct")
+  physicalCountLines    PhysicalCountLine[]    @relation("PhysicalCountLine_branchProduct")
+  stockTransferLines StockTransferLine[] @relation("StockTransferLine_branchProduct")
 
   @@unique([productId, branchId])
   @@index([branchId])
@@ -1342,7 +1411,8 @@ model InventoryMovement {
   orderId         String?      @map("order_id") @db.Uuid
   refundId        String?      @map("refund_id") @db.Uuid
   receivingId     String?      @map("receiving_id") @db.Uuid
-  stockCountId    String?      @map("stock_count_id") @db.Uuid
+  physicalCountId    String?      @map("physical_count_id") @db.Uuid
+  transferId      String?      @map("transfer_id") @db.Uuid
   userId          String?      @map("user_id") @db.Uuid
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz
 
@@ -1351,7 +1421,8 @@ model InventoryMovement {
   order         Order?          @relation("InventoryMovement_order", fields: [orderId], references: [id])
   refund        Refund?         @relation("InventoryMovement_refund", fields: [refundId], references: [id])
   receiving     Receiving?      @relation("InventoryMovement_receiving", fields: [receivingId], references: [id])
-  stockCount    StockCount?     @relation("InventoryMovement_stockCount", fields: [stockCountId], references: [id])
+  physicalCount    PhysicalCount?     @relation("InventoryMovement_physicalCount", fields: [physicalCountId], references: [id])
+  transfer      StockTransfer?  @relation("InventoryMovement_transfer", fields: [transferId], references: [id])
   user          User?           @relation("InventoryMovement_user", fields: [userId], references: [id])
 
   @@index([branchProductId])
@@ -1359,7 +1430,8 @@ model InventoryMovement {
   @@index([orderId])
   @@index([refundId])
   @@index([receivingId])
-  @@index([stockCountId])
+  @@index([physicalCountId])
+  @@index([transferId])
   @@index([userId])
   @@map("inventory_movements")
 }
@@ -1446,7 +1518,7 @@ model ReceivingLine {
   @@map("receiving_lines")
 }
 
-model StockCount {
+model PhysicalCount {
   id          String      @id @default(uuid(7)) @db.Uuid
   branchId    String      @map("branch_id") @db.Uuid
   countedById String      @map("counted_by") @db.Uuid
@@ -1454,27 +1526,93 @@ model StockCount {
   startedAt   DateTime    @map("started_at") @db.Timestamptz
   completedAt DateTime?   @map("completed_at") @db.Timestamptz
 
-  branch             Branch              @relation("StockCount_branch", fields: [branchId], references: [id])
-  countedBy          User                @relation("StockCount_countedBy", fields: [countedById], references: [id])
-  inventoryMovements InventoryMovement[] @relation("InventoryMovement_stockCount")
-  stockCountLines    StockCountLine[]    @relation("StockCountLine_stockCount")
+  branch             Branch              @relation("PhysicalCount_branch", fields: [branchId], references: [id])
+  countedBy          User                @relation("PhysicalCount_countedBy", fields: [countedById], references: [id])
+  inventoryMovements InventoryMovement[] @relation("InventoryMovement_physicalCount")
+  physicalCountLines    PhysicalCountLine[]    @relation("PhysicalCountLine_physicalCount")
 
   @@index([branchId])
   @@index([countedById])
-  @@map("stock_counts")
+  @@map("physical_counts")
 }
 
-model StockCountLine {
-  stockCountId    String @map("stock_count_id") @db.Uuid
+model PhysicalCountLine {
+  physicalCountId    String    @map("physical_count_id") @db.Uuid
+  branchProductId String    @map("branch_product_id") @db.Uuid
+  expectedQty     Int       @map("expected_qty")
+  /// null = not counted yet.
+  countedQty      Int?      @map("counted_qty")
+  /// Expiry of the new batch when stock is found and no batch is in date (saved with the line).
+  expiryDate      DateTime? @map("expiry_date") @db.Date
+
+  physicalCount    PhysicalCount    @relation("PhysicalCountLine_physicalCount", fields: [physicalCountId], references: [id], onDelete: Cascade)
+  branchProduct BranchProduct @relation("PhysicalCountLine_branchProduct", fields: [branchProductId], references: [id], onDelete: Cascade)
+
+  @@id([physicalCountId, branchProductId])
+  @@map("physical_count_lines")
+}
+
+enum TransferStatus {
+  requested
+  dispatched
+  received
+  cancelled
+
+  @@map("transfer_status")
+}
+
+/// Stock moved between branches: send (dispatched at once) or request → dispatch/decline → receive.
+model StockTransfer {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  number         String         @unique
+  fromBranchId   String         @map("from_branch_id") @db.Uuid
+  toBranchId     String         @map("to_branch_id") @db.Uuid
+  status         TransferStatus
+  note           String?
+  requestedById  String?        @map("requested_by") @db.Uuid
+  requestedAt    DateTime?      @map("requested_at") @db.Timestamptz
+  dispatchedById String?        @map("dispatched_by") @db.Uuid
+  dispatchedAt   DateTime?      @map("dispatched_at") @db.Timestamptz
+  receivedById   String?        @map("received_by") @db.Uuid
+  receivedAt     DateTime?      @map("received_at") @db.Timestamptz
+  cancelledById  String?        @map("cancelled_by") @db.Uuid
+  cancelledAt    DateTime?      @map("cancelled_at") @db.Timestamptz
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  fromBranch         Branch              @relation("StockTransfer_fromBranch", fields: [fromBranchId], references: [id])
+  toBranch           Branch              @relation("StockTransfer_toBranch", fields: [toBranchId], references: [id])
+  requestedBy        User?               @relation("StockTransfer_requestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  dispatchedBy       User?               @relation("StockTransfer_dispatchedBy", fields: [dispatchedById], references: [id], onDelete: SetNull)
+  receivedBy         User?               @relation("StockTransfer_receivedBy", fields: [receivedById], references: [id], onDelete: SetNull)
+  cancelledBy        User?               @relation("StockTransfer_cancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+  lines              StockTransferLine[] @relation("StockTransferLine_transfer")
+  inventoryMovements InventoryMovement[] @relation("InventoryMovement_transfer")
+
+  @@index([fromBranchId])
+  @@index([toBranchId])
+  @@index([requestedById])
+  @@index([dispatchedById])
+  @@index([receivedById])
+  @@index([cancelledById])
+  @@map("stock_transfers")
+}
+
+/// One product of a transfer. branchProductId is the SENDING branch's row; quantity is base units (> 0).
+model StockTransferLine {
+  id              String @id @default(uuid(7)) @db.Uuid
+  transferId      String @map("transfer_id") @db.Uuid
   branchProductId String @map("branch_product_id") @db.Uuid
-  expectedQty     Int    @map("expected_qty")
-  countedQty      Int    @map("counted_qty")
+  quantity        Int
+  /// Set on dispatch: the source batches taken, [{ quantity, expiryDate: 'YYYY-MM-DD' }], so the receiver keeps the expiries.
+  batches         Json?
 
-  stockCount    StockCount    @relation("StockCountLine_stockCount", fields: [stockCountId], references: [id], onDelete: Cascade)
-  branchProduct BranchProduct @relation("StockCountLine_branchProduct", fields: [branchProductId], references: [id], onDelete: Cascade)
+  transfer      StockTransfer @relation("StockTransferLine_transfer", fields: [transferId], references: [id], onDelete: Cascade)
+  branchProduct BranchProduct @relation("StockTransferLine_branchProduct", fields: [branchProductId], references: [id])
 
-  @@id([stockCountId, branchProductId])
-  @@map("stock_count_lines")
+  @@index([transferId])
+  @@index([branchProductId])
+  @@map("stock_transfer_lines")
 }
 
 model Setting {

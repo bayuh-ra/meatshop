@@ -88,7 +88,7 @@ export default function PromotionsPage() {
               return (
                 <TableRow key={v.id}>
                   <TableCell className="pl-5">
-                    <div className="font-mono font-semibold text-[#c8151d]">{v.code}</div>
+                    <div className="font-mono font-semibold text-primary">{v.code}</div>
                     <div className="text-xs text-gray-400 max-w-56 truncate">{v.description}</div>
                   </TableCell>
                   <TableCell><div className="flex items-center gap-2 text-sm"><Icon className="w-4 h-4 text-gray-400" strokeWidth={1.75} /><span>{TYPE_LABEL[v.type]}</span></div><div className="text-xs text-gray-500 ml-6">{valueLabel(v)}</div></TableCell>
@@ -101,7 +101,7 @@ export default function PromotionsPage() {
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-between text-xs mb-1"><span className="font-medium text-gray-700">{v.used.toLocaleString()} / {v.maxUses.toLocaleString()}</span><span className="text-gray-400">{pct.toFixed(0)}%</span></div>
-                    <div className="h-1.5 rounded-full bg-gray-100"><div className={cn('h-1.5 rounded-full', pct >= 100 ? 'bg-gray-400' : pct > 80 ? 'bg-amber-500' : 'bg-[#c8151d]')} style={{ width: `${pct}%` }} /></div>
+                    <div className="h-1.5 rounded-full bg-gray-100"><div className={cn('h-1.5 rounded-full', pct >= 100 ? 'bg-gray-400' : pct > 80 ? 'bg-amber-500' : 'bg-primary')} style={{ width: `${pct}%` }} /></div>
                   </TableCell>
                   <TableCell className="text-xs text-gray-500 whitespace-nowrap">{fmtDate(v.start)}<br />→ {fmtDate(v.end)}</TableCell>
                   <TableCell><Pill className={st.cls}>{st.label}</Pill></TableCell>
@@ -129,7 +129,7 @@ function Switch({ checked, onChange, disabled }: { checked: boolean; onChange: (
   return (
     <button
       role="switch" aria-checked={checked} disabled={disabled} onClick={onChange}
-      className={cn('relative inline-flex h-5 w-9 items-center rounded-full transition-colors disabled:opacity-50', checked ? 'bg-[#c8151d]' : 'bg-gray-300')}
+      className={cn('relative inline-flex h-5 w-9 items-center rounded-full transition-colors disabled:opacity-50', checked ? 'bg-primary' : 'bg-gray-300')}
     >
       <span className={cn('inline-block h-4 w-4 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-4.5' : 'translate-x-0.5')} />
     </button>
@@ -155,7 +155,7 @@ function RedemptionReport({ s }: { s: AppState }) {
     <Panel title="Redemption report" action={<Button variant="outline" size="sm" onClick={csv}><Download className="w-4 h-4" /> CSV</Button>} bodyClass="p-0">
       <div className="px-4 sm:px-5 py-4 grid grid-cols-2 gap-4 border-b border-gray-100">
         <div><p className="text-xs text-gray-500">Total discount cost</p><p className="text-xl sm:text-2xl font-bold text-[#dc2626]">{pesoShort(total)}</p></div>
-        <div><p className="text-xs text-gray-500">Attributed sales</p><p className="text-xl sm:text-2xl font-bold text-[#c8151d]">{pesoShort(rows.reduce((a, r) => a + r.revenue, 0))}</p></div>
+        <div><p className="text-xs text-gray-500">Attributed sales</p><p className="text-xl sm:text-2xl font-bold text-primary">{pesoShort(rows.reduce((a, r) => a + r.revenue, 0))}</p></div>
       </div>
       <Table>
         <TableHeader>
@@ -240,7 +240,7 @@ function CampaignComposer({ s }: { s: AppState }) {
   const CH: { k: Channel; label: string; icon: typeof Bell }[] = [{ k: 'push', label: 'Push', icon: Bell }, { k: 'sms', label: 'SMS', icon: MessageSquare }, { k: 'email', label: 'Email', icon: Mail }];
 
   return (
-    <Panel title={<div className="flex items-center gap-2"><Megaphone className="w-4 h-4 text-[#c8151d]" strokeWidth={1.75} /><h2 className="text-base font-semibold text-gray-900">Campaign composer</h2></div>}>
+    <Panel title={<div className="flex items-center gap-2"><Megaphone className="w-4 h-4 text-primary" strokeWidth={1.75} /><h2 className="text-base font-semibold text-gray-900">Campaign composer</h2></div>}>
       <div className="space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block"><span className="text-xs font-medium text-gray-600">Segment</span>
@@ -251,7 +251,7 @@ function CampaignComposer({ s }: { s: AppState }) {
           <div><span className="text-xs font-medium text-gray-600">Channel</span>
             <div className="mt-1 inline-flex w-full rounded-lg border border-gray-200 p-0.5">
               {CH.map(({ k, label, icon: Icon }) => (
-                <button key={k} onClick={() => setChannel(k)} className={cn('flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 text-sm rounded-md font-medium', channel === k ? 'bg-[#c8151d] text-white' : 'text-gray-600 hover:bg-gray-50')}>
+                <button key={k} onClick={() => setChannel(k)} className={cn('flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 text-sm rounded-md font-medium', channel === k ? 'bg-primary text-white' : 'text-gray-600 hover:bg-gray-50')}>
                   <Icon className="w-3.5 h-3.5" />{label}
                 </button>
               ))}
@@ -270,7 +270,7 @@ function CampaignComposer({ s }: { s: AppState }) {
         <div className="rounded-xl bg-gray-50 border border-gray-100 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">Preview for {sample?.name ?? 'sample customer'}</p>
           <div className="rounded-lg bg-white shadow-sm border border-gray-100 p-3 flex gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#c8151d] text-white flex items-center justify-center text-sm font-bold shrink-0">FM</div>
+            <div className="w-9 h-9 rounded-lg bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">FM</div>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-gray-900">{channel === 'sms' ? 'Jovanne’s Meat Shop' : title}</p>
               <p className="text-sm text-gray-600">{preview(sample)}</p>
@@ -380,8 +380,8 @@ function VoucherDialog({ s, voucher, onClose }: { s: AppState; voucher?: Voucher
                 </select>
               </label>
               <div className="space-y-2 pb-1">
-                <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked={f.firstOrderOnly} onChange={(e) => set('firstOrderOnly', e.target.checked)} className="accent-[#c8151d]" /> First order only</label>
-                <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked={f.active} onChange={(e) => set('active', e.target.checked)} className="accent-[#c8151d]" /> Active</label>
+                <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked={f.firstOrderOnly} onChange={(e) => set('firstOrderOnly', e.target.checked)} className="accent-primary" /> First order only</label>
+                <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked={f.active} onChange={(e) => set('active', e.target.checked)} className="accent-primary" /> Active</label>
               </div>
             </div>
           </div>
@@ -389,13 +389,13 @@ function VoucherDialog({ s, voucher, onClose }: { s: AppState; voucher?: Voucher
           <div className="md:col-span-2 rounded-xl border border-gray-100 bg-gray-50 p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Promotion preview</p>
             <label className="block mt-3"><span className={lbl}>Example basket: {pesoShort(basket)}</span>
-              <input type="range" min={100} max={5000} step={50} value={basket} onChange={(e) => setBasket(Number(e.target.value))} className="w-full accent-[#c8151d]" />
+              <input type="range" min={100} max={5000} step={50} value={basket} onChange={(e) => setBasket(Number(e.target.value))} className="w-full accent-primary" />
             </label>
             <div className="mt-3 rounded-lg bg-white border border-gray-100 p-3 text-sm space-y-1.5">
               <Row label="Subtotal" value={peso(basket)} />
               <Row label={f.fulfillment === 'pickup' ? 'Delivery fee (n/a)' : 'Delivery fee'} value={peso(f.fulfillment === 'pickup' ? 0 : fee)} />
               <Row label={<span className="font-mono">{f.code || 'CODE'}</span>} value={meets ? `− ${peso(f.type === 'free_delivery' && f.fulfillment === 'pickup' ? 0 : disc)}` : '—'} className={meets ? 'text-green-700' : 'text-gray-400'} />
-              <div className="border-t border-gray-100 pt-1.5"><Row label={<span className="font-semibold">Total</span>} value={<span className="font-bold text-[#c8151d]">{peso(meets ? totalAfter : totalBefore)}</span>} /></div>
+              <div className="border-t border-gray-100 pt-1.5"><Row label={<span className="font-semibold">Total</span>} value={<span className="font-bold text-primary">{peso(meets ? totalAfter : totalBefore)}</span>} /></div>
             </div>
             <p className={cn('text-xs mt-2', meets ? 'text-green-700' : 'text-amber-700')}>
               {meets ? `Shopper saves ${peso(disc)} (${((disc / totalBefore) * 100).toFixed(1)}%).` : `Basket below minimum ${pesoShort(f.minBasket)} — voucher will be rejected.`}

@@ -3,6 +3,11 @@ import type { Prisma } from "../generated/client";
 import type { UserStatus, UserType } from "../generated/enums";
 import { prisma } from "../../lib/db";
 
+/** Logs the user out everywhere. Call inside the transaction that suspends or deactivates them. */
+export function endUserSessions(tx: Prisma.TransactionClient, userId: string) {
+  return tx.session.deleteMany({ where: { userId } });
+}
+
 const USER_SELECT = {
   id: true,
   email: true,
@@ -43,7 +48,7 @@ export function updateUserIfUnchanged(
   return prisma.$transaction(async (tx) => {
     const r = await tx.user.updateMany({ where: { id, ...expected }, data });
     if (r.count === 0) throw onConflict();
-    if (endSessions) await tx.session.deleteMany({ where: { userId: id } });
+    if (endSessions) await endUserSessions(tx, id);
   });
 }
 

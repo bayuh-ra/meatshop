@@ -32,7 +32,7 @@ async function failure(p: Promise<unknown>): Promise<HttpError> {
 }
 
 const newCategory = async (name: string) =>
-  (await createCategory(actor, categorySchema.parse({ name: `${TAG} ${name}`, color: '#123456', showInApp: true, coldChainRequired: false }))).id;
+  (await createCategory(actor, categorySchema.parse({ name: `${TAG} ${name}`, showInApp: true, coldChainRequired: false }))).id;
 const newCut = (name: string, categoryIds: string[]) =>
   createCut(actor, cutSchema.parse({ name: `${TAG} ${name}`, feeType: 'free', fee: '', prepMins: 0, categoryIds }));
 

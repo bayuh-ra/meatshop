@@ -12,9 +12,7 @@ const ROW = {
   slug: true,
   parentId: true,
   sortOrder: true,
-  color: true,
   description: true,
-  imageKey: true,
   isActive: true,
   coldChainRequired: true,
   createdAt: true,
@@ -39,7 +37,6 @@ export function findCategoryById(id: string, db: Db = prisma) {
       id: true,
       parentId: true,
       name: true,
-      color: true,
       imageKey: true,
       sortOrder: true,
       _count: { select: { children: true, productCategories: true, specialDiscountProgramCategories: true, cutOptionCategories: true } },
@@ -58,6 +55,20 @@ export function findSiblingByName(parentId: string | null, name: string, db: Db)
 
 export async function slugExists(slug: string, db: Db): Promise<boolean> {
   return (await db.category.count({ where: { slug } })) > 0;
+}
+
+/** Every slug that starts with one of these (to number new ones). */
+export async function findSlugsStartingWith(bases: string[], db: Db): Promise<string[]> {
+  const rows = await db.category.findMany({ where: { OR: bases.map((b) => ({ slug: { startsWith: b } })) }, select: { slug: true } });
+  return rows.map((r) => r.slug);
+}
+
+export function findTopCategoryNames(db: Db) {
+  return db.category.findMany({ where: { parentId: null }, select: { id: true, name: true } });
+}
+
+export function insertCategories(data: Prisma.CategoryCreateManyInput[], db: Db) {
+  return db.category.createManyAndReturn({ data, select: { id: true, name: true } });
 }
 
 export function insertCategory(data: Prisma.CategoryUncheckedCreateInput, db: Db) {

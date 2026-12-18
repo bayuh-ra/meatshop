@@ -24,7 +24,7 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
       className="inline-flex items-center gap-2 text-sm text-gray-700 disabled:opacity-50"
       aria-pressed={checked}
     >
-      <span className={cn('relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors', checked ? 'bg-[#c8151d]' : 'bg-gray-300')}>
+      <span className={cn('relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors', checked ? 'bg-primary' : 'bg-gray-300')}>
         <span className={cn('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-4' : 'translate-x-0.5')} />
       </span>
       {label}
@@ -85,7 +85,7 @@ export function subcategoriesOf(s: AppState, parentId: string): Category[] {
 
 /** Colour swatches offered for top-level categories. */
 export const CATEGORY_COLORS: { name: string; hex: string }[] = [
-  { name: 'Red', hex: '#c8151d' }, { name: 'Copper', hex: '#a8612e' }, { name: 'Gold', hex: '#e0a33a' }, { name: 'Plum', hex: '#8b2f6e' },
+  { name: 'Red', hex: '#e10600' }, { name: 'Copper', hex: '#a8612e' }, { name: 'Gold', hex: '#e0a33a' }, { name: 'Plum', hex: '#8b2f6e' },
   { name: 'Teal', hex: '#1f6f6a' }, { name: 'Blue', hex: '#2c4f9e' }, { name: 'Grey', hex: '#6f6764' },
 ];
 /** Category colour (a subcategory uses its parent's). */

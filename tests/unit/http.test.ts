@@ -62,3 +62,36 @@ describe("withApi control-flow errors", () => {
     ).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
   });
 });
+
+describe("withApi concurrency conflicts", () => {
+  const conflict = async (err: unknown) => {
+    const res = await withApi(async (): Promise<Response> => {
+      throw err;
+    })(req, {});
+    return { status: res.status, body: await res.json() };
+  };
+  const expected = { error: "CONFLICT", message: "Someone else is changing this at the same time. Try again." };
+
+  it("maps Prisma P2034 (write conflict or deadlock) to 409 CONFLICT", async () => {
+    const err = Object.assign(new Error("Transaction failed due to a write conflict or a deadlock"), { code: "P2034" });
+    expect(await conflict(err)).toEqual({ status: 409, body: expected });
+  });
+
+  it("maps a Postgres deadlock (40P01) from the driver adapter to 409 CONFLICT", async () => {
+    const err = Object.assign(new Error("deadlock detected"), { name: "DriverAdapterError", cause: { kind: "postgres", originalCode: "40P01" } });
+    expect(await conflict(err)).toEqual({ status: 409, body: expected });
+  });
+
+  it("maps a Postgres serialization failure (40001) to 409 CONFLICT", async () => {
+    expect(await conflict(Object.assign(new Error("could not serialize access"), { code: "40001" }))).toEqual({ status: 409, body: expected });
+    expect(await conflict(Object.assign(new Error("x"), { code: "P2010", meta: { code: "40001" } }))).toEqual({ status: 409, body: expected });
+  });
+
+  it("still returns 500 for other database errors", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await withApi(async (): Promise<Response> => {
+      throw Object.assign(new Error("unique"), { code: "P2002" });
+    })(req, {});
+    expect(res.status).toBe(500);
+  });
+});

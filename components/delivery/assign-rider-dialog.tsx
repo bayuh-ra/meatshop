@@ -56,14 +56,14 @@ export function AssignRiderDialog({ order, open, onOpenChange }: { order?: Order
         <div className="space-y-2">
           {list.length === 0 && <p className="text-sm text-gray-500 py-6 text-center">No own rider is available for this branch right now. Wait for a rider to come online or finish a job.</p>}
           {list.map((c, i) => (
-            <div key={c.rider.id} className={`flex flex-wrap sm:flex-nowrap items-center gap-3 rounded-lg border p-3 ${i === 0 ? 'border-[#c8151d]/40 bg-red-50/40' : 'border-gray-100'}`}>
-              <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-[#c8151d]/10 text-[#c8151d]">
+            <div key={c.rider.id} className={`flex flex-wrap sm:flex-nowrap items-center gap-3 rounded-lg border p-3 ${i === 0 ? 'border-primary/40 bg-red-50/40' : 'border-gray-100'}`}>
+              <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-primary/10 text-primary">
                 <Bike className="w-4 h-4" strokeWidth={1.75} />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-gray-900 flex flex-wrap items-center gap-2">
                   {c.rider.name}
-                  {i === 0 && <Pill className="bg-[#c8151d] text-white"><Zap className="w-3 h-3" /> Best match</Pill>}
+                  {i === 0 && <Pill className="bg-primary text-white"><Zap className="w-3 h-3" /> Best match</Pill>}
                 </p>
                 <p className="text-xs text-gray-500">
                   {VEHICLE_LABEL[c.rider.vehicle]} · {c.rider.plate} · {c.km} km from branch · {c.load} active job{c.load === 1 ? '' : 's'} ·{' '}

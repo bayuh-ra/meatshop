@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 import './globals.css';
 import { StoreProvider } from '@/contexts/store';
 import { QueryProvider } from '@/components/providers/query-provider';
+import { ConfirmProvider } from '@/components/providers/confirm-provider';
 
 // Jovanne's Meat Shop brand fonts:
 // Inter for body/UI/forms, Oswald (condensed block letters, like "JOVANNE'S" in the logo)
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#2a2322',
+  themeColor: '#1a1a1a',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -29,7 +30,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${inter.variable} ${oswald.variable} ${lobster.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <QueryProvider>
-          <StoreProvider>{children}</StoreProvider>
+          <StoreProvider>
+            <ConfirmProvider>{children}</ConfirmProvider>
+          </StoreProvider>
         </QueryProvider>
         <Toaster richColors position="top-right" closeButton />
       </body>

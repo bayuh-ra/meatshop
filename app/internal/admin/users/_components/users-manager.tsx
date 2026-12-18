@@ -24,7 +24,7 @@ const TYPE_LABEL: Record<string, string> = { super_admin: 'Super admin', admin: 
 const STATUS_CLS: Record<string, string> = {
   active: 'bg-green-100 text-green-800', suspended: 'bg-amber-100 text-amber-800', deactivated: 'bg-gray-200 text-gray-700',
 };
-const btn = 'h-9 px-3 rounded-lg border border-[#e8ddd4] bg-white text-sm font-medium text-[#2a2322] hover:bg-[#f5f1ec] disabled:opacity-50';
+const btn = 'h-9 px-3 rounded-lg border border-[#e8ddd4] bg-white text-sm font-medium text-brand-ink hover:bg-[#f5f1ec] disabled:opacity-50';
 
 export function UsersManager({ actor, users, roles, branches, perms }: Props) {
   const router = useRouter();
@@ -55,17 +55,17 @@ export function UsersManager({ actor, users, roles, branches, perms }: Props) {
     <div className="min-w-0">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-[#ae754d]">{users.length} internal {users.length === 1 ? 'user' : 'users'}</p>
-          <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-[#2a2322]" style={OSWALD}>Users</h1>
+          <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary">{users.length} internal {users.length === 1 ? 'user' : 'users'}</p>
+          <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-brand-ink" style={OSWALD}>Users</h1>
         </div>
         {perms.create && (
-          <button type="button" onClick={() => setDrawer({ mode: 'add' })} className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-[#c8151d] hover:bg-[#a3111a] text-white text-sm font-semibold">
+          <button type="button" onClick={() => setDrawer({ mode: 'add' })} className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-semibold">
             <Plus className="w-4 h-4" /> Add user
           </button>
         )}
       </div>
 
-      {error && <p role="alert" className="mb-3 text-sm text-[#a3111a]">{error}</p>}
+      {error && <p role="alert" className="mb-3 text-sm text-primary-hover">{error}</p>}
 
       <div className="overflow-x-auto rounded-lg border border-[#e8ddd4] bg-white">
         <table className="w-full min-w-[720px] text-sm">
@@ -80,20 +80,20 @@ export function UsersManager({ actor, users, roles, branches, perms }: Props) {
               const canChangeStatus = editable && !self && !u.suspendedByPlatform;
               return (
                 <tr key={u.id} className="border-t border-[#efe7df]">
-                  <td className="px-3 py-2 font-medium text-[#2a2322]">{u.name}{self && <span className="ml-1 text-xs text-[#5b4f4b]">(you)</span>}</td>
+                  <td className="px-3 py-2 font-medium text-brand-ink">{u.name}{self && <span className="ml-1 text-xs text-[#5b4f4b]">(you)</span>}</td>
                   <td className="px-3 py-2 text-[#5b4f4b]">{u.email}</td>
                   <td className="px-3 py-2">{TYPE_LABEL[u.userType] ?? u.userType}</td>
                   <td className="px-3 py-2">{u.role?.name ?? '—'}</td>
                   <td className="px-3 py-2">{u.branch?.name ?? (u.userType === 'branch_staff' ? '—' : 'All branches')}</td>
                   <td className="px-3 py-2"><span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_CLS[u.status]}`}>{u.status}</span>
-                    {u.suspendedByPlatform && <span className="block text-[11px] text-[#a3111a] mt-0.5">by LAP IT</span>}
+                    {u.suspendedByPlatform && <span className="block text-[11px] text-primary-hover mt-0.5">by LAP IT</span>}
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex justify-end gap-2">
                       {editable && <button type="button" className={btn} onClick={() => setDrawer({ mode: 'edit', user: u })} aria-label={`Edit ${u.name}`}><Pencil className="w-4 h-4" /></button>}
                       {canChangeStatus && u.status === 'active' && <button type="button" className={btn} disabled={busy === u.id} onClick={() => changeStatus(u, 'suspended')}>Suspend</button>}
                       {canChangeStatus && u.status !== 'active' && (u.status === 'suspended' || perms.delete) && <button type="button" className={btn} disabled={busy === u.id} onClick={() => changeStatus(u, 'active')}>Reactivate</button>}
-                      {perms.delete && !locked && !self && !u.suspendedByPlatform && u.status !== 'deactivated' && <button type="button" className={`${btn} text-[#a3111a]`} disabled={busy === u.id} onClick={() => changeStatus(u, 'deactivated')}>Deactivate</button>}
+                      {perms.delete && !locked && !self && !u.suspendedByPlatform && u.status !== 'deactivated' && <button type="button" className={`${btn} text-primary-hover`} disabled={busy === u.id} onClick={() => changeStatus(u, 'deactivated')}>Deactivate</button>}
                     </div>
                   </td>
                 </tr>
@@ -108,7 +108,7 @@ export function UsersManager({ actor, users, roles, branches, perms }: Props) {
         <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={close}>
           <aside role="dialog" aria-modal="true" aria-label={drawer.mode === 'add' ? 'Add user' : 'Edit user'} onClick={(e) => e.stopPropagation()} className="h-full w-full max-w-md overflow-y-auto bg-[#f5f1ec] p-5 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-2xl font-bold uppercase text-[#2a2322]" style={OSWALD}>{drawer.mode === 'add' ? 'Add user' : 'Edit user'}</h2>
+              <h2 className="text-2xl font-bold uppercase text-brand-ink" style={OSWALD}>{drawer.mode === 'add' ? 'Add user' : 'Edit user'}</h2>
               <button type="button" onClick={close} aria-label="Close" className="h-9 w-9 flex items-center justify-center rounded-lg hover:bg-white"><X className="w-5 h-5" /></button>
             </div>
             <UserForm

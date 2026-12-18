@@ -54,10 +54,10 @@ export function SignUpForm({ next = '/' }: { next?: string }) {
 
   if (sentTo) {
     return (
-      <div className="space-y-3 text-sm text-[#2a2322]" role="status">
+      <div className="space-y-3 text-sm text-brand-ink" role="status">
         <p className="text-base font-semibold">Check your email</p>
         <p>We sent a link to <strong>{sentTo}</strong>. Open it to confirm your email, then you can start shopping.</p>
-        <p className="text-[#6b5f5b]">No email? Check your spam folder, or <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-[#c8151d] hover:underline">log in</Link> and we will send a new link.</p>
+        <p className="text-[#6b5f5b]">No email? Check your spam folder, or <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-primary hover:underline">log in</Link> and we will send a new link.</p>
       </div>
     );
   }

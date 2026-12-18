@@ -9,7 +9,7 @@ describe("classifyPath", () => {
     ["/rider/login", "public"], ["/rider/forgot-password", "public"], ["/rider/reset-password", "public"],
     ["/platform/login", "public"], ["/platform/forgot-password", "public"], ["/platform/reset-password", "public"],
     ["/platform", "platform"], ["/platform/modules", "platform"], ["/platform/limits", "platform"],
-    ["/account", "customer"], ["/my-orders", "customer"], ["/checkout", "customer"], ["/credits", "customer"],
+    ["/account", "customer"], ["/my-orders", "customer"], ["/checkout", "customer"], ["/credits", "public"],
     ["/internal", "staff"], ["/internal/dashboard", "staff"], ["/internal/orders/abc", "staff"],
     ["/internal/admin/users", "staff"], ["/internal/platform", "staff"],
     ["/rider", "rider"], ["/rider/jobs/x", "rider"], ["/rider/profile", "rider"],

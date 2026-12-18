@@ -21,9 +21,9 @@ export function Toggle({ checked, onChange, disabled, size = 'md', label }: {
       disabled={disabled}
       onClick={() => onChange?.(!checked)}
       className={cn(
-        'relative inline-flex shrink-0 items-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#c8151d]/30 disabled:opacity-50 disabled:cursor-not-allowed',
+        'relative inline-flex shrink-0 items-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50 disabled:cursor-not-allowed',
         w,
-        checked ? 'bg-[#c8151d]' : 'bg-gray-300',
+        checked ? 'bg-primary' : 'bg-gray-300',
       )}
     >
       <span className={cn('inline-block rounded-full bg-white shadow transition-transform translate-x-[2px]', k, checked && shift)} />

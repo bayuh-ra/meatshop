@@ -26,24 +26,24 @@ function OfferCard({ s, o, r, left, timeout }: { s: AppState; o: Order; r: Rider
   const router = useRouter();
   const pay = tripEarnings(s, o, r);
   return (
-    <section aria-label={`Job offer ${o.number}`} className="overflow-hidden rounded-xl border-2 border-[#2a2322] bg-[#fffdfb]">
-      <div className="flex items-center gap-2.5 bg-[#2a2322] px-4 py-3 text-white sm:px-5">
+    <section aria-label={`Job offer ${o.number}`} className="overflow-hidden rounded-xl border-2 border-brand-ink bg-[#fffdfb]">
+      <div className="flex items-center gap-2.5 bg-brand-ink px-4 py-3 text-white sm:px-5">
         <BellRing className="h-5 w-5 shrink-0 fill-[#ff5a5f] text-[#ff5a5f]" />
         <h2 className="min-w-0 flex-1 truncate text-base font-semibold sm:text-[17px]">New job offer from dispatch</h2>
         <span className={cn('shrink-0 text-base font-bold tabular-nums', left <= 10 && 'text-[#ff5a5f]')} aria-live="polite">{left}s</span>
       </div>
       <div className="h-1 bg-[#eadfd6]" role="progressbar" aria-label="Time left to accept" aria-valuemin={0} aria-valuemax={timeout} aria-valuenow={left}>
-        <div className="h-full bg-[#c8151d] transition-[width] duration-1000 ease-linear" style={{ width: `${(left / timeout) * 100}%` }} />
+        <div className="h-full bg-primary transition-[width] duration-1000 ease-linear" style={{ width: `${(left / timeout) * 100}%` }} />
       </div>
       <div className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xl font-semibold text-[#2a2322] sm:text-[22px]">{areaOf(o)}</p>
+            <p className="text-xl font-semibold text-brand-ink sm:text-[22px]">{areaOf(o)}</p>
             <p className="mt-0.5 text-sm text-stone-600 sm:text-[15px]">{o.number} · {orderDistance(s, o)} km from the branch</p>
           </div>
           <p className="shrink-0 text-4xl font-bold leading-none text-[#1f6b3f] sm:text-[44px]" style={HEADING}>+{pesoShort(pay)}</p>
         </div>
-        <p className="mt-3 line-clamp-2 text-sm text-[#2a2322] sm:text-[15px]">{itemsLine(o)}</p>
+        <p className="mt-3 line-clamp-2 text-sm text-brand-ink sm:text-[15px]">{itemsLine(o)}</p>
         <div className="mt-3"><PayPill cod={isCodDue(o)} amount={pesoShort(o.total)} /></div>
         <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2.5">
           <button type="button" className={btn.secondary} onClick={() => { declineOffer(o, r, 'declined'); toast('Offer declined', { description: 'Sent back to dispatch.' }); }}>Decline</button>
@@ -65,13 +65,13 @@ function CurrentJobCard({ s, o, r, now }: { s: AppState; o: Order; r: Rider; now
   const cta = o.status === 'failed_delivery' ? 'Return items' : o.status === 'ready' ? 'Continue to pickup' : 'Continue delivery';
   return (
     <article className={cn(card, 'overflow-hidden')}>
-      <div className="flex items-center justify-between gap-2 bg-[#2a2322] px-4 py-3 text-white sm:px-5">
+      <div className="flex items-center justify-between gap-2 bg-brand-ink px-4 py-3 text-white sm:px-5">
         <span className="text-sm font-bold uppercase tracking-[0.08em]">{stageOf(o)}</span>
         <span className="text-sm font-bold">{o.number}</span>
       </div>
       <div className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
-          <p className="min-w-0 truncate text-xl font-semibold text-[#2a2322]">{o.customerName}</p>
+          <p className="min-w-0 truncate text-xl font-semibold text-brand-ink">{o.customerName}</p>
           <p className="shrink-0 text-base font-bold text-[#1f6b3f]">+{pesoShort(tripEarnings(s, o, r))}</p>
         </div>
         <p className="mt-0.5 text-sm text-stone-600 sm:text-[15px]">To {areaOf(o)} · {orderDistance(s, o)} km · {items.length} item{items.length === 1 ? '' : 's'}</p>
@@ -109,7 +109,7 @@ function AvailableRow({ s, o, r, full, max }: { s: AppState; o: Order; r: Rider;
   return (
     <li className="flex gap-3 px-4 py-4 sm:px-5">
       <div className="min-w-0 flex-1">
-        <p className="text-lg font-semibold text-[#2a2322]">{areaOf(o)} <span className="ml-1 text-sm font-normal text-stone-600">{orderDistance(s, o)} km</span></p>
+        <p className="text-lg font-semibold text-brand-ink">{areaOf(o)} <span className="ml-1 text-sm font-normal text-stone-600">{orderDistance(s, o)} km</span></p>
         <p className="mt-1 truncate text-sm text-stone-600 sm:text-[15px]">{o.number} · {itemsLine(o)}</p>
         <div className="mt-2"><PayPill cod={isCodDue(o)} amount={pesoShort(o.total)} /></div>
       </div>
@@ -152,15 +152,15 @@ export function RiderHome() {
         <div className="grid grid-cols-3 divide-x divide-[#eadfd6] border-b border-[#eadfd6]">
           <div className="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
             <p className="text-xs text-stone-600 sm:text-sm">Shift</p>
-            <p className="mt-0.5 truncate text-2xl font-bold text-[#2a2322] sm:text-[32px]" style={HEADING}>{shiftStart ? `${Math.floor(shiftMins / 60)}h ${shiftMins % 60}m` : 'Off'}</p>
+            <p className="mt-0.5 truncate text-2xl font-bold text-brand-ink sm:text-[32px]" style={HEADING}>{shiftStart ? `${Math.floor(shiftMins / 60)}h ${shiftMins % 60}m` : 'Off'}</p>
           </div>
           <div className="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
             <p className="text-xs text-stone-600 sm:text-sm">Jobs</p>
-            <p className="mt-0.5 truncate text-2xl font-bold text-[#2a2322] sm:text-[32px]" style={HEADING}>{active.length} of {max}</p>
+            <p className="mt-0.5 truncate text-2xl font-bold text-brand-ink sm:text-[32px]" style={HEADING}>{active.length} of {max}</p>
           </div>
           <div className="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
             <p className="text-xs text-stone-600 sm:text-sm">Today</p>
-            <p className="mt-0.5 truncate text-2xl font-bold text-[#2a2322] sm:text-[32px]" style={HEADING}>{pesoShort(today.total)}</p>
+            <p className="mt-0.5 truncate text-2xl font-bold text-brand-ink sm:text-[32px]" style={HEADING}>{pesoShort(today.total)}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-3 py-2 sm:px-5">
@@ -169,8 +169,8 @@ export function RiderHome() {
           </span>
           <span className="flex items-center gap-1.5 text-sm text-[#1f6b3f] sm:text-[15px]"><CloudCheck className="h-4 w-4" /> All actions synced</span>
           {shiftStart
-            ? <button type="button" onClick={() => setEndOpen(true)} className="ml-auto min-h-11 rounded-lg px-1 text-[15px] font-semibold text-[#c8151d] hover:underline">End shift</button>
-            : <button type="button" onClick={startShift} disabled={blocked} className="ml-auto min-h-11 rounded-lg px-1 text-[15px] font-semibold text-[#c8151d] hover:underline disabled:opacity-40">Start shift</button>}
+            ? <button type="button" onClick={() => setEndOpen(true)} className="ml-auto min-h-11 rounded-lg px-1 text-[15px] font-semibold text-primary hover:underline">End shift</button>
+            : <button type="button" onClick={startShift} disabled={blocked} className="ml-auto min-h-11 rounded-lg px-1 text-[15px] font-semibold text-primary hover:underline disabled:opacity-40">Start shift</button>}
         </div>
       </section>
 
@@ -189,7 +189,7 @@ export function RiderHome() {
           {!online && (
             <section className={cn(card, 'px-4 py-8 text-center')}>
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#efe7df]"><Bike className="h-7 w-7 text-stone-600" strokeWidth={1.5} /></div>
-              <p className="mt-3 text-xl font-bold uppercase text-[#2a2322]" style={HEADING}>You’re offline</p>
+              <p className="mt-3 text-xl font-bold uppercase text-brand-ink" style={HEADING}>You’re offline</p>
               <p className="mt-1 text-sm text-stone-600">Go online to get job offers from Jovanne’s {r.branchIds.map((id) => branchName(s, id)).join(' & ')}.</p>
               {!blocked && (
                 <button type="button" className={cn(btn.primary, 'mt-4 w-full sm:w-auto sm:px-8')} onClick={() => {

@@ -11,10 +11,10 @@ export const OSWALD = { fontFamily: 'var(--font-oswald)' } as const;
 export const ICON = { strokeWidth: 1.75 };
 
 export const C = {
-  ink: '#2a2322',
-  red: '#c8151d',
+  ink: '#1a1a1a',
+  red: '#e10600',
   redLight: '#f0b4b4',
-  copper: '#ae754d',
+  copper: '#b45309',
   brown: '#b5561c',
   teal: '#1e6b63',
   purple: '#7b3fa8',
@@ -196,7 +196,7 @@ export function VsPrev({ cur, prev, invert }: { cur: number; prev: number; inver
   if (!prev) return <span className="text-gray-400">–</span>;
   const p = ((cur - prev) / prev) * 100;
   const good = invert ? p <= 0 : p >= 0;
-  return <span className={cn('font-medium tabular-nums', good ? 'text-[#1f6b3f]' : 'text-[#c8151d]')}>{p >= 0 ? '▲' : '▼'} {Math.abs(p).toFixed(1)}%</span>;
+  return <span className={cn('font-medium tabular-nums', good ? 'text-[#1f6b3f]' : 'text-primary')}>{p >= 0 ? '▲' : '▼'} {Math.abs(p).toFixed(1)}%</span>;
 }
 
 // ---------------------------------------------------------------- tables
@@ -209,7 +209,7 @@ export function TableWrap({ children, minWidth = 560 }: { children: ReactNode; m
 }
 export function Th({ children, right, className }: { children?: ReactNode; right?: boolean; className?: string }) {
   return (
-    <th className={cn('whitespace-nowrap border-y border-[#f0e8e2] bg-[#faf6f2] px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 first:pl-4 sm:first:pl-5 last:pr-4 sm:last:pr-5',
+    <th className={cn('whitespace-nowrap border-y border-[#f0e8e2] bg-background px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 first:pl-4 sm:first:pl-5 last:pr-4 sm:last:pr-5',
       right ? 'text-right' : 'text-left', className)}>{children}</th>
   );
 }
@@ -222,7 +222,7 @@ export function EmptyRow({ cols, text }: { cols: number; text: string }) {
   return <tr><td colSpan={cols} className="px-5 py-8 text-center text-sm text-gray-400">{text}</td></tr>;
 }
 export const OrderLink = ({ o }: { o: Order }) => (
-  <Link href={`/internal/orders/${o.id}`} className="font-semibold text-[#c8151d] hover:underline whitespace-nowrap">{o.number}</Link>
+  <Link href={`/internal/orders/${o.id}`} className="font-semibold text-primary hover:underline whitespace-nowrap">{o.number}</Link>
 );
 
 /** Share cell: coloured bar + percentage. */

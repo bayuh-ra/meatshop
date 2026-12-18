@@ -53,9 +53,9 @@ export function RiderProfile() {
         <div className="space-y-4">
           <section aria-label="Rider" className={cn(card, 'overflow-hidden')}>
             <div className="flex items-center gap-4 p-4 sm:p-5">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#2a2322] text-xl font-bold text-white sm:h-[74px] sm:w-[74px] sm:text-2xl">{initials(r.name)}</div>
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-ink text-xl font-bold text-white sm:h-[74px] sm:w-[74px] sm:text-2xl">{initials(r.name)}</div>
               <div className="min-w-0">
-                <p className="truncate text-xl font-semibold text-[#2a2322] sm:text-2xl">{r.name}</p>
+                <p className="truncate text-xl font-semibold text-brand-ink sm:text-2xl">{r.name}</p>
                 <p className="text-sm text-stone-600 sm:text-[15px]">{r.phone}{since ? ` · Shop rider since ${since}` : ' · Shop rider'}</p>
               </div>
             </div>
@@ -63,7 +63,7 @@ export function RiderProfile() {
               {stats.map((x, i) => (
                 <div key={x.label} className={cn('min-w-0 px-4 py-3 sm:px-[18px]', i % 2 === 1 && 'border-l border-[#eadfd6]', i >= 2 && 'border-t border-[#eadfd6] sm:border-t-0', i === 2 && 'sm:border-l')}>
                   <dt className="text-xs font-medium text-stone-600 sm:text-[13px]">{x.label}</dt>
-                  <dd className="mt-0.5 truncate text-2xl font-bold text-[#2a2322] sm:text-[28px]" style={HEADING}>{x.value}</dd>
+                  <dd className="mt-0.5 truncate text-2xl font-bold text-brand-ink sm:text-[28px]" style={HEADING}>{x.value}</dd>
                 </div>
               ))}
             </dl>
@@ -74,7 +74,7 @@ export function RiderProfile() {
               <div key={label} className="flex min-h-14 items-center gap-3 px-4 py-3 sm:px-5">
                 <Icon className="h-5 w-5 shrink-0 text-stone-500" strokeWidth={1.5} />
                 <span className="text-[15px] text-stone-600">{label}</span>
-                <span className="ml-auto min-w-0 text-right text-[15px] font-semibold text-[#2a2322]">{value}</span>
+                <span className="ml-auto min-w-0 text-right text-[15px] font-semibold text-brand-ink">{value}</span>
               </div>
             ))}
           </section>
@@ -82,7 +82,7 @@ export function RiderProfile() {
 
         <div className="space-y-4">
           <section aria-labelledby="docs" className={cn(card, 'overflow-hidden')}>
-            <h2 id="docs" className="border-b border-[#eadfd6] px-4 py-4 text-[17px] font-semibold text-[#2a2322] sm:px-5">Documents</h2>
+            <h2 id="docs" className="border-b border-[#eadfd6] px-4 py-4 text-[17px] font-semibold text-brand-ink sm:px-5">Documents</h2>
             {r.documents.length === 0 && <p className="px-4 py-4 text-sm text-stone-500 sm:px-5">No documents on file.</p>}
             <ul className="divide-y divide-[#eadfd6]">
               {r.documents.map((d) => {
@@ -91,7 +91,7 @@ export function RiderProfile() {
                 return (
                   <li key={d.name} className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
                     <div className="min-w-0">
-                      <p className="font-semibold text-[#2a2322]">{name}</p>
+                      <p className="font-semibold text-brand-ink">{name}</p>
                       <p className="text-sm text-stone-600">Expires {fmtDate(d.expires)}</p>
                     </div>
                     <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold', p.cls)}>{p.label}</span>
@@ -102,15 +102,15 @@ export function RiderProfile() {
           </section>
 
           <section aria-labelledby="prefs" className={cn(card, 'overflow-hidden')}>
-            <h2 id="prefs" className="border-b border-[#eadfd6] px-4 py-4 text-[17px] font-semibold text-[#2a2322] sm:px-5">Preferences</h2>
+            <h2 id="prefs" className="border-b border-[#eadfd6] px-4 py-4 text-[17px] font-semibold text-brand-ink sm:px-5">Preferences</h2>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eadfd6] px-4 py-4 sm:px-5">
-              <span className="text-[15px] text-[#2a2322]">Navigation app</span>
+              <span className="text-[15px] text-brand-ink">Navigation app</span>
               <Segmented label="Navigation app" value={r.navApp ?? 'google'} onChange={(v) => setPref(r, { navApp: v })}
                 options={[{ value: 'google', label: 'Google Maps' }, { value: 'waze', label: 'Waze' }]} />
             </div>
             <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
               <div className="min-w-0">
-                <p id="sound-label" className="text-[15px] text-[#2a2322]">Sound for new offers</p>
+                <p id="sound-label" className="text-[15px] text-brand-ink">Sound for new offers</p>
                 <p className="text-sm text-stone-600">Plays even when the phone is on silent</p>
               </div>
               <button type="button" role="switch" aria-checked={sound} aria-labelledby="sound-label" onClick={() => setPref(r, { offerSound: !sound })}
@@ -120,10 +120,10 @@ export function RiderProfile() {
             </div>
           </section>
 
-          <button type="button" onClick={() => setOutOpen(true)} className={cn(card, 'flex min-h-14 w-full items-center justify-center gap-2 text-[17px] font-semibold text-[#c8151d] hover:bg-[#fbf3ef]')}>
+          <button type="button" onClick={() => setOutOpen(true)} className={cn(card, 'flex min-h-14 w-full items-center justify-center gap-2 text-[17px] font-semibold text-primary hover:bg-[#fbf3ef]')}>
             <LogOut className="h-5 w-5" /> Sign out
           </button>
-          <Link href="/rider/switch" className="flex min-h-11 items-center justify-center gap-2 text-sm text-stone-600 hover:text-[#c8151d]">
+          <Link href="/rider/switch" className="flex min-h-11 items-center justify-center gap-2 text-sm text-stone-600 hover:text-primary">
             <Users className="h-4 w-4" /> Demo: switch to another rider
           </Link>
         </div>

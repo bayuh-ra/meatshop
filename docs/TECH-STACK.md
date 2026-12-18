@@ -382,7 +382,7 @@ One `addresses` table used by customers (many saved addresses, one default) and 
 - Every change is also written to the `inventory_movements` ledger (receiving, sale, refund restock, adjustment, wastage, expiry write-off, count correction).
 - Statuses: **In stock, Low stock** (at or below the reorder point), **Out of stock, Expired**. In the inventory list, the **Expired** status, column and filter sit **immediately to the right of Out of stock**.
 - Optional, ask first: a scheduled job that writes off expired batches automatically.
-- Kept from the client proposal: product receiving (with the supplier's delivery receipt number), inventory adjustments, physical stock counts, low-stock alerts, CSV product import.
+- Kept from the client proposal: product receiving (with the supplier's delivery receipt number), inventory adjustments, physical counts, low-stock alerts, CSV product import.
 
 ### 8.8 Orders and idempotency
 
@@ -620,7 +620,7 @@ For the supervisor and boss to decide whether the client should be told or bille
 | Item master | `products`, `product_images`, `categories`, `product_categories`, `cut_options`, `product_cut_options` | Shared product details, images, nested categories, cut and preparation options |
 | Branch listings | `branch_products`, `discounts` | Per-branch price and availability; per-branch-product discounts |
 | Senior Citizen / PWD | `special_discount_programs`, `special_discount_program_categories`, `special_discount_program_history`, `special_discount_applications`, `special_discount_usages`, `special_discount_usage_entries` | Configurable programs, eligible categories, change history, customer ID applications, usage per period and its per-order entries |
-| Inventory | `inventory_batches`, `inventory_movements`, `suppliers`, `receivings`, `receiving_lines`, `stock_counts`, `stock_count_lines` | Stock by batch and expiry, stock ledger, suppliers, deliveries received, physical counts |
+| Inventory | `inventory_batches`, `inventory_movements`, `suppliers`, `receivings`, `receiving_lines`, `physical_counts`, `physical_count_lines` | Stock by batch and expiry, stock ledger, suppliers, deliveries received, physical counts |
 | Settings and platform | `settings`, `theme_settings`, `feature_flags`, `plan_limits`, `audit_logs` | Shop rules (global or per branch), theme, feature switches, plan limits, audit trail |
 | Notifications and support | `notifications`, `push_subscriptions`, `email_logs`, `support_tickets` | In-app notices, Web Push devices, sent-email log, help desk tickets |
 

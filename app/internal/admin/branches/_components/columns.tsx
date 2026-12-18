@@ -12,7 +12,7 @@ const STATUS: Record<BranchStatus, { label: string; cls: string }> = {
   closed: { label: 'Closed', cls: 'bg-stone-100 text-stone-700' },
 };
 
-const yesNo = (v: boolean) => (v ? 'Yes' : 'No');
+const yesNo = (b: BranchRow, v: boolean) => (b.type === 'storage' ? '—' : v ? 'Yes' : 'No');
 
 /** Table columns for the Branches list. `onEdit` is left out when the user may not edit. */
 export function branchColumns(onEdit?: (branch: BranchRow) => void): ColumnDef<BranchRow>[] {
@@ -27,7 +27,13 @@ export function branchColumns(onEdit?: (branch: BranchRow) => void): ColumnDef<B
       header: ({ column }) => <DataTableColumnHeader column={column} title="Name" />,
     },
     {
-      accessorKey: 'phone',
+      id: 'type',
+      accessorFn: (branch) => (branch.type === 'storage' ? 'Location' : 'Branch'),
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Type" />,
+    },
+    {
+      id: 'phone',
+      accessorFn: (branch) => branch.phone || '—',
       header: ({ column }) => <DataTableColumnHeader column={column} title="Phone" />,
     },
     {
@@ -40,12 +46,12 @@ export function branchColumns(onEdit?: (branch: BranchRow) => void): ColumnDef<B
     },
     {
       id: 'delivery',
-      accessorFn: (branch) => yesNo(branch.deliveryEnabled),
+      accessorFn: (branch) => yesNo(branch, branch.deliveryEnabled),
       header: ({ column }) => <DataTableColumnHeader column={column} title="Delivery" />,
     },
     {
       id: 'pickup',
-      accessorFn: (branch) => yesNo(branch.pickupEnabled),
+      accessorFn: (branch) => yesNo(branch, branch.pickupEnabled),
       header: ({ column }) => <DataTableColumnHeader column={column} title="Pickup" />,
     },
     {

@@ -109,8 +109,8 @@ export function RefundDialog({ s, conv, order, open, onOpenChange }: { s: AppSta
           </label>
           <div><span className={lbl}>Refund to</span>
             <div className="mt-1 grid grid-cols-2 gap-2">
-              <button onClick={() => setDest('credit')} className={cn('rounded-lg border px-3 py-2 text-sm text-left', dest === 'credit' ? 'border-[#c8151d] bg-red-50 text-[#c8151d]' : 'border-gray-200')}>Store credit<span className="block text-xs text-gray-500">instant, usable at checkout</span></button>
-              <button disabled={!originalAllowed} onClick={() => setDest('original')} className={cn('rounded-lg border px-3 py-2 text-sm text-left disabled:opacity-40', dest === 'original' ? 'border-[#c8151d] bg-red-50 text-[#c8151d]' : 'border-gray-200')}>Original payment<span className="block text-xs text-gray-500">{order ? PAYMENT_LABEL[order.paymentMethod] : '—'} · 3–7 days</span></button>
+              <button onClick={() => setDest('credit')} className={cn('rounded-lg border px-3 py-2 text-sm text-left', dest === 'credit' ? 'border-primary bg-red-50 text-primary' : 'border-gray-200')}>Store credit<span className="block text-xs text-gray-500">instant, usable at checkout</span></button>
+              <button disabled={!originalAllowed} onClick={() => setDest('original')} className={cn('rounded-lg border px-3 py-2 text-sm text-left disabled:opacity-40', dest === 'original' ? 'border-primary bg-red-50 text-primary' : 'border-gray-200')}>Original payment<span className="block text-xs text-gray-500">{order ? PAYMENT_LABEL[order.paymentMethod] : '—'} · 3–7 days</span></button>
             </div>
           </div>
           <label className="block"><span className={lbl}>Reason</span>
@@ -155,8 +155,8 @@ export function VoucherSendDialog({ s, conv, open, onOpenChange }: { s: AppState
         {live.length === 0 ? <p className="text-sm text-gray-500">No live vouchers. Create one in Promotions.</p> : (
           <div className="space-y-2">
             {live.map((x) => (
-              <button key={x.id} onClick={() => setCode(x.code)} className={cn('w-full rounded-lg border px-3 py-2 text-left', code === x.code ? 'border-[#c8151d] bg-red-50' : 'border-gray-200 hover:bg-gray-50')}>
-                <span className="font-mono font-semibold text-[#c8151d]">{x.code}</span>
+              <button key={x.id} onClick={() => setCode(x.code)} className={cn('w-full rounded-lg border px-3 py-2 text-left', code === x.code ? 'border-primary bg-red-50' : 'border-gray-200 hover:bg-gray-50')}>
+                <span className="font-mono font-semibold text-primary">{x.code}</span>
                 <span className="block text-xs text-gray-500">{x.description} · min {pesoShort(x.minBasket)}</span>
               </button>
             ))}
@@ -202,7 +202,7 @@ export function RedeliverDialog({ conv, order, open, onOpenChange }: { conv: Con
           {order.items.map((i) => (
             <li key={i.productId}>
               <label className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-gray-50 text-sm">
-                <input type="checkbox" className="accent-[#c8151d]" checked={picked.includes(i.productId)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, i.productId] : p.filter((x) => x !== i.productId)))} />
+                <input type="checkbox" className="accent-primary" checked={picked.includes(i.productId)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, i.productId] : p.filter((x) => x !== i.productId)))} />
                 <span><ProductImage image={i.image} /></span><span className="flex-1">{i.name}</span><span className="text-gray-400">× {i.qty}</span>
               </label>
             </li>

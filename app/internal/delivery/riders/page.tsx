@@ -83,17 +83,17 @@ function RidersPage() {
         {/* Header */}
         <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-[#ae754d]">{branch.name} · Own riders · Today, {today}</p>
+            <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary">{branch.name} · Own riders · Today, {today}</p>
             <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-[#1d1716]" style={OSWALD}>Riders</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => exportRiders(views, max)}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#e3d6cc] bg-white px-4 h-11 text-sm font-semibold text-[#1d1716] hover:bg-[#faf6f2]">
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#e3d6cc] bg-white px-4 h-11 text-sm font-semibold text-[#1d1716] hover:bg-background">
               <Download className="w-4 h-4" {...ICON} />Export
             </button>
             {canAdd && (
               <button type="button" onClick={() => setAdding(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#d6202a] px-4 h-11 text-sm font-semibold text-white shadow-sm hover:bg-[#c8151d]">
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#d6202a] px-4 h-11 text-sm font-semibold text-white shadow-sm hover:bg-primary">
                 <Plus className="w-4 h-4" />Add rider
               </button>
             )}
@@ -107,10 +107,10 @@ function RidersPage() {
           <KpiCell label="Avg delivery time" value={`${timing.avg} min`} />
           <KpiCell label="Acceptance rate" value={`${acceptance}%`} />
           <KpiCell label="Avg rider rating" value={avgRating} />
-          <KpiCell className="col-span-2 lg:col-span-1 !border-r-0" label={`COD held · ${holders.length} ${holders.length === 1 ? 'rider' : 'riders'}`} value={pesoShort(codTotal)} color="#ae754d"
+          <KpiCell className="col-span-2 lg:col-span-1 !border-r-0" label={`COD held · ${holders.length} ${holders.length === 1 ? 'rider' : 'riders'}`} value={pesoShort(codTotal)} color="#b45309"
             action={tab !== 'cod' && holders.length > 0 ? (
               <button type="button" onClick={() => setTab('cod')}
-                className="h-8 px-3 rounded-lg border border-[#e3d6cc] bg-white text-xs font-semibold text-[#1d1716] hover:bg-[#faf6f2]">Collect</button>
+                className="h-8 px-3 rounded-lg border border-[#e3d6cc] bg-white text-xs font-semibold text-[#1d1716] hover:bg-background">Collect</button>
             ) : undefined} />
         </div>
 
@@ -123,9 +123,9 @@ function RidersPage() {
               return (
                 <button key={t.key} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.key)}
                   className={cn('relative inline-flex items-center gap-2 h-11 px-3 sm:px-4 text-sm whitespace-nowrap transition-colors',
-                    on ? 'font-semibold text-[#c8151d]' : 'font-medium text-[#5b4f4b] hover:text-[#1d1716]')}>
+                    on ? 'font-semibold text-primary' : 'font-medium text-[#5b4f4b] hover:text-[#1d1716]')}>
                   <Icon className="w-4 h-4" {...ICON} />{t.label}{t.badge}
-                  {on && <span className="absolute left-2 right-2 -bottom-px h-[2px] rounded-full bg-[#c8151d]" aria-hidden />}
+                  {on && <span className="absolute left-2 right-2 -bottom-px h-[2px] rounded-full bg-primary" aria-hidden />}
                 </button>
               );
             })}

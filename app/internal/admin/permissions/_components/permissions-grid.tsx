@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useConfirm } from '@/components/providers/confirm-provider';
 
 type Props = {
   modules: { id: string; key: string; name: string }[];
@@ -14,12 +15,13 @@ const OSWALD = { fontFamily: 'var(--font-oswald), Oswald, sans-serif' };
 
 export function PermissionsGrid({ modules, actions, permissions, perms }: Props) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const byPair = new Map(permissions.map((p) => [`${p.moduleId}:${p.actionId}`, p.id]));
 
   const toggle = async (moduleId: string, actionId: string, existingId: string | undefined) => {
-    if (existingId && !window.confirm('Delete this permission? It will also be removed from every role that has it.')) return;
+    if (existingId && !(await confirm({ title: 'Delete this permission?', description: 'It is also removed from every role that has it.', confirmLabel: 'Delete', destructive: true }))) return;
     const cell = `${moduleId}:${actionId}`;
     setBusy(cell);
     setError('');
@@ -41,10 +43,10 @@ export function PermissionsGrid({ modules, actions, permissions, perms }: Props)
 
   return (
     <div className="min-w-0">
-      <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-[#ae754d]">{permissions.length} permissions</p>
-      <h1 className="mt-1 mb-2 text-4xl md:text-5xl font-bold uppercase leading-none text-[#2a2322]" style={OSWALD}>Permissions</h1>
+      <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary">{permissions.length} permissions</p>
+      <h1 className="mt-1 mb-2 text-4xl md:text-5xl font-bold uppercase leading-none text-brand-ink" style={OSWALD}>Permissions</h1>
       <p className="mb-5 max-w-2xl text-sm text-[#5b4f4b]">Tick a cell to create that permission. Unticking deletes it and removes it from every role.</p>
-      {error && <p role="alert" className="mb-3 text-sm text-[#a3111a]">{error}</p>}
+      {error && <p role="alert" className="mb-3 text-sm text-primary-hover">{error}</p>}
 
       <div className="overflow-x-auto rounded-lg border border-[#e8ddd4] bg-white">
         <table className="w-full min-w-[520px] text-sm">
@@ -57,7 +59,7 @@ export function PermissionsGrid({ modules, actions, permissions, perms }: Props)
           <tbody>
             {modules.map((m) => (
               <tr key={m.id} className="border-t border-[#efe7df]">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-[#2a2322]">{m.name}</th>
+                <th scope="row" className="px-3 py-2 text-left font-medium text-brand-ink">{m.name}</th>
                 {actions.map((a) => {
                   const existing = byPair.get(`${m.id}:${a.id}`);
                   const allowed = existing ? perms.delete : perms.create;
@@ -65,7 +67,7 @@ export function PermissionsGrid({ modules, actions, permissions, perms }: Props)
                     <td key={a.id} className="px-3 py-2 text-center">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 accent-[#c8151d]"
+                        className="h-4 w-4 accent-primary"
                         checked={!!existing}
                         disabled={!allowed || busy === `${m.id}:${a.id}`}
                         onChange={() => toggle(m.id, a.id, existing)}

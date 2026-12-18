@@ -7,12 +7,12 @@ export const BRAND = {
   name: 'Jovanne’s Meat Shop',
   short: 'Jovanne’s',
   tagline: 'Premium Quality Meats',
-  red: '#ec1b26',
-  redDeep: '#c8151d',
-  charcoal: '#2a2322',
-  charcoalSoft: '#372e2f',
-  copper: '#ae754d',
-  cream: '#faf6f2',
+  red: '#e10600',
+  redDeep: '#e10600',
+  charcoal: '#1a1a1a',
+  charcoalSoft: '#2b2b2b',
+  copper: '#b45309',
+  cream: '#f5f5f5',
 };
 
 /** Full logo (white background) — use on light surfaces. */
@@ -34,8 +34,8 @@ export function BrandWordmark({ className, tone = 'dark', size = 'md' }: { class
   const script = size === 'lg' ? 'text-3xl' : size === 'sm' ? 'text-sm' : 'text-lg';
   return (
     <span className={cn('inline-flex flex-col leading-none', className)}>
-      <span className={cn('font-bold uppercase tracking-wide text-[#ec1b26]', big)} style={{ fontFamily: 'var(--font-oswald)' }}>Jovanne’s</span>
-      <span className={cn('-mt-0.5', script, tone === 'dark' ? 'text-white' : 'text-[#2a2322]')} style={{ fontFamily: 'var(--font-lobster)' }}>Meat Shop</span>
+      <span className={cn('font-bold uppercase tracking-wide text-primary', big)} style={{ fontFamily: 'var(--font-oswald)' }}>Jovanne’s</span>
+      <span className={cn('-mt-0.5', script, tone === 'dark' ? 'text-white' : 'text-brand-ink')} style={{ fontFamily: 'var(--font-lobster)' }}>Meat Shop</span>
     </span>
   );
 }

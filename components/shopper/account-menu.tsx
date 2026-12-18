@@ -56,7 +56,7 @@ export function AccountMenu({ shopper, pathname, onSignOut }: { shopper: Custome
       </button>
 
       {open && (
-        <div role="menu" aria-label="Account" className="absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] rounded-xl bg-[#fffdfb] text-[#2a2322] border border-[#eadfd6] shadow-[0_12px_32px_rgba(42,35,34,0.18)] overflow-hidden fm-fade">
+        <div role="menu" aria-label="Account" className="absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] rounded-xl bg-[#fffdfb] text-brand-ink border border-[#eadfd6] shadow-[0_12px_32px_rgba(42,35,34,0.18)] overflow-hidden fm-fade">
           <div className="px-4 py-3.5 border-b border-[#eadfd6]">
             <p className="text-[15px] font-bold truncate">{shopper.name}</p>
             <p className="text-[13px] text-gray-500 truncate">{shopper.email}</p>
@@ -70,7 +70,7 @@ export function AccountMenu({ shopper, pathname, onSignOut }: { shopper: Custome
             ))}
           </div>
           <div className="py-1">
-            <button type="button" role="menuitem" onClick={() => { close(); onSignOut(); }} className={cn(row, 'text-[#c8151d] hover:bg-[#fdecec]')}>
+            <button type="button" role="menuitem" onClick={() => { close(); onSignOut(); }} className={cn(row, 'text-primary hover:bg-[#fdecec]')}>
               <LogOut className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden /> Sign out
             </button>
           </div>

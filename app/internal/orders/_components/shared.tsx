@@ -30,7 +30,7 @@ export function cutLabel(cut?: { name: string; fee: number; feeType?: CutFeeType
 }
 
 export const CHANNEL_PILL: Record<OrderChannel, string> = {
-  app: 'bg-red-50 text-[#c8151d]',
+  app: 'bg-red-50 text-primary',
   walk_in: 'bg-emerald-50 text-emerald-700',
   phone: 'bg-amber-50 text-amber-700',
 };
@@ -57,12 +57,12 @@ export function RejectDialog({ order, reasons, onClose }: { order: Order | null;
         </DialogHeader>
         <div className="space-y-2">
           {reasons.map((r) => (
-            <label key={r} className={cn('flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer', reason === r ? 'border-[#c8151d] bg-red-50' : 'border-gray-200 hover:bg-gray-50')}>
-              <input type="radio" name="reject" checked={reason === r} onChange={() => setReason(r)} className="accent-[#c8151d]" />{r}
+            <label key={r} className={cn('flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer', reason === r ? 'border-primary bg-red-50' : 'border-gray-200 hover:bg-gray-50')}>
+              <input type="radio" name="reject" checked={reason === r} onChange={() => setReason(r)} className="accent-primary" />{r}
             </label>
           ))}
-          <label className={cn('flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer', reason === '__other' ? 'border-[#c8151d] bg-red-50' : 'border-gray-200 hover:bg-gray-50')}>
-            <input type="radio" name="reject" checked={reason === '__other'} onChange={() => setReason('__other')} className="accent-[#c8151d]" />Other
+          <label className={cn('flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer', reason === '__other' ? 'border-primary bg-red-50' : 'border-gray-200 hover:bg-gray-50')}>
+            <input type="radio" name="reject" checked={reason === '__other'} onChange={() => setReason('__other')} className="accent-primary" />Other
           </label>
           {reason === '__other' && <input autoFocus value={other} onChange={(e) => setOther(e.target.value)} placeholder="Describe the reason" className={cn(inputClass, 'w-full')} />}
         </div>

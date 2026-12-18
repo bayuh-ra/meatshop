@@ -24,7 +24,7 @@ export function FieldShell({ name, label, description, error, isRequired, classN
       {label && (
         <Label htmlFor={name}>
           {label}
-          {isRequired && <span className="text-[#c8151d]" aria-hidden>*</span>}
+          {isRequired && <span className="text-primary" aria-hidden>*</span>}
         </Label>
       )}
       {children}
@@ -32,7 +32,7 @@ export function FieldShell({ name, label, description, error, isRequired, classN
         <p id={`${name}-description`} className="text-[11px] text-gray-400">{description}</p>
       )}
       {error && (
-        <p id={`${name}-error`} role="alert" className="text-xs text-[#a3111a]">{error}</p>
+        <p id={`${name}-error`} role="alert" className="text-xs text-primary-hover">{error}</p>
       )}
     </div>
   );

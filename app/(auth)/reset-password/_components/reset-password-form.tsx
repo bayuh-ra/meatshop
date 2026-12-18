@@ -41,7 +41,7 @@ export function ResetPasswordForm({ loginPath = LOGIN.customer, forgotPath = '/f
     return (
       <div className="space-y-4">
         <p className="text-sm text-gray-800" role="status">Your password has been changed. You can now log in.</p>
-        <Link href={loginPath} className="text-sm font-semibold text-[#c8151d] hover:underline">Go to login</Link>
+        <Link href={loginPath} className="text-sm font-semibold text-primary hover:underline">Go to login</Link>
       </div>
     );
   }
@@ -50,7 +50,7 @@ export function ResetPasswordForm({ loginPath = LOGIN.customer, forgotPath = '/f
     return (
       <div className="space-y-4">
         <FormError message={EXPIRED} />
-        <Link href={forgotPath} className="text-sm font-semibold text-[#c8151d] hover:underline">Request a new link</Link>
+        <Link href={forgotPath} className="text-sm font-semibold text-primary hover:underline">Request a new link</Link>
       </div>
     );
   }
@@ -67,7 +67,7 @@ export function ResetPasswordForm({ loginPath = LOGIN.customer, forgotPath = '/f
       <FormError message={formError} />
       <SubmitButton pending={isSubmitting}>Change password</SubmitButton>
       {formError === EXPIRED && (
-        <Link href={forgotPath} className="block text-center text-sm font-semibold text-[#c8151d] hover:underline">Request a new link</Link>
+        <Link href={forgotPath} className="block text-center text-sm font-semibold text-primary hover:underline">Request a new link</Link>
       )}
     </form>
   );

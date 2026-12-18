@@ -21,10 +21,10 @@ import type { AppState, Branch, DeliveryZone } from '@/types';
 const OSWALD = { fontFamily: 'var(--font-oswald)' } as const;
 const ICON = { strokeWidth: 1.75 };
 const cardCls = 'rounded-2xl border border-[#eadfd6] bg-[#fffdfb] min-w-0';
-const inputCls = 'w-full h-11 rounded-lg border border-[#e3d6cc] bg-white px-3 text-[15px] text-[#1d1716] outline-none focus:border-[#c8151d]/50 focus:ring-4 focus:ring-[#c8151d]/10 disabled:bg-[#f6f0eb] disabled:text-gray-500';
+const inputCls = 'w-full h-11 rounded-lg border border-[#e3d6cc] bg-white px-3 text-[15px] text-[#1d1716] outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 disabled:bg-[#f6f0eb] disabled:text-gray-500';
 const labelCls = 'block text-sm font-medium text-[#3d3432] mb-1.5';
-const outlineBtn = 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] hover:bg-[#faf6f2] disabled:opacity-50 disabled:cursor-not-allowed';
-const redBtn = 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#d6202a] text-sm font-semibold text-white shadow-sm hover:bg-[#c8151d] disabled:bg-[#efa4a8] disabled:shadow-none disabled:cursor-not-allowed';
+const outlineBtn = 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#e3d6cc] bg-white text-sm font-semibold text-[#1d1716] hover:bg-background disabled:opacity-50 disabled:cursor-not-allowed';
+const redBtn = 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#d6202a] text-sm font-semibold text-white shadow-sm hover:bg-primary disabled:bg-[#efa4a8] disabled:shadow-none disabled:cursor-not-allowed';
 
 const fromOf = (z: DeliveryZone) => z.fromKm ?? 0;
 const rangeText = (z: DeliveryZone) => `${fromOf(z)}–${z.radiusKm} km`;
@@ -148,28 +148,28 @@ function ZonesPage() {
 
   // Map
   const circles: MapCircle[] = [...active].reverse().map((z) => fromOf(z) > 0
-    ? { lat: branch.lat, lng: branch.lng, radiusKm: z.radiusKm, innerKm: fromOf(z), color: '#c8151d', fillOpacity: 0.035, weight: 1.5, dashed: true }
-    : { lat: branch.lat, lng: branch.lng, radiusKm: z.radiusKm, color: '#c8151d', fillOpacity: 0.09, weight: 2 });
+    ? { lat: branch.lat, lng: branch.lng, radiusKm: z.radiusKm, innerKm: fromOf(z), color: '#e10600', fillOpacity: 0.035, weight: 1.5, dashed: true }
+    : { lat: branch.lat, lng: branch.lng, radiusKm: z.radiusKm, color: '#e10600', fillOpacity: 0.09, weight: 2 });
   const ringLabels: MapMarker[] = [...new Set(active.map((z) => z.radiusKm))].map((r) => {
     const p = pointAt(branch.lat, branch.lng, r);
     return {
       id: `ring-${r}`, lat: p.lat, lng: p.lng, label: '', size: [56, 22],
-      html: `<div style="display:flex;justify-content:center"><span style="background:#fff;color:#c8151d;font:600 11px/1 Inter,system-ui,sans-serif;padding:5px 8px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.18);white-space:nowrap">${r} km</span></div>`,
+      html: `<div style="display:flex;justify-content:center"><span style="background:#fff;color:#e10600;font:600 11px/1 Inter,system-ui,sans-serif;padding:5px 8px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.18);white-space:nowrap">${r} km</span></div>`,
     };
   });
   const markers: MapMarker[] = [
     ...ringLabels,
     {
       id: 'calc', lat: addr.lat, lng: addr.lng, label: '', size: [14, 14], z: 500, title: `Fee calculator point · ${fee.distance} km`,
-      html: `<div style="width:14px;height:14px;border-radius:999px;background:#2a2322;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)"></div>`,
+      html: `<div style="width:14px;height:14px;border-radius:999px;background:#1a1a1a;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)"></div>`,
     },
     {
       id: 'shop-label', lat: branch.lat, lng: branch.lng, label: '', size: [200, 26], z: 900,
-      html: `<div style="position:relative;width:200px;height:26px;pointer-events:none"><span style="position:absolute;left:122px;top:2px;background:#2a2322;color:#fff;font:600 12px/1 Inter,system-ui,sans-serif;padding:6px 9px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)">${branch.name} · ${fee.distance} km</span></div>`,
+      html: `<div style="position:relative;width:200px;height:26px;pointer-events:none"><span style="position:absolute;left:122px;top:2px;background:#1a1a1a;color:#fff;font:600 12px/1 Inter,system-ui,sans-serif;padding:6px 9px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)">${branch.name} · ${fee.distance} km</span></div>`,
     },
     {
       id: branch.id, lat: branch.lat, lng: branch.lng, label: '', size: [34, 34], z: 1000, title: branch.name,
-      html: `<div style="width:34px;height:34px;border-radius:9px;background:#c8151d;color:#fff;display:flex;align-items:center;justify-content:center;font:700 17px/1 var(--font-oswald),sans-serif;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">J</div>`,
+      html: `<div style="width:34px;height:34px;border-radius:9px;background:#e10600;color:#fff;display:flex;align-items:center;justify-content:center;font:700 17px/1 var(--font-oswald),sans-serif;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">J</div>`,
     },
   ];
 
@@ -179,7 +179,7 @@ function ZonesPage() {
         {/* Header */}
         <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-[#ae754d] break-words">{branch.name} ({branch.code}) · {shortAddress(branch.address)}</p>
+            <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary break-words">{branch.name} ({branch.code}) · {shortAddress(branch.address)}</p>
             <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-[#1d1716]" style={OSWALD}>Zones &amp; fees</h1>
           </div>
           {canEdit && (
@@ -202,9 +202,9 @@ function ZonesPage() {
 
         {paused && (
           <div className="mb-5 flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-[#f3c9c9] bg-[#fff4f3] px-4 sm:px-5 py-4">
-            <span className="w-10 h-10 rounded-xl bg-[#fde3e2] text-[#c8151d] flex items-center justify-center shrink-0"><CirclePause className="w-5 h-5" {...ICON} /></span>
+            <span className="w-10 h-10 rounded-xl bg-[#fde3e2] text-primary flex items-center justify-center shrink-0"><CirclePause className="w-5 h-5" {...ICON} /></span>
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-[#c8151d]">Delivery is paused at {branch.name}</p>
+              <p className="font-semibold text-primary">Delivery is paused at {branch.name}</p>
               <p className="text-sm text-[#5b4f4b] break-words">{branch.pausedMessage || 'Shoppers can still choose pickup.'}</p>
             </div>
             {canEdit && (
@@ -236,9 +236,9 @@ function ZonesPage() {
                     return (
                       <li key={z.id} onClick={() => setSelId(z.id)}
                         className={cn('flex flex-wrap items-center gap-x-4 gap-y-3 px-4 sm:px-5 py-4 border-l-[3px] cursor-pointer transition-colors',
-                          on ? 'bg-[#fdf1f0] border-l-[#c8151d]' : 'border-l-transparent hover:bg-[#faf6f2]')}>
+                          on ? 'bg-[#fdf1f0] border-l-primary' : 'border-l-transparent hover:bg-background')}>
                         <div className="flex items-start gap-3 flex-1 min-w-[min(100%,16rem)]">
-                          <span className={cn('mt-1 w-4 h-4 rounded-full border-[3px] shrink-0', z.active ? 'border-[#c8151d]' : 'border-gray-300')} aria-hidden />
+                          <span className={cn('mt-1 w-4 h-4 rounded-full border-[3px] shrink-0', z.active ? 'border-primary' : 'border-gray-300')} aria-hidden />
                           <div className="min-w-0">
                             <p className={cn('font-bold break-words', z.active ? 'text-[#1d1716]' : 'text-gray-500')}>
                               {z.name}
@@ -271,7 +271,7 @@ function ZonesPage() {
               {!hasOuter && zones.length > 0 && (
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 sm:px-5 py-3.5 border-t border-[#f0e8e2] bg-[#fbf7f3] rounded-b-2xl">
                   <div className="flex items-start gap-2.5 flex-1 min-w-0">
-                    <Lightbulb className="w-4 h-4 mt-0.5 text-[#ae754d] shrink-0" {...ICON} />
+                    <Lightbulb className="w-4 h-4 mt-0.5 text-primary shrink-0" {...ICON} />
                     <p className="text-[13px] text-[#5b4f4b]">One zone charges the same rule everywhere up to {maxKm} km. Add an outer ring to set a higher minimum or a longer ETA for far barangays.</p>
                   </div>
                   {canEdit && (
@@ -289,11 +289,11 @@ function ZonesPage() {
           {/* RIGHT */}
           <div className="space-y-5 min-w-0">
             <section className={cn(cardCls, 'p-4 sm:p-5')}>
-              <h2 className="flex items-center gap-2 text-base font-semibold text-[#1d1716]"><Calculator className="w-4 h-4 text-[#c8151d]" {...ICON} />Fee calculator</h2>
+              <h2 className="flex items-center gap-2 text-base font-semibold text-[#1d1716]"><Calculator className="w-4 h-4 text-primary" {...ICON} />Fee calculator</h2>
               <div role="group" aria-label="Calculate by" className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-[#ebe4dd] p-1">
                 {(['distance', 'customer'] as const).map((m) => (
                   <button key={m} type="button" aria-pressed={calcMode === m} onClick={() => setCalcMode(m)}
-                    className={cn('h-9 rounded-md text-sm transition-colors', calcMode === m ? 'bg-white font-semibold text-[#c8151d] shadow-sm' : 'font-medium text-[#5b4f4b] hover:text-[#1d1716]')}>
+                    className={cn('h-9 rounded-md text-sm transition-colors', calcMode === m ? 'bg-white font-semibold text-primary shadow-sm' : 'font-medium text-[#5b4f4b] hover:text-[#1d1716]')}>
                     {m === 'distance' ? 'By distance' : 'Customer address'}
                   </button>
                 ))}
@@ -307,7 +307,7 @@ function ZonesPage() {
                         <label htmlFor="calc-km" className="text-sm font-medium text-[#3d3432]">Distance from {branch.name}</label>
                         <span className="text-sm font-semibold text-[#1d1716] tabular-nums">{km} km</span>
                       </div>
-                      <input id="calc-km" type="range" min={0} max={sliderMax} step={0.1} value={km} onChange={(e) => setKm(Number(e.target.value))} className="w-full accent-[#c8151d] h-6" />
+                      <input id="calc-km" type="range" min={0} max={sliderMax} step={0.1} value={km} onChange={(e) => setKm(Number(e.target.value))} className="w-full accent-primary h-6" />
                     </div>
                     <label className="block">
                       <span className={labelCls}>Basket subtotal (₱)</span>
@@ -332,14 +332,14 @@ function ZonesPage() {
                 <div className="rounded-xl border border-[#efe4da] bg-[#f7f1ec] p-4">
                   {fee.outside || !fee.zone ? (
                     <>
-                      <p className="font-semibold text-[#c8151d]">Outside delivery zones</p>
+                      <p className="font-semibold text-primary">Outside delivery zones</p>
                       <p className="mt-0.5 text-[13px] text-gray-500">{fee.distance} km from {branch.name}. Shoppers here are offered pickup instead.</p>
                     </>
                   ) : (
                     <>
                       <div className="flex items-baseline justify-between gap-3">
                         <span className="text-sm font-medium text-[#3d3432]">Delivery fee</span>
-                        <span className="text-3xl font-bold text-[#c8151d] tabular-nums leading-none" style={OSWALD}>{peso(fee.fee)}</span>
+                        <span className="text-3xl font-bold text-primary tabular-nums leading-none" style={OSWALD}>{peso(fee.fee)}</span>
                       </div>
                       <p className="mt-2 text-[13px] text-gray-500 break-words">{fee.rule} · ETA {fee.zone.etaMins} min</p>
                       {fee.zone.freeAbove ? (
@@ -352,7 +352,7 @@ function ZonesPage() {
                           </p>
                         </div>
                       ) : null}
-                      {sub < fee.zone.minOrder && <p className="mt-1.5 text-[13px] font-medium text-[#c8151d]">Below the {pesoShort(fee.zone.minOrder)} minimum</p>}
+                      {sub < fee.zone.minOrder && <p className="mt-1.5 text-[13px] font-medium text-primary">Below the {pesoShort(fee.zone.minOrder)} minimum</p>}
                     </>
                   )}
                 </div>
@@ -411,12 +411,12 @@ function SlotsCard({ s, branch, now, canEdit }: { s: AppState; branch: Branch; n
     toast.success(closed ? `${label} reopened` : `${label} closed`, { description: closed ? undefined : 'Shoppers can no longer book this slot today.' });
   };
 
-  const sqBtn = 'w-8 h-8 rounded-lg border border-[#e3d6cc] bg-white flex items-center justify-center text-[#1d1716] hover:bg-[#faf6f2] disabled:opacity-40 disabled:cursor-not-allowed';
+  const sqBtn = 'w-8 h-8 rounded-lg border border-[#e3d6cc] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background disabled:opacity-40 disabled:cursor-not-allowed';
 
   return (
     <section className={cardCls}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 pt-4 sm:pt-5 pb-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-[#1d1716]"><Clock className="w-4 h-4 text-[#c8151d]" {...ICON} />Today&apos;s slots</h2>
+        <h2 className="flex items-center gap-2 text-base font-semibold text-[#1d1716]"><Clock className="w-4 h-4 text-primary" {...ICON} />Today&apos;s slots</h2>
         <div className="flex items-center gap-2">
           <button type="button" aria-label="Fewer orders per slot" disabled={!canEdit || cap <= 1} onClick={() => setCap(cap - 1)} className={sqBtn}><Minus className="w-4 h-4" {...ICON} /></button>
           <span className="text-sm font-medium text-[#3d3432] tabular-nums whitespace-nowrap">{cap} per slot</span>
@@ -429,18 +429,18 @@ function SlotsCard({ s, branch, now, canEdit }: { s: AppState; branch: Branch; n
           const label = `${fmtHour(sl.hour)}–${fmtHour(sl.hour + 1)}`;
           const pct = Math.min(100, (sl.booked / Math.max(1, sl.cap)) * 100);
           const tone = sl.closed ? 'closed' : sl.past ? 'past' : sl.full ? 'full' : sl.left <= 1 ? 'low' : 'ok';
-          const bar = { closed: '', past: 'bg-[#c9c0b9]', full: 'bg-[#c8151d]', low: 'bg-[#e08a2e]', ok: 'bg-[#1f6b3f]' }[tone];
+          const bar = { closed: '', past: 'bg-[#c9c0b9]', full: 'bg-primary', low: 'bg-[#e08a2e]', ok: 'bg-[#1f6b3f]' }[tone];
           const chip = {
             closed: ['Closed', 'bg-[#ece7e3] text-[#5b4f4b]'],
             past: ['Done', 'bg-[#ece7e3] text-[#7a6f6a]'],
-            full: ['Full', 'bg-[#fde3e2] text-[#c8151d]'],
+            full: ['Full', 'bg-[#fde3e2] text-primary'],
             low: [`${sl.left} left`, 'bg-[#fcebd8] text-[#b5651a]'],
             ok: [`${sl.left} left`, 'bg-[#e3f0e7] text-[#1f6b3f]'],
           }[tone];
           return (
             <button key={sl.hour} type="button" data-now={sl.now} disabled={!canEdit || sl.past} onClick={() => toggleSlot(sl.hour, sl.closed)}
               aria-label={`${label}: ${chip[0]}. ${sl.closed ? 'Reopen' : 'Close'} this slot`}
-              className={cn('w-full flex items-center gap-3 px-4 sm:px-5 py-2.5 text-left transition-colors enabled:hover:bg-[#faf6f2] disabled:cursor-default', sl.now && 'bg-[#fdf8f4]')}>
+              className={cn('w-full flex items-center gap-3 px-4 sm:px-5 py-2.5 text-left transition-colors enabled:hover:bg-background disabled:cursor-default', sl.now && 'bg-[#fdf8f4]')}>
               <span className={cn('w-[8.5rem] shrink-0 text-sm tabular-nums whitespace-nowrap', sl.now ? 'font-bold text-[#1d1716]' : sl.past || sl.closed ? 'text-gray-400' : 'text-[#3d3432]')}>
                 {label}{sl.now ? ' · now' : ''}
               </span>
@@ -531,7 +531,7 @@ function ZoneSheet({ zone, zones, onClose }: { zone: DeliveryZone; zones: Delive
             <SheetTitle className="text-2xl sm:text-3xl leading-none uppercase font-normal text-[#1d1716]" style={OSWALD}>{isNew ? 'New zone' : 'Edit zone'}</SheetTitle>
             <SheetDescription className="mt-1.5 text-[13px] text-[#6b5f5a]">Fee = base + per km × distance. The rule used is saved with each order.</SheetDescription>
           </div>
-          <SheetClose className="w-11 h-11 rounded-lg border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-[#faf6f2] shrink-0" aria-label="Close">
+          <SheetClose className="w-11 h-11 rounded-lg border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background shrink-0" aria-label="Close">
             <X className="w-5 h-5" {...ICON} />
           </SheetClose>
         </div>
@@ -547,7 +547,7 @@ function ZoneSheet({ zone, zones, onClose }: { zone: DeliveryZone; zones: Delive
           {num('eta', 'Promised ETA (min)')}
 
           {errors.length > 0 && (
-            <div className="space-y-1">{errors.map((e) => <p key={e} className="text-sm text-[#c8151d]">{e}</p>)}</div>
+            <div className="space-y-1">{errors.map((e) => <p key={e} className="text-sm text-primary">{e}</p>)}</div>
           )}
 
           <div className="rounded-xl border border-[#efe4da] bg-[#f7f1ec] p-4">
@@ -588,12 +588,12 @@ function PauseDialog({ open, initial, onClose, onConfirm }: { open: boolean; ini
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent showCloseButton={false} className="max-w-[560px] w-[calc(100%-1.5rem)] p-0 gap-0 bg-[#fffdfb] border border-[#eadfd6] rounded-2xl">
         <div className="flex items-start gap-3 px-5 pt-5">
-          <span className="w-10 h-10 rounded-xl bg-[#fde3e2] text-[#c8151d] flex items-center justify-center shrink-0"><CirclePause className="w-5 h-5" {...ICON} /></span>
+          <span className="w-10 h-10 rounded-xl bg-[#fde3e2] text-primary flex items-center justify-center shrink-0"><CirclePause className="w-5 h-5" {...ICON} /></span>
           <div className="flex-1 min-w-0 pt-0.5">
             <DialogTitle className="text-lg font-bold text-[#1d1716]">Pause delivery</DialogTitle>
             <DialogDescription className="mt-1 text-sm text-[#5b4f4b]">For rider shortages, storms or system issues. Pickup stays open, and shoppers see your message at checkout.</DialogDescription>
           </div>
-          <DialogClose className="w-11 h-11 rounded-lg border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-[#faf6f2] shrink-0" aria-label="Close">
+          <DialogClose className="w-11 h-11 rounded-lg border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background shrink-0" aria-label="Close">
             <X className="w-5 h-5" {...ICON} />
           </DialogClose>
         </div>
@@ -602,14 +602,14 @@ function PauseDialog({ open, initial, onClose, onConfirm }: { open: boolean; ini
             {PAUSE_REASONS.map((r) => (
               <button key={r.label} type="button" onClick={() => setMsg(r.msg)}
                 className={cn('h-9 px-3 rounded-lg border text-sm font-medium transition-colors',
-                  msg === r.msg ? 'border-[#c8151d] bg-[#fdf1f0] text-[#c8151d]' : 'border-[#e3d6cc] bg-white text-[#3d3432] hover:bg-[#faf6f2]')}>
+                  msg === r.msg ? 'border-primary bg-[#fdf1f0] text-primary' : 'border-[#e3d6cc] bg-white text-[#3d3432] hover:bg-background')}>
                 {r.label}
               </button>
             ))}
           </div>
           <textarea value={msg} onChange={(e) => setMsg(e.target.value)} rows={3} aria-label="Message for shoppers"
             placeholder="e.g. Delivery is paused due to heavy rain. Pickup is available."
-            className="mt-3 w-full rounded-lg border border-[#e3d6cc] bg-white px-3 py-2.5 text-[15px] text-[#1d1716] placeholder:text-gray-400 outline-none focus:border-[#c8151d]/50 focus:ring-4 focus:ring-[#c8151d]/10" />
+            className="mt-3 w-full rounded-lg border border-[#e3d6cc] bg-white px-3 py-2.5 text-[15px] text-[#1d1716] placeholder:text-gray-400 outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10" />
           <button type="button" disabled={!msg.trim()} onClick={() => onConfirm(msg.trim())} className={cn(redBtn, 'mt-4 w-full h-11')}>
             <CirclePause className="w-4 h-4" {...ICON} />Pause delivery now
           </button>

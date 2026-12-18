@@ -32,10 +32,10 @@ export function CheckboxField<TValues extends FieldValues = FieldValues>({ name,
               aria-invalid={Boolean(fieldState.error)}
               aria-describedby={describedBy(name, description, fieldState.error?.message)}
             />
-            <Label htmlFor={name} className="text-sm text-[#2a2322]">{label}</Label>
+            <Label htmlFor={name} className="text-sm text-brand-ink">{label}</Label>
           </div>
           {description && !fieldState.error && <p id={`${name}-description`} className="text-[11px] text-gray-400">{description}</p>}
-          {fieldState.error && <p id={`${name}-error`} role="alert" className="text-xs text-[#a3111a]">{fieldState.error.message}</p>}
+          {fieldState.error && <p id={`${name}-error`} role="alert" className="text-xs text-primary-hover">{fieldState.error.message}</p>}
         </div>
       )}
     />

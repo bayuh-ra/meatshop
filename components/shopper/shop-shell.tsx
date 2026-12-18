@@ -15,9 +15,12 @@ import { cn } from '@/lib/utils';
 import { authClient } from '@/lib/auth-client';
 import { BrandIcon, BrandLogo } from '@/components/brand';
 import {
-  Container, DEMO_ADDRESSES, GUEST_ADDRESS, ShopContext, cartEstimate, orderedTopCategories, routeHref, type Route, type ShopCtx, type ToastAction,
+  Container, GUEST_ADDRESS, ShopContext, cartEstimate, orderedTopCategories, routeHref, type Route, type ShopCtx, type ToastAction,
 } from '@/components/shopper/shared';
 import { LocationSheet } from '@/components/shopper/location-sheet';
+import { ShopNotReady } from '@/components/shopper/shop-not-ready';
+import { useMyAccount } from '@/hooks/use-my-account';
+import { shopperFromAccount } from './account-helpers';
 import { AccountMenu } from './account-menu';
 
 const ANIMATIONS = `
@@ -63,44 +66,34 @@ const NO_BRANCH: Branch = {
   services: { delivery: false, pickup: false, walkIn: false, phone: false, picker: false }, pickupInstructions: '',
 };
 
-export function ShopShell({ children }: { children: React.ReactNode }) {
-  const s = useStore();
+export function ShopShell({ children, open = true }: { children: React.ReactNode; open?: boolean }) {
   const pathname = usePathname() ?? '/';
   const isAuthPage = AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-  // The demo data was removed; until branches come from the database there is no shop to show.
-  if (s.branches.length === 0 && !isAuthPage) return <ShopNotReady />;
+  // "Not open yet" when the database has no branch offered for online shopping (decided by the server layout).
+  if (!open && !isAuthPage) return <ShopNotReady />;
   return <ShopShellContent>{children}</ShopShellContent>;
 }
 
-function ShopNotReady() {
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-center">
-      <BrandLogo className="h-24 w-auto" />
-      <h1 className="text-xl font-semibold text-foreground">The online shop is not open yet</h1>
-      <p className="max-w-sm text-sm text-muted-foreground">Products, branches and delivery areas will appear here once they are set up.</p>
-    </main>
-  );
-}
 
 function ShopShellContent({ children }: { children: React.ReactNode }) {
   const s = useStore();
   const router = useRouter();
   const pathname = usePathname() ?? '/';
-  // Logged in = a real Better Auth customer session. Demo data (addresses, orders, cart) still comes
-  // from the demo customer record until those features move to the server.
-  const { data: authSession } = authClient.useSession();
-  const authUser = authSession?.user as { name?: string; email?: string; userType?: string } | undefined;
-  const demoShopper = s.customers.find((c) => c.id === s.session.shopperId) ?? s.customers[0];
-  const shopper = authUser?.userType === 'customer' && demoShopper
-    ? { ...demoShopper, name: authUser.name || authUser.email || demoShopper.name, firstName: (authUser.name || '').split(' ')[0] || undefined, email: authUser.email ?? demoShopper.email, profileComplete: true }
-    : undefined;
+  // Logged in = a real customer session, with the account loaded from the database.
+  const { data: authSession, isPending, isRefetching } = authClient.useSession();
+  const authUser = authSession?.user as { id: string; userType?: string } | undefined;
+  const isCustomer = authUser?.userType === 'customer';
+  const account = useMyAccount(isCustomer ? authUser.id : undefined);
+  const shopper = isCustomer && account.data ? shopperFromAccount(account.data) : undefined;
+  const isLoadingAccount = isCustomer ? account.isFetching : !authUser && (isPending || isRefetching);
+  const accountState = shopper ? 'ready' : isLoadingAccount ? 'loading' : isCustomer ? 'error' : 'guest';
 
   // ---- address / branch / mode ----
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
   useEffect(() => {
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* ignore */ }
   }, [prefs]);
-  const addresses = shopper ? [...shopper.addresses, ...DEMO_ADDRESSES] : [GUEST_ADDRESS];
+  const addresses = shopper?.addresses.length ? shopper.addresses : [GUEST_ADDRESS];
   const addrIdx = Math.min(prefs.addrIdx, addresses.length - 1);
   const address = addresses[addrIdx];
   const autoBranch = nearestBranch(s, address, 'delivery');
@@ -177,7 +170,7 @@ function ShopShellContent({ children }: { children: React.ReactNode }) {
   const [locOpen, setLocOpen] = useState(false);
 
   const ctx: ShopCtx = {
-    s, shopper, addresses, addrIdx, address, branch, autoBranch, pickupBranch, outside, deliveryOk, deliveryBlockReason, effMode,
+    s, shopper, accountState, retryAccount: () => void account.refetch(), addresses, addrIdx, address, branch, autoBranch, pickupBranch, outside, deliveryOk, deliveryBlockReason, effMode,
     setAddrIdx: (i) => setPrefs((p) => ({ ...p, addrIdx: i, branchOverride: undefined })),
     mode: prefs.mode,
     setMode: (m) => setPrefs((p) => ({ ...p, mode: m })),
@@ -197,7 +190,7 @@ function ShopShellContent({ children }: { children: React.ReactNode }) {
       <style>{ANIMATIONS}</style>
       <div
         className={cn(
-          'flex-1 flex flex-col min-w-0 overflow-x-clip bg-[#f5f1ec] text-[#2a2322] pb-[var(--tabbar-h)]',
+          'flex-1 flex flex-col min-w-0 overflow-x-clip bg-[#f5f1ec] text-brand-ink pb-[var(--tabbar-h)]',
           hideTabs
             ? '[--tabbar-h:0px] [--actionbar-safe:env(safe-area-inset-bottom)]'
             : '[--tabbar-h:calc(3.5rem_+_env(safe-area-inset-bottom))] [--actionbar-safe:0px] md:[--tabbar-h:0px]',
@@ -217,13 +210,13 @@ function ShopShellContent({ children }: { children: React.ReactNode }) {
                 return (
                   <Link key={t.href} href={t.href} aria-current={active ? 'page' : undefined} className="flex flex-col items-center justify-center gap-0.5 relative min-w-0">
                     <span className={cn('relative w-12 h-7 rounded-full flex items-center justify-center transition', active && 'bg-[#fdecec]')}>
-                      <Icon className={cn('w-5 h-5', active ? 'text-[#c8151d]' : 'text-gray-500')} strokeWidth={active ? 2.25 : 1.75} />
+                      <Icon className={cn('w-5 h-5', active ? 'text-primary' : 'text-gray-500')} strokeWidth={active ? 2.25 : 1.75} />
                       {t.href === '/cart' && cartCount > 0 && (
-                        <span className="absolute -top-1 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#c8151d] text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">{cartCount > 99 ? '99+' : cartCount}</span>
+                        <span className="absolute -top-1 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">{cartCount > 99 ? '99+' : cartCount}</span>
                       )}
                       {t.href === '/my-orders' && activeOrders > 0 && <span className="absolute top-0 right-2 w-2 h-2 rounded-full bg-emerald-500 border border-white" />}
                     </span>
-                    <span className={cn('text-[11px] truncate', active ? 'text-[#c8151d] font-semibold' : 'text-gray-600')}>{t.label}</span>
+                    <span className={cn('text-[11px] truncate', active ? 'text-primary font-semibold' : 'text-gray-600')}>{t.label}</span>
                   </Link>
                 );
               })}
@@ -234,7 +227,7 @@ function ShopShellContent({ children }: { children: React.ReactNode }) {
         {/* Toast */}
         {toast && (
           <div key={toast.id} className="fixed z-[55] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md top-[calc(4rem+env(safe-area-inset-top))] md:top-auto md:bottom-6 fm-fade" role="status">
-            <div className={cn('mx-auto w-fit max-w-full rounded-full pl-4 pr-2 py-2 text-sm font-medium text-white shadow-xl flex items-center gap-2', toast.tone === 'err' ? 'bg-[#c8151d]' : 'bg-[#2a2322]')}>
+            <div className={cn('mx-auto w-fit max-w-full rounded-full pl-4 pr-2 py-2 text-sm font-medium text-white shadow-xl flex items-center gap-2', toast.tone === 'err' ? 'bg-primary' : 'bg-brand-ink')}>
               {toast.tone === 'err' ? <TriangleAlert className="w-4 h-4 shrink-0" /> : toast.tone === 'info' ? <Info className="w-4 h-4 shrink-0" /> : <Check className="w-4 h-4 text-emerald-400 shrink-0" strokeWidth={3} />}
               <span className="truncate">{toast.text}</span>
               {toast.action ? (
@@ -308,7 +301,7 @@ function SiteHeader({ ctx, pathname, cartCount }: { ctx: ShopCtx; pathname: stri
         </Container>
       </div>
 
-      <header className="sticky top-0 z-40 bg-[#2a2322] pt-[env(safe-area-inset-top)] md:pt-0 shadow-[0_2px_12px_rgba(42,35,34,0.12)]">
+      <header className="sticky top-0 z-40 bg-brand-ink pt-[env(safe-area-inset-top)] md:pt-0 shadow-[0_2px_12px_rgba(42,35,34,0.12)]">
         <div className="text-white">
           {/* Phone: logo, delivery area, cart — search on its own row */}
           <div className="md:hidden h-14 px-3 flex items-center gap-2">
@@ -318,7 +311,7 @@ function SiteHeader({ ctx, pathname, cartCount }: { ctx: ShopCtx; pathname: stri
             <LocationPill ctx={ctx} compact />
             <Link href="/cart" className="relative shrink-0 w-11 h-11 rounded-lg bg-[#d6202a] flex items-center justify-center" aria-label={cartLabel}>
               <ShoppingCart className="w-5 h-5" />
-              {cartCount > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[#c8151d] text-[10px] font-bold flex items-center justify-center">{cartCount > 99 ? '99+' : cartCount}</span>}
+              {cartCount > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-primary text-[10px] font-bold flex items-center justify-center">{cartCount > 99 ? '99+' : cartCount}</span>}
             </Link>
           </div>
           {!pathname.startsWith('/search') && <div className="md:hidden px-3 pb-2.5"><HeaderSearch /></div>}
@@ -345,21 +338,21 @@ function SiteHeader({ ctx, pathname, cartCount }: { ctx: ShopCtx; pathname: stri
               </div>
             )}
             {cartTotal ? (
-              <Link href="/cart" className="relative shrink-0 h-11 px-4 rounded-lg bg-[#d6202a] hover:bg-[#c8151d] flex items-center gap-2 font-semibold text-sm transition" aria-label={`${cartLabel}, about ${cartTotal}`}>
+              <Link href="/cart" className="relative shrink-0 h-11 px-4 rounded-lg bg-[#d6202a] hover:bg-primary flex items-center gap-2 font-semibold text-sm transition" aria-label={`${cartLabel}, about ${cartTotal}`}>
                 <ShoppingCart className="w-5 h-5" /> {cartTotal}
                 <span className="absolute -top-2 -right-2 min-w-5 h-5 px-1 rounded-full bg-[#d6202a] border-2 border-white text-white text-[10px] font-bold flex items-center justify-center">{cartCount > 99 ? '99+' : cartCount}</span>
               </Link>
             ) : (
-              <Link href="/cart" className="shrink-0 h-11 px-4 rounded-lg bg-[#d6202a] hover:bg-[#c8151d] flex items-center gap-2 font-semibold text-sm transition" aria-label={cartLabel}>
+              <Link href="/cart" className="shrink-0 h-11 px-4 rounded-lg bg-[#d6202a] hover:bg-primary flex items-center gap-2 font-semibold text-sm transition" aria-label={cartLabel}>
                 <ShoppingCart className="w-5 h-5" /> Cart
-                {cartCount > 0 && <span className="min-w-5 h-5 px-1.5 rounded-full bg-white text-[#c8151d] text-[11px] font-bold flex items-center justify-center">{cartCount > 99 ? '99+' : cartCount}</span>}
+                {cartCount > 0 && <span className="min-w-5 h-5 px-1.5 rounded-full bg-white text-primary text-[11px] font-bold flex items-center justify-center">{cartCount > 99 ? '99+' : cartCount}</span>}
               </Link>
             )}
           </Container>
         </div>
 
         {/* Category bar (scrolls sideways on phones) */}
-        <div className="bg-white border-b border-[#eadfd6] text-[#2a2322]">
+        <div className="bg-white border-b border-[#eadfd6] text-brand-ink">
           <Container className={cn(WIDE, 'px-0 md:px-6')}>
             <nav className="flex items-stretch gap-1 h-11 overflow-x-auto fm-noscroll px-2 md:px-0" aria-label="Categories">
               {navItems.map((c) => {
@@ -367,7 +360,7 @@ function SiteHeader({ ctx, pathname, cartCount }: { ctx: ShopCtx; pathname: stri
                 return (
                   <Link key={c.href} href={c.href} aria-current={active ? 'page' : undefined}
                     className={cn('px-3 shrink-0 whitespace-nowrap text-[13px] flex items-center border-b-2 transition',
-                      active ? 'border-[#c8151d] font-semibold text-[#2a2322]' : 'border-transparent text-[#2a2322]/75 hover:text-[#c8151d]')}>
+                      active ? 'border-primary font-semibold text-brand-ink' : 'border-transparent text-brand-ink/75 hover:text-primary')}>
                     {c.name}
                   </Link>
                 );
@@ -387,8 +380,8 @@ function LocationPill({ ctx, compact }: { ctx: ShopCtx; compact?: boolean }) {
   // "Purok 3, Dawis, Digos City" → "Dawis, Digos City · about 45 min" (ETA from the delivery zone).
   const area = address.line.split(',').map((x) => x.trim()).filter((x) => x && !/^purok\b/i.test(x)).join(', ');
   const eta = findZone(s, branch, address)?.etaMins;
-  const label = !delivery ? 'Pickup' : shopper ? `Deliver to ${address.label}` : 'Delivery area';
-  const value = !delivery ? `Pickup at ${branch.name} branch` : shopper ? `${area}${eta ? ` · about ${eta} min` : ''}` : 'Set your barangay to see fees';
+  const label = !delivery ? 'Pickup' : shopper?.addresses.length ? `Deliver to ${address.label}` : 'Delivery area';
+  const value = !delivery ? `Pickup at ${branch.name} branch` : shopper?.addresses.length ? `${area}${eta ? ` · about ${eta} min` : ''}` : 'Set your barangay to see fees';
   return (
     <button onClick={openLocation}
       className={cn('min-w-0 h-11 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-2.5 flex items-center gap-2 text-left transition',
@@ -433,7 +426,7 @@ function SiteFooter({ ctx }: { ctx: ShopCtx }) {
   const head = 'text-[11px] font-semibold uppercase tracking-[0.18em] text-white mb-3';
   const link = 'inline-flex items-center min-h-8 hover:text-white';
   return (
-    <footer className="bg-[#2a2322] text-white/70 text-[13px] mt-12">
+    <footer className="bg-brand-ink text-white/70 text-[13px] mt-12">
       <Container className={cn(WIDE, 'py-10 md:py-12 grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-[1.6fr_1fr_1fr_1fr]')}>
         <div className="col-span-2 md:col-span-1">
           <Link href="/" aria-label="Jovanne’s Meat Shop home" className="inline-block"><BrandLogo className="h-10 rounded" /></Link>

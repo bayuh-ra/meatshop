@@ -60,8 +60,8 @@ export const STATE: Record<RiderState, { label: string; cls: string; dot: string
   busy: { label: 'On delivery', cls: 'bg-[#fdf1e3] text-[#b8641a]', dot: '#e08a2e' },
   free: { label: 'Available', cls: 'bg-[#e8f4eb] text-[#1f6b3f]', dot: '#2f9e5b' },
   offline: { label: 'Offline', cls: 'bg-[#f1ece8] text-[#6b5f5a]', dot: '#9a8f8a' },
-  suspended: { label: 'Suspended', cls: 'bg-[#fdecec] text-[#c8151d]', dot: '#c8151d' },
-  pending: { label: 'Pending', cls: 'bg-[#fdf4ea] text-[#ae754d]', dot: '#ae754d' },
+  suspended: { label: 'Suspended', cls: 'bg-[#fdecec] text-primary', dot: '#e10600' },
+  pending: { label: 'Pending', cls: 'bg-[#fdf4ea] text-primary', dot: '#b45309' },
 };
 
 const docLabel = (d: Rider['documents'][number], r: Rider) =>
@@ -70,10 +70,10 @@ const docLabel = (d: Rider['documents'][number], r: Rider) =>
 /** Document chip: Valid / N days left (red ≤14, amber 15–30) / Expired / Pending review. */
 function docChip(d: Rider['documents'][number], now: number): { label: string; cls: string; tone: 'ok' | 'red' | 'amber' } {
   const days = daysLeft(d.expires, now);
-  if (d.status === 'expired' || days < 0) return { label: 'Expired', cls: 'bg-[#fdecec] text-[#c8151d]', tone: 'red' };
-  if (d.status === 'pending') return { label: 'Pending review', cls: 'bg-[#fdf4ea] text-[#ae754d]', tone: 'amber' };
-  if (days <= 14) return { label: days === 0 ? 'Expires today' : `${plural(days, 'day')} left`, cls: 'bg-[#fdecec] text-[#c8151d]', tone: 'red' };
-  if (days <= 30) return { label: `${plural(days, 'day')} left`, cls: 'bg-[#fdf4ea] text-[#ae754d]', tone: 'amber' };
+  if (d.status === 'expired' || days < 0) return { label: 'Expired', cls: 'bg-[#fdecec] text-primary', tone: 'red' };
+  if (d.status === 'pending') return { label: 'Pending review', cls: 'bg-[#fdf4ea] text-primary', tone: 'amber' };
+  if (days <= 14) return { label: days === 0 ? 'Expires today' : `${plural(days, 'day')} left`, cls: 'bg-[#fdecec] text-primary', tone: 'red' };
+  if (days <= 30) return { label: `${plural(days, 'day')} left`, cls: 'bg-[#fdf4ea] text-primary', tone: 'amber' };
   return { label: 'Valid', cls: 'bg-[#e8f4eb] text-[#1f6b3f]', tone: 'ok' };
 }
 
@@ -155,7 +155,7 @@ export function Avatar({ name, dot, dim, size = 'md' }: { name: string; dot?: st
   const sm = size === 'sm';
   return (
     <span className="relative shrink-0">
-      <span className={cn('rounded-full flex items-center justify-center', lg ? 'w-14 h-14 text-lg' : sm ? 'w-8 h-8 text-xs' : 'w-10 h-10 text-sm', dim ? 'bg-[#efe8e2] text-gray-400' : 'bg-[#2a2322] text-white')} style={OSWALD}>{initials(name)}</span>
+      <span className={cn('rounded-full flex items-center justify-center', lg ? 'w-14 h-14 text-lg' : sm ? 'w-8 h-8 text-xs' : 'w-10 h-10 text-sm', dim ? 'bg-[#efe8e2] text-gray-400' : 'bg-brand-ink text-white')} style={OSWALD}>{initials(name)}</span>
       {dot && <span aria-hidden className={cn('absolute -bottom-0.5 -right-0.5 rounded-full ring-2 ring-[#fffdfb]', lg ? 'w-4 h-4' : sm ? 'w-2.5 h-2.5' : 'w-3 h-3')} style={{ background: dot }} />}
     </span>
   );
@@ -182,7 +182,7 @@ function StatusCell({ v, max }: { v: RiderView; max: number }) {
 }
 
 const onTimeText = (r: Rider) => (r.onTimeToday == null || !r.tripsToday ? '–' : `${r.onTimeToday}%`);
-const onTimeCls = (r: Rider) => (r.onTimeToday != null && r.tripsToday && r.onTimeToday < 80 ? 'text-[#c8151d] font-semibold' : 'text-[#1d1716]');
+const onTimeCls = (r: Rider) => (r.onTimeToday != null && r.tripsToday && r.onTimeToday < 80 ? 'text-primary font-semibold' : 'text-[#1d1716]');
 function Rating({ r }: { r: Rider }) {
   if (!r.rating) return <span className="text-gray-400">–</span>;
   const low = r.rating < 4.5;
@@ -190,7 +190,7 @@ function Rating({ r }: { r: Rider }) {
 }
 function Cod({ r }: { r: Rider }) {
   if (!r.codHeld) return <span className="text-gray-400">–</span>;
-  return <span className={cn('font-bold tabular-nums whitespace-nowrap', r.status === 'offline' ? 'text-[#c8151d]' : 'text-[#1d1716]')}>{pesoShort(r.codHeld)}</span>;
+  return <span className={cn('font-bold tabular-nums whitespace-nowrap', r.status === 'offline' ? 'text-primary' : 'text-[#1d1716]')}>{pesoShort(r.codHeld)}</span>;
 }
 
 // ---------------- Alerts ----------------
@@ -228,7 +228,7 @@ function AlertCard({ a, onOpen }: { a: Alert; onOpen: (id: string) => void }) {
   const Icon = a.key.startsWith('cod') ? Banknote : red ? AlertTriangle : FileWarning;
   return (
     <div className={cn('flex items-center gap-3 rounded-2xl border px-4 py-3', red ? 'bg-[#fdeeee] border-[#f3c9c9]' : 'bg-[#fdf4ea] border-[#f1dcc4]')}>
-      <span className={cn('w-9 h-9 rounded-xl flex items-center justify-center shrink-0', red ? 'bg-[#f9dada] text-[#c8151d]' : 'bg-[#f6e3cc] text-[#ae754d]')}>
+      <span className={cn('w-9 h-9 rounded-xl flex items-center justify-center shrink-0', red ? 'bg-[#f9dada] text-primary' : 'bg-[#f6e3cc] text-primary')}>
         <Icon className="w-[18px] h-[18px]" {...ICON} />
       </span>
       <div className="flex-1 min-w-0">
@@ -236,7 +236,7 @@ function AlertCard({ a, onOpen }: { a: Alert; onOpen: (id: string) => void }) {
         <p className="text-xs text-[#6b5f5a] break-words">{a.sub}</p>
       </div>
       <button type="button" onClick={() => onOpen(a.riderId)}
-        className={cn('shrink-0 h-10 px-2 text-sm font-semibold hover:underline underline-offset-2 whitespace-nowrap', red ? 'text-[#c8151d]' : 'text-[#ae754d]')}>{a.action}</button>
+        className={cn('shrink-0 h-10 px-2 text-sm font-semibold hover:underline underline-offset-2 whitespace-nowrap', red ? 'text-primary' : 'text-primary')}>{a.action}</button>
     </div>
   );
 }
@@ -259,7 +259,7 @@ export function OwnRidersTab({ s, views, max, now, onOpen }: { s: AppState; view
   const searched = views.filter((v) => !t || `${v.r.name}${v.r.plate}${v.r.phone}`.toLowerCase().replace(/\s+/g, '').includes(t));
   const match = (v: RiderView, f: Filter) => f === 'all' || (f === 'cod' ? v.r.codHeld > 0 : v.state === f);
   const filters: { key: Filter; label: string; dot: string }[] = [
-    { key: 'all', label: 'All', dot: '#2a2322' }, { key: 'busy', label: 'On delivery', dot: '#e08a2e' }, { key: 'free', label: 'Available', dot: '#2f9e5b' },
+    { key: 'all', label: 'All', dot: '#1a1a1a' }, { key: 'busy', label: 'On delivery', dot: '#e08a2e' }, { key: 'free', label: 'Available', dot: '#2f9e5b' },
     { key: 'offline', label: 'Offline', dot: '#9a8f8a' }, { key: 'cod', label: 'Holding COD', dot: '#e08a2e' },
   ];
   const rows = searched.filter((v) => match(v, filter)).sort((a, b) =>
@@ -280,7 +280,7 @@ export function OwnRidersTab({ s, views, max, now, onOpen }: { s: AppState; view
             <label className="relative block w-full md:max-w-xs">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" {...ICON} />
               <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Search name, plate, phone" aria-label="Search riders"
-                className="h-11 w-full rounded-xl border border-[#eadfd6] bg-white pl-10 pr-3 text-sm placeholder:text-gray-400 outline-none focus:border-[#c8151d]/50 focus:ring-2 focus:ring-[#c8151d]/10" />
+                className="h-11 w-full rounded-xl border border-[#eadfd6] bg-white pl-10 pr-3 text-sm placeholder:text-gray-400 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10" />
             </label>
             <div className="overflow-x-auto [scrollbar-width:none] -mx-1 px-1">
               <div role="group" aria-label="Sort riders" className="inline-flex gap-1 rounded-xl bg-[#ebe4dd] p-1 min-w-max">
@@ -298,7 +298,7 @@ export function OwnRidersTab({ s, views, max, now, onOpen }: { s: AppState; view
               return (
                 <button key={f.key} type="button" aria-pressed={on} onClick={() => { setFilter(f.key); setPage(1); }}
                   className={cn('inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border text-sm whitespace-nowrap transition-colors',
-                    on ? 'bg-[#2a2322] border-[#2a2322] text-white font-semibold' : 'bg-white border-[#eadfd6] text-[#3d3230] hover:border-[#d9cabe]')}>
+                    on ? 'bg-brand-ink border-brand-ink text-white font-semibold' : 'bg-white border-[#eadfd6] text-[#3d3230] hover:border-[#d9cabe]')}>
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ background: on && f.key === 'all' ? '#fff' : f.dot }} />{f.label}
                   <span className={cn('tabular-nums', on ? 'text-white/80' : 'text-gray-500')}>{n}</span>
                 </button>
@@ -328,7 +328,7 @@ export function OwnRidersTab({ s, views, max, now, onOpen }: { s: AppState; view
                 <tbody className="divide-y divide-[#f0e8e2] border-t border-[#f0e8e2]">
                   {shown.map((v) => (
                     <tr key={v.r.id} tabIndex={0} onClick={() => onOpen(v.r.id)} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(v.r.id); }}
-                      className="cursor-pointer hover:bg-[#faf6f2] focus-visible:bg-[#faf6f2] outline-none">
+                      className="cursor-pointer hover:bg-background focus-visible:bg-background outline-none">
                       <td className="pl-5 pr-3 py-3">
                         <div className="flex items-center gap-3 min-w-0">
                           <Avatar name={v.r.name} dim={v.state === 'offline' || v.state === 'suspended'} dot={STATE[v.state].dot} />
@@ -354,7 +354,7 @@ export function OwnRidersTab({ s, views, max, now, onOpen }: { s: AppState; view
             <ul className="md:hidden divide-y divide-[#f0e8e2] border-t border-[#f0e8e2]">
               {shown.map((v) => (
                 <li key={v.r.id}>
-                  <button type="button" onClick={() => onOpen(v.r.id)} className="w-full text-left px-3 py-3 hover:bg-[#faf6f2]">
+                  <button type="button" onClick={() => onOpen(v.r.id)} className="w-full text-left px-3 py-3 hover:bg-background">
                     <div className="flex items-center gap-3">
                       <Avatar name={v.r.name} dim={v.state === 'offline' || v.state === 'suspended'} dot={STATE[v.state].dot} />
                       <div className="flex-1 min-w-0">
@@ -414,13 +414,13 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
   const btn = 'h-10 min-w-10 px-2 inline-flex items-center justify-center rounded-xl text-sm tabular-nums';
   return (
     <nav aria-label="Pages" className="flex items-center gap-1">
-      <button type="button" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Previous page" className={cn(btn, 'border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-[#faf6f2] disabled:opacity-40')}><ChevronLeft className="w-4 h-4" {...ICON} /></button>
+      <button type="button" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Previous page" className={cn(btn, 'border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-background disabled:opacity-40')}><ChevronLeft className="w-4 h-4" {...ICON} /></button>
       <span className="sm:hidden px-2 text-sm text-gray-600 tabular-nums">{page} / {pages}</span>
       {list.map((n, i) => (n === '…'
         ? <span key={`gap-${i}`} className="hidden sm:inline-flex w-8 justify-center text-gray-400">…</span>
         : <button key={n} type="button" onClick={() => onPage(n)} aria-current={n === page ? 'page' : undefined}
-            className={cn(btn, 'hidden sm:inline-flex', n === page ? 'bg-[#2a2322] text-white font-semibold' : 'text-[#1d1716] hover:bg-[#f3ece6]')}>{n}</button>))}
-      <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label="Next page" className={cn(btn, 'border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-[#faf6f2] disabled:opacity-40')}><ChevronRight className="w-4 h-4" {...ICON} /></button>
+            className={cn(btn, 'hidden sm:inline-flex', n === page ? 'bg-brand-ink text-white font-semibold' : 'text-[#1d1716] hover:bg-[#f3ece6]')}>{n}</button>))}
+      <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label="Next page" className={cn(btn, 'border border-[#e3d6cc] bg-white text-[#1d1716] hover:bg-background disabled:opacity-40')}><ChevronRight className="w-4 h-4" {...ICON} /></button>
     </nav>
   );
 }
@@ -443,7 +443,7 @@ export function RiderDrawer({ s, v, max, now, canEdit, onClose, onRemit }: { s: 
 
   const perf: { label: string; value: ReactNode; cls?: string }[] = [
     { label: 'Trips', value: st ? st.trips : '–' },
-    { label: 'On time', value: st ? `${st.onTimePct}%` : '–', cls: st && st.onTimePct < 80 ? 'text-[#c8151d]' : undefined },
+    { label: 'On time', value: st ? `${st.onTimePct}%` : '–', cls: st && st.onTimePct < 80 ? 'text-primary' : undefined },
     { label: 'Avg time', value: st ? `${st.avgMins} min` : '–' },
     { label: 'Acceptance', value: st ? `${st.acceptancePct}%` : '–' },
     { label: 'Rating', value: r.rating ? `★ ${r.rating.toFixed(1)}` : '–', cls: r.rating && r.rating < 4.5 ? 'text-[#b8641a]' : undefined },
@@ -463,13 +463,13 @@ export function RiderDrawer({ s, v, max, now, canEdit, onClose, onRemit }: { s: 
               </SheetDescription>
               <div className="mt-2"><StatusChip state={state}>{chipText}</StatusChip></div>
             </div>
-            <SheetClose className="w-11 h-11 rounded-lg border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-[#faf6f2] shrink-0" aria-label="Close">
+            <SheetClose className="w-11 h-11 rounded-lg border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background shrink-0" aria-label="Close">
               <X className="w-5 h-5" {...ICON} />
             </SheetClose>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <a href={`tel:${tel}`} className="inline-flex items-center justify-center gap-2 h-11 rounded-xl border border-[#e3d6cc] bg-white text-sm font-semibold hover:bg-[#faf6f2]"><Phone className="w-4 h-4" {...ICON} />Call</a>
-            <a href={`sms:${tel}`} className="inline-flex items-center justify-center gap-2 h-11 rounded-xl border border-[#e3d6cc] bg-white text-sm font-semibold hover:bg-[#faf6f2]"><MessageSquare className="w-4 h-4" {...ICON} />Text</a>
+            <a href={`tel:${tel}`} className="inline-flex items-center justify-center gap-2 h-11 rounded-xl border border-[#e3d6cc] bg-white text-sm font-semibold hover:bg-background"><Phone className="w-4 h-4" {...ICON} />Call</a>
+            <a href={`sms:${tel}`} className="inline-flex items-center justify-center gap-2 h-11 rounded-xl border border-[#e3d6cc] bg-white text-sm font-semibold hover:bg-background"><MessageSquare className="w-4 h-4" {...ICON} />Text</a>
           </div>
         </div>
 
@@ -489,14 +489,14 @@ export function RiderDrawer({ s, v, max, now, canEdit, onClose, onRemit }: { s: 
           {r.codHeld > 0 && (
             <section className="rounded-2xl border border-[#f1dcc4] bg-[#fdf4ea] p-4 flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-[#f6e3cc] text-[#ae754d] flex items-center justify-center shrink-0"><Banknote className="w-5 h-5" {...ICON} /></span>
+                <span className="w-10 h-10 rounded-xl bg-[#f6e3cc] text-primary flex items-center justify-center shrink-0"><Banknote className="w-5 h-5" {...ICON} /></span>
                 <div className="min-w-0">
                   <p className="font-semibold text-[#1d1716]">{pesoShort(r.codHeld)} COD cash held</p>
                   <p className="text-xs text-[#6b5f5a]">{plural(held.count, 'cash order')}{held.since ? ` since ${fmtTime(held.since)}` : ''}</p>
                 </div>
               </div>
               <button type="button" disabled={!canEdit} onClick={onRemit}
-                className="h-11 px-4 rounded-lg bg-[#2a2322] text-sm font-semibold text-white hover:bg-[#1d1716] disabled:opacity-50 shrink-0">Record remittance</button>
+                className="h-11 px-4 rounded-lg bg-brand-ink text-sm font-semibold text-white hover:bg-[#1d1716] disabled:opacity-50 shrink-0">Record remittance</button>
             </section>
           )}
 
@@ -554,7 +554,7 @@ export function RiderDrawer({ s, v, max, now, canEdit, onClose, onRemit }: { s: 
                 {load > 0 ? `They have ${plural(load, 'active order')}. Those finish normally; they just stop getting new jobs.` : 'They stop receiving new jobs until you reinstate them.'}
               </p>
               <button type="button" onClick={() => { setRiderStatus(r, 'suspended', 'Rider suspended', 'Suspended by admin'); toast.success(`${r.name} suspended`); }}
-                className="mt-3 h-11 px-4 rounded-xl border border-[#e7b4b6] bg-white text-sm font-semibold text-[#c8151d] hover:bg-[#fdeeee]">Suspend rider</button>
+                className="mt-3 h-11 px-4 rounded-xl border border-[#e7b4b6] bg-white text-sm font-semibold text-primary hover:bg-[#fdeeee]">Suspend rider</button>
             </section>
           )}
           {canEdit && state === 'suspended' && (
@@ -572,7 +572,7 @@ export function RiderDrawer({ s, v, max, now, canEdit, onClose, onRemit }: { s: 
 }
 
 // ---------------- Add rider ----------------
-const fieldClass = 'w-full h-11 rounded-xl border border-[#e3d6cc] bg-white px-3 text-[15px] text-[#1d1716] placeholder:text-gray-400 outline-none focus:border-[#c8151d]/50 focus:ring-4 focus:ring-[#c8151d]/10';
+const fieldClass = 'w-full h-11 rounded-xl border border-[#e3d6cc] bg-white px-3 text-[15px] text-[#1d1716] placeholder:text-gray-400 outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10';
 
 export function AddRiderDialog({ branch, onClose, onAdded }: { branch: Branch; onClose: () => void; onAdded: (id: string) => void }) {
   const [f, setF] = useState({ name: '', phone: '', plate: '', vehicle: 'motorcycle' as Rider['vehicle'] });
@@ -612,8 +612,8 @@ export function AddRiderDialog({ branch, onClose, onAdded }: { branch: Branch; o
               </select></label>
           </div>
           <DialogFooter className="pt-2 gap-2">
-            <button type="button" onClick={onClose} className="h-11 px-4 rounded-xl border border-[#e3d6cc] bg-white text-sm font-semibold hover:bg-[#faf6f2]">Cancel</button>
-            <button type="submit" disabled={!ok} className="h-11 px-4 rounded-xl bg-[#d6202a] text-sm font-semibold text-white hover:bg-[#c8151d] disabled:bg-[#efa4a8]">Add rider</button>
+            <button type="button" onClick={onClose} className="h-11 px-4 rounded-xl border border-[#e3d6cc] bg-white text-sm font-semibold hover:bg-background">Cancel</button>
+            <button type="submit" disabled={!ok} className="h-11 px-4 rounded-xl bg-[#d6202a] text-sm font-semibold text-white hover:bg-primary disabled:bg-[#efa4a8]">Add rider</button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -69,7 +69,7 @@ export function LoginForm({ variant = 'customer', next = '/' }: { variant?: Vari
         <PasswordField {...register('password')} autoComplete="current-password" />
       </FormField>
       <div className="text-right">
-        <Link href={FORGOT[variant]} className="text-sm font-semibold text-[#c8151d] hover:underline">Forgot password?</Link>
+        <Link href={FORGOT[variant]} className="text-sm font-semibold text-primary hover:underline">Forgot password?</Link>
       </div>
       <FormError message={formError} />
       <SubmitButton pending={isSubmitting}>{LABEL[variant]}</SubmitButton>

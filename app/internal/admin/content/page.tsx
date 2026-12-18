@@ -17,10 +17,11 @@ import { can, cityName } from '@/lib/logic';
 import type { Banner } from '@/types';
 import { cn } from '@/lib/utils';
 import { ProductImage } from '@/components/product-image';
+import { useConfirm } from '@/components/providers/confirm-provider';
 
 // Literal class strings so Tailwind generates them.
 const GRADIENTS = [
-  { label: 'Royal blue', value: 'from-[#c8151d] to-[#ec1b26]' },
+  { label: 'Royal blue', value: 'from-primary to-primary' },
   { label: 'Mango', value: 'from-amber-400 to-orange-500' },
   { label: 'Fresh green', value: 'from-emerald-500 to-teal-500' },
   { label: 'Berry', value: 'from-pink-500 to-rose-500' },
@@ -75,6 +76,7 @@ const DEFAULT_SECTIONS = ['Banners carousel', 'Featured categories', 'Deals of t
 
 function HomeTab({ editable }: { editable: boolean }) {
   const s = useStore();
+  const confirm = useConfirm();
   const [dlg, setDlg] = useState<Banner | 'new' | null>(null);
   const [sections, setSections] = useState(DEFAULT_SECTIONS.map((name) => ({ name, on: true })));
   const [previewCity, setPreviewCity] = useState('all');
@@ -88,8 +90,8 @@ function HomeTab({ editable }: { editable: boolean }) {
     });
     toast.success(b.active ? 'Banner hidden' : 'Banner published', { description: 'Customer App home updates instantly.' });
   };
-  const delBanner = (b: Banner) => {
-    if (!confirm(`Delete banner “${b.title}”?`)) return;
+  const delBanner = async (b: Banner) => {
+    if (!(await confirm({ title: `Delete banner “${b.title}”?`, description: 'It is removed from the Customer App home.', confirmLabel: 'Delete', destructive: true }))) return;
     mutate((d) => {
       d.banners = d.banners.filter((x) => x.id !== b.id);
       addAudit(d, { module: 'Promotions', action: 'Delete banner', detail: `Banner “${b.title}” deleted` });
@@ -127,7 +129,7 @@ function HomeTab({ editable }: { editable: boolean }) {
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start">
       <div className="space-y-5">
-        <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><ImageIcon className="w-4 h-4 text-[#c8151d]" strokeWidth={1.75} />Banners</h2>}
+        <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><ImageIcon className="w-4 h-4 text-primary" strokeWidth={1.75} />Banners</h2>}
           action={editable && <Button size="sm" onClick={() => setDlg('new')}><Plus className="w-4 h-4" strokeWidth={1.75} />New banner</Button>} bodyClass="p-0">
           <ul className="divide-y divide-gray-100">
             {s.banners.map((b, i) => (
@@ -156,7 +158,7 @@ function HomeTab({ editable }: { editable: boolean }) {
         </Panel>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><LayoutList className="w-4 h-4 text-[#c8151d]" strokeWidth={1.75} />Home sections</h2>} bodyClass="p-2">
+          <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><LayoutList className="w-4 h-4 text-primary" strokeWidth={1.75} />Home sections</h2>} bodyClass="p-2">
             {sections.map((sec, i) => (
               <div key={sec.name} className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-50">
                 <span className="text-xs text-gray-400 w-4">{i + 1}</span>
@@ -199,7 +201,7 @@ function HomeTab({ editable }: { editable: boolean }) {
         </div>
         <div className="rounded-[32px] bg-[#0f0f1a] p-2.5 shadow-xl">
           <div className="rounded-[24px] bg-white overflow-hidden h-[560px] overflow-y-auto">
-            <div className="bg-[#c8151d] text-white px-4 pt-6 pb-4">
+            <div className="bg-primary text-white px-4 pt-6 pb-4">
               <p className="text-[11px] opacity-80">Deliver to · Home</p>
               <p className="font-semibold">Jovanne’s Meat Shop</p>
               <div className="mt-2 h-8 rounded-lg bg-white/15 text-[11px] flex items-center px-3 opacity-90">Search beef, pork, chicken…</div>
@@ -296,7 +298,7 @@ function BannerDialog({ banner, onClose }: { banner: Banner | null; onClose: () 
             <div className="flex flex-wrap gap-2">
               {GRADIENTS.map((g) => (
                 <button key={g.value} type="button" title={g.label} onClick={() => setF({ ...f, color: g.value })}
-                  className={cn('w-9 h-9 rounded-lg bg-gradient-to-r ring-offset-2', g.value, f.color === g.value && 'ring-2 ring-[#c8151d]')} />
+                  className={cn('w-9 h-9 rounded-lg bg-gradient-to-r ring-offset-2', g.value, f.color === g.value && 'ring-2 ring-primary')} />
               ))}
             </div>
           </div>
@@ -330,7 +332,7 @@ function PagesTab({ editable }: { editable: boolean }) {
     toast.success(`${p.name} v${nv} published`, { description: p.reaccept ? 'Customers will be asked to accept the new version.' : undefined });
   };
   return (
-    <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><FileText className="w-4 h-4 text-[#c8151d]" strokeWidth={1.75} />Static pages</h2>} bodyClass="p-0">
+    <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><FileText className="w-4 h-4 text-primary" strokeWidth={1.75} />Static pages</h2>} bodyClass="p-0">
       <ul className="divide-y divide-gray-100">
         {pages.map((p, i) => (
           <li key={p.name} className="px-5 py-3 flex flex-wrap items-center gap-4">
@@ -353,7 +355,7 @@ function PagesTab({ editable }: { editable: boolean }) {
 // ---------------------------------------------------------------- Brand
 
 function BrandTab({ editable }: { editable: boolean }) {
-  const [brand, setBrand] = useState({ name: 'Jovanne’s Meat Shop', color: '#c8151d', logo: '🥩', tagline: 'Fresh meat, cut your way, delivered cold' });
+  const [brand, setBrand] = useState({ name: 'Jovanne’s Meat Shop', color: '#e10600', logo: '🥩', tagline: 'Fresh meat, cut your way, delivered cold' });
   const [maintenance, setMaintenance] = useState(false);
   const [maintMsg, setMaintMsg] = useState('We are upgrading our systems. Back by 6:00 AM.');
   const [forced, setForced] = useState(false);
@@ -363,7 +365,7 @@ function BrandTab({ editable }: { editable: boolean }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><Palette className="w-4 h-4 text-[#c8151d]" strokeWidth={1.75} />Brand settings</h2>}>
+      <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><Palette className="w-4 h-4 text-primary" strokeWidth={1.75} />Brand settings</h2>}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="App name"><input className={inputClass} disabled={!editable} value={brand.name} onChange={(e) => setBrand({ ...brand, name: e.target.value })} /></Field>
           <Field label="Logo (emoji / upload)"><input className={inputClass} disabled={!editable} value={brand.logo} onChange={(e) => setBrand({ ...brand, logo: e.target.value })} /></Field>
@@ -397,7 +399,7 @@ function BrandTab({ editable }: { editable: boolean }) {
         {editable && <Button className="mt-4" onClick={() => { audit('Brand settings', `Brand updated: ${brand.name} · ${brand.color}`); toast.success('Brand published', { description: 'Apps pick it up on next launch — no app release needed.' }); }}><Save className="w-4 h-4" strokeWidth={1.75} />Publish brand</Button>}
       </Panel>
 
-      <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><Wrench className="w-4 h-4 text-[#c8151d]" strokeWidth={1.75} />App status</h2>}>
+      <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><Wrench className="w-4 h-4 text-primary" strokeWidth={1.75} />App status</h2>}>
         <div className="space-y-5">
           <div className="flex items-start gap-3">
             <Toggle checked={maintenance} disabled={!editable} onChange={(v) => { setMaintenance(v); audit('Maintenance mode', `Maintenance mode ${v ? 'ON' : 'OFF'}`, v ? 'off' : 'on', v ? 'on' : 'off'); toast[v ? 'warning' : 'success'](v ? 'Maintenance mode is ON' : 'Maintenance mode is OFF', { description: v ? 'Customers see the maintenance screen.' : 'Apps are open again.' }); }} label="Maintenance mode" />
@@ -451,14 +453,14 @@ function NotifTab({ editable }: { editable: boolean }) {
     <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)_300px] gap-5 items-start">
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-2">
         {tpls.map((x) => (
-          <button key={x.id} onClick={() => setSel(x.id)} className={cn('w-full text-left px-3 py-2 rounded-lg text-sm', sel === x.id ? 'bg-[#c8151d]/10 text-[#c8151d] font-medium' : 'text-gray-700 hover:bg-gray-50')}>
+          <button key={x.id} onClick={() => setSel(x.id)} className={cn('w-full text-left px-3 py-2 rounded-lg text-sm', sel === x.id ? 'bg-primary/10 text-primary font-medium' : 'text-gray-700 hover:bg-gray-50')}>
             {x.name}
             <span className="block text-[10px] text-gray-400">{Object.entries(x.channels).filter(([, v]) => v).map(([k]) => k.toUpperCase()).join(' · ')}</span>
           </button>
         ))}
       </div>
 
-      <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><Bell className="w-4 h-4 text-[#c8151d]" strokeWidth={1.75} />{t.name}</h2>}>
+      <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><Bell className="w-4 h-4 text-primary" strokeWidth={1.75} />{t.name}</h2>}>
         <div className="space-y-3">
           <div className="flex gap-4">
             {(['push', 'sms', 'email'] as const).map((c) => (
@@ -470,7 +472,7 @@ function NotifTab({ editable }: { editable: boolean }) {
           <div className="flex flex-wrap gap-1.5 items-center">
             <span className="text-xs text-gray-500">Insert variable:</span>
             {VARS.map((v) => (
-              <button key={v} disabled={!editable} onClick={() => upd({ body: `${t.body} ${v}` })} className="text-[11px] font-mono rounded bg-gray-100 hover:bg-[#c8151d]/10 hover:text-[#c8151d] px-1.5 py-0.5">{v}</button>
+              <button key={v} disabled={!editable} onClick={() => upd({ body: `${t.body} ${v}` })} className="text-[11px] font-mono rounded bg-gray-100 hover:bg-primary/10 hover:text-primary px-1.5 py-0.5">{v}</button>
             ))}
           </div>
           {editable && <Button onClick={() => { mutate((d) => addAudit(d, { module: 'Settings', action: 'Notification template', detail: `Template “${t.name}” updated (${Object.entries(t.channels).filter(([, v]) => v).map(([k]) => k).join(', ')})` })); toast.success(`“${t.name}” template saved`); }}><Save className="w-4 h-4" strokeWidth={1.75} />Save template</Button>}
@@ -481,7 +483,7 @@ function NotifTab({ editable }: { editable: boolean }) {
         <div>
           <p className="text-xs font-medium text-gray-500 mb-1.5">Push preview</p>
           <div className="rounded-2xl bg-gray-900/90 p-3 text-white shadow-lg">
-            <div className="flex items-center gap-2 text-[10px] opacity-70"><span className="w-4 h-4 rounded bg-[#c8151d] flex items-center justify-center text-[9px]">🥩</span>FRESHMART MEATS · now</div>
+            <div className="flex items-center gap-2 text-[10px] opacity-70"><span className="w-4 h-4 rounded bg-primary flex items-center justify-center text-[9px]">🥩</span>FRESHMART MEATS · now</div>
             <p className="text-sm font-semibold mt-1">{render(t.title)}</p>
             <p className="text-xs opacity-90 mt-0.5">{render(t.body)}</p>
           </div>
@@ -492,7 +494,7 @@ function NotifTab({ editable }: { editable: boolean }) {
             </>
           )}
         </div>
-        <Panel title={<h2 className="text-sm font-semibold text-gray-900 flex items-center gap-2"><Moon className="w-4 h-4 text-[#c8151d]" strokeWidth={1.75} />Quiet hours</h2>}>
+        <Panel title={<h2 className="text-sm font-semibold text-gray-900 flex items-center gap-2"><Moon className="w-4 h-4 text-primary" strokeWidth={1.75} />Quiet hours</h2>}>
           <label className="flex items-center gap-2 text-sm mb-3"><Toggle size="sm" disabled={!editable} checked={quiet.on} onChange={(v) => setQuiet({ ...quiet, on: v })} label="Quiet hours" />Hold promotional pushes</label>
           <div className="flex flex-wrap items-center gap-2">
             <input type="time" className={inputClass} disabled={!editable || !quiet.on} value={quiet.from} onChange={(e) => setQuiet({ ...quiet, from: e.target.value })} />

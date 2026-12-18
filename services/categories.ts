@@ -5,7 +5,7 @@ import type { SessionUser } from '../lib/auth/session';
 import { actorLabel } from '../lib/actor-label';
 import { prisma } from '../lib/db';
 import { HttpError } from '../lib/http';
-import { catalogPhotoUrl, deleteCatalogPhoto } from '../lib/storage';
+import { deleteCatalogPhoto } from '../lib/storage';
 import type { CategoryInput, MoveDirection, UpdateCategoryInput } from '../schema/category';
 import type { CategoryRow } from '../types/category';
 import {
@@ -14,6 +14,9 @@ import {
   findCategoryById,
   findSiblingByName,
   findSiblings,
+  findSlugsStartingWith,
+  findTopCategoryNames,
+  insertCategories,
   insertCategory,
   lockCategoryRow,
   lockGroup,
@@ -25,8 +28,6 @@ import { invalid, notFound } from './access/shared';
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
-const NEEDS_COLOUR = 'Pick a colour';
-const NO_SUB_COLOUR = "Subcategories use their parent's colour";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function slugify(name: string): string {
@@ -44,7 +45,6 @@ export async function listCategories(): Promise<CategoryRow[]> {
   return rows.map(({ parent, createdBy, updatedBy, _count, isActive, createdAt, updatedAt, ...r }) => ({
     ...r,
     parentName: parent?.name ?? null,
-    photoUrl: catalogPhotoUrl(r.imageKey),
     showInApp: isActive,
     childCount: _count.children,
     createdAt: createdAt.toISOString(),
@@ -81,7 +81,7 @@ async function renumber(parentId: string | null, tx: Tx): Promise<void> {
   for (const [i, s] of group.entries()) if (s.sortOrder !== i + 1) await setSortOrder(s.id, i + 1, tx);
 }
 
-/** Photo deletes happen after the database commit and never fail the request. */
+/** Categories show icons now; a photo saved before that is deleted with its category. Happens after the database commit and never fail the request. */
 async function removePhoto(key: string): Promise<void> {
   try {
     await deleteCatalogPhoto(key);
@@ -104,9 +104,7 @@ export function createCategory(actor: SessionUser, input: CategoryInput): Promis
         slug: await uniqueSlug(input.name, tx),
         parentId,
         sortOrder: siblings.length + 1,
-        color: parentId ? null : (input.color ?? null),
         description: input.description ?? null,
-        imageKey: input.imageKey ?? null,
         isActive: input.showInApp,
         coldChainRequired: input.coldChainRequired,
         createdById: actor.id,
@@ -117,8 +115,44 @@ export function createCategory(actor: SessionUser, input: CategoryInput): Promis
   });
 }
 
-export async function updateCategory(actor: SessionUser, id: string, input: UpdateCategoryInput): Promise<{ id: string }> {
-  const oldPhoto = await prisma.$transaction(async (tx) => {
+/**
+ * The ids of these top-level categories by name (matched in any case); missing ones are created hidden from shoppers.
+ * Used by the iBS import. Locks the top-level group, so two imports make one category. The number of queries is fixed.
+ */
+export async function findOrCreateTopCategories<N extends string>(actor: SessionUser, wanted: { name: N; coldChainRequired: boolean }[], tx: Tx): Promise<Map<N, string>> {
+  await lockGroup(null, tx);
+  const have = await findTopCategoryNames(tx);
+  const idOf = new Map(have.map((c) => [c.name.trim().toLowerCase(), c.id]));
+  const missing = wanted.filter((w) => !idOf.has(w.name.toLowerCase()));
+  if (missing.length) {
+    const taken = new Set(await findSlugsStartingWith(missing.map((m) => slugify(m.name)), tx));
+    const freeSlug = (name: string) => {
+      const base = slugify(name);
+      let slug = base;
+      for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+      taken.add(slug);
+      return slug;
+    };
+    const made = await insertCategories(
+      missing.map((m, i) => ({
+        name: m.name,
+        slug: freeSlug(m.name),
+        parentId: null,
+        sortOrder: have.length + i + 1,
+        isActive: false,
+        coldChainRequired: m.coldChainRequired,
+        createdById: actor.id,
+        updatedById: actor.id,
+      })),
+      tx,
+    );
+    for (const c of made) idOf.set(c.name.toLowerCase(), c.id);
+  }
+  return new Map(wanted.map((w) => [w.name, idOf.get(w.name.toLowerCase())!]));
+}
+
+export function updateCategory(actor: SessionUser, id: string, input: UpdateCategoryInput): Promise<{ id: string }> {
+  return prisma.$transaction(async (tx) => {
     // Lock first: a cut save holds its categories FOR SHARE, so the cut count below can't go stale.
     await lockCategoryRow(id, tx);
     const cur = await findCategoryById(id, tx);
@@ -136,16 +170,6 @@ export async function updateCategory(actor: SessionUser, id: string, input: Upda
       await assertTopLevel(parentId, tx);
     }
 
-    // Colour: top-level needs one; subcategories have none (they use the parent's).
-    if (parentId) {
-      if (input.color) throw invalid('color', NO_SUB_COLOUR);
-      if (cur.color !== null) data.color = null;
-    } else {
-      const color = input.color !== undefined ? input.color : cur.color;
-      if (!color) throw invalid('color', NEEDS_COLOUR);
-      if (input.color !== undefined) data.color = input.color;
-    }
-
     // Lock before the duplicate check, so two saves can't both pass it with the same name.
     // A parent change locks both groups in a fixed order so two moves can't wait on each other.
     if (parentChanging) {
@@ -157,7 +181,6 @@ export async function updateCategory(actor: SessionUser, id: string, input: Upda
 
     if (input.name !== undefined) data.name = input.name;
     if (input.description !== undefined) data.description = input.description;
-    if (input.imageKey !== undefined) data.imageKey = input.imageKey;
     if (input.showInApp !== undefined) data.isActive = input.showInApp;
     if (input.coldChainRequired !== undefined) data.coldChainRequired = input.coldChainRequired;
     data.updatedById = actor.id;
@@ -171,10 +194,8 @@ export async function updateCategory(actor: SessionUser, id: string, input: Upda
       await updateCategoryRow(id, data, tx);
     }
 
-    return input.imageKey !== undefined && cur.imageKey && cur.imageKey !== input.imageKey ? cur.imageKey : null;
+    return { id };
   });
-  if (oldPhoto) await removePhoto(oldPhoto);
-  return { id };
 }
 
 export function moveCategory(actor: SessionUser, id: string, direction: MoveDirection): Promise<{ id: string }> {

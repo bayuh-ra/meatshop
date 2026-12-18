@@ -10,17 +10,17 @@ export const HEADING = { fontFamily: 'var(--font-oswald)' } as const;
 
 /** Brand colours used across the rider pages. */
 export const RC = {
-  ink: '#2a2322', red: '#c8151d', cream: '#f5f1ec', card: '#fffdfb', border: '#eadfd6',
-  green: '#1f6b3f', blue: '#2c4f9e', blueTint: '#e6ecf8', copper: '#ae754d', copperTint: '#fbf0e3',
+  ink: '#1a1a1a', red: '#e10600', cream: '#f5f1ec', card: '#fffdfb', border: '#eadfd6',
+  green: '#1f6b3f', blue: '#2c4f9e', blueTint: '#e6ecf8', copper: '#b45309', copperTint: '#fbf0e3',
 } as const;
 
 export const card = 'rounded-xl border border-[#eadfd6] bg-[#fffdfb]';
 
 /** Thumb-friendly buttons (min 48px tall), squarish corners. */
 export const btn = {
-  primary: 'min-h-12 rounded-lg bg-[#c8151d] px-4 text-base font-semibold text-white hover:bg-[#a3111a] active:bg-[#a3111a] disabled:bg-stone-300 disabled:text-stone-600 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 transition-colors',
-  secondary: 'min-h-12 rounded-lg border border-[#2a2322]/70 bg-white px-4 text-base font-semibold text-[#2a2322] hover:bg-[#f5f1ec] disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 transition-colors',
-  dark: 'min-h-12 rounded-lg bg-[#2a2322] px-4 text-base font-semibold text-white hover:bg-black inline-flex items-center justify-center gap-2 transition-colors',
+  primary: 'min-h-12 rounded-lg bg-primary px-4 text-base font-semibold text-white hover:bg-primary-hover active:bg-primary-hover disabled:bg-stone-300 disabled:text-stone-600 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 transition-colors',
+  secondary: 'min-h-12 rounded-lg border border-brand-ink/70 bg-white px-4 text-base font-semibold text-brand-ink hover:bg-[#f5f1ec] disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 transition-colors',
+  dark: 'min-h-12 rounded-lg bg-brand-ink px-4 text-base font-semibold text-white hover:bg-black inline-flex items-center justify-center gap-2 transition-colors',
   danger: 'min-h-12 rounded-lg bg-red-700 px-4 text-base font-semibold text-white hover:bg-red-800 disabled:bg-stone-300 disabled:text-stone-600 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 transition-colors',
 };
 
@@ -37,11 +37,11 @@ export function initials(name: string) {
 
 /** Oswald page title (EARNINGS, PROFILE). */
 export function PageTitle({ children }: { children: React.ReactNode }) {
-  return <h1 className="text-[2rem] font-bold uppercase leading-none tracking-tight text-[#2a2322] sm:text-4xl" style={HEADING}>{children}</h1>;
+  return <h1 className="text-[2rem] font-bold uppercase leading-none tracking-tight text-brand-ink sm:text-4xl" style={HEADING}>{children}</h1>;
 }
 
 export function SectionTitle({ children, className, as: Tag = 'h2' }: { children: React.ReactNode; className?: string; as?: 'h2' | 'h3' }) {
-  return <Tag className={cn('text-2xl font-bold uppercase leading-tight tracking-tight text-[#2a2322] sm:text-[1.75rem]', className)} style={HEADING}>{children}</Tag>;
+  return <Tag className={cn('text-2xl font-bold uppercase leading-tight tracking-tight text-brand-ink sm:text-[1.75rem]', className)} style={HEADING}>{children}</Tag>;
 }
 
 /** Segmented control (Nearest / Best pay, Google Maps / Waze). */
@@ -50,7 +50,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
     <div role="radiogroup" aria-label={label} className="inline-flex shrink-0 rounded-lg bg-[#efe7df] p-1">
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
-          className={cn('min-h-10 rounded-md px-3.5 text-sm font-medium transition-colors', value === o.value ? 'bg-white text-[#2a2322] shadow-sm' : 'text-stone-600 hover:text-[#2a2322]')}>
+          className={cn('min-h-10 rounded-md px-3.5 text-sm font-medium transition-colors', value === o.value ? 'bg-white text-brand-ink shadow-sm' : 'text-stone-600 hover:text-brand-ink')}>
           {o.label}
         </button>
       ))}
@@ -66,7 +66,7 @@ export function Confirm({ open, onOpenChange, title, body, confirm, onConfirm, t
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-xl border border-[#eadfd6] bg-[#fffdfb] p-5 sm:p-6">
         <DialogHeader className="text-left">
-          <DialogTitle className="text-xl font-bold uppercase tracking-tight text-[#2a2322]" style={HEADING}>{title}</DialogTitle>
+          <DialogTitle className="text-xl font-bold uppercase tracking-tight text-brand-ink" style={HEADING}>{title}</DialogTitle>
           <DialogDescription asChild><div className="text-sm text-stone-600">{body}</div></DialogDescription>
         </DialogHeader>
         <DialogFooter className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">

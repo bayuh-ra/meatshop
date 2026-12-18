@@ -93,8 +93,6 @@ export function CutsManager({ cuts: initialCuts, categories: initialCategories, 
 
   return (
     <div className="min-w-0">
-      <CatalogTabs active="cuts" />
-
       <PageHeader
         eyebrow={plural(cuts.length, 'cut option', 'cut options')}
         title="Cuts & prep options"
@@ -107,6 +105,7 @@ export function CutsManager({ cuts: initialCuts, categories: initialCategories, 
           )
         }
       />
+      <CatalogTabs active="cuts" canImport={perms.create} />
 
       <div className="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_480px]">
         <CutList cuts={cuts} tops={tops} filter={activeFilter} onFilter={setFilter} selectedId={selectedId} onSelect={(c) => show({ mode: 'edit', id: c.id })} />

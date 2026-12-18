@@ -139,7 +139,7 @@ export function ProductsTab({ ctx }: { ctx: Ctx }) {
                       <tr key={p.id}>
                         <Td className="font-medium text-[#1d1716]">{p.name}</Td>
                         <Td className="text-gray-500 whitespace-nowrap">{p.sku}</Td>
-                        <Td right className={cn('whitespace-nowrap', q <= 0 ? 'font-semibold text-[#c8151d]' : 'text-[#1d1716]')}>{fmtNum(q, p.unit === 'kg' && !Number.isInteger(q) ? 1 : 0)} {p.unit}</Td>
+                        <Td right className={cn('whitespace-nowrap', q <= 0 ? 'font-semibold text-primary' : 'text-[#1d1716]')}>{fmtNum(q, p.unit === 'kg' && !Number.isInteger(q) ? 1 : 0)} {p.unit}</Td>
                       </tr>
                     );
                   })}

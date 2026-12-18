@@ -90,7 +90,7 @@ export function topPicks(available: RiderRow[]) {
 const BADGE: Record<PickBadge, { label: string; cls: string; Icon: typeof Star }> = {
   best: { label: 'Best match', cls: 'bg-green-400 text-green-950', Icon: Star },
   free: { label: 'Free now', cls: 'bg-sky-200 text-sky-950', Icon: Check },
-  top: { label: 'Top rated', cls: 'bg-[#e3ad8c] text-[#2a2322]', Icon: Award },
+  top: { label: 'Top rated', cls: 'bg-[#e3ad8c] text-brand-ink', Icon: Award },
 };
 
 /** One suggestion card on the dark "Assign a rider" banner. */
@@ -122,7 +122,7 @@ export function RiderPickCard({ row, badge, max, onAssign }: { row: RiderRow; ba
       </dl>
       <button type="button" onClick={onAssign}
         className={cn('mt-4 h-11 w-full rounded-xl px-3 text-sm font-semibold transition-colors truncate',
-          badge === 'best' ? 'bg-[#d6202a] text-white hover:bg-[#c8151d]' : 'bg-white text-[#1d1716] hover:bg-white/90')}>
+          badge === 'best' ? 'bg-[#d6202a] text-white hover:bg-primary' : 'bg-white text-[#1d1716] hover:bg-white/90')}>
         Assign {r.name.split(' ')[0]}
       </button>
     </div>
@@ -168,14 +168,14 @@ export function ChooseRiderDrawer({ open, onClose, o, s, onAssign }: {
               <SheetTitle className="text-3xl leading-none uppercase font-normal text-[#1d1716]" style={OSWALD}>Choose a rider</SheetTitle>
               <SheetDescription className="mt-1.5 text-[13px] text-[#6b5f5a] break-words">{subtitle}</SheetDescription>
             </div>
-            <SheetClose className="w-11 h-11 rounded-xl border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-[#faf6f2] shrink-0" aria-label="Close">
+            <SheetClose className="w-11 h-11 rounded-xl border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background shrink-0" aria-label="Close">
               <X className="w-5 h-5" {...ICON} />
             </SheetClose>
           </div>
           <label className="relative block">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" {...ICON} />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name or plate" aria-label="Search riders by name or plate"
-              className="h-12 w-full rounded-xl border border-[#eadfd6] bg-white pl-10 pr-3 text-sm placeholder:text-gray-400 outline-none focus:border-[#c8151d]/50 focus:ring-2 focus:ring-[#c8151d]/10" />
+              className="h-12 w-full rounded-xl border border-[#eadfd6] bg-white pl-10 pr-3 text-sm placeholder:text-gray-400 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10" />
           </label>
           <div role="tablist" aria-label="Rider status" className="flex flex-wrap gap-2">
             {filters.map((f) => {
@@ -183,7 +183,7 @@ export function ChooseRiderDrawer({ open, onClose, o, s, onAssign }: {
               return (
                 <button key={f.v} type="button" role="tab" aria-selected={on} onClick={() => setFilter(f.v)}
                   className={cn('inline-flex items-center gap-2 h-10 pl-3.5 pr-2 rounded-full border text-sm font-semibold transition-colors',
-                    on ? 'border-[#2a2322] bg-[#2a2322] text-white' : 'border-[#eadfd6] bg-white text-[#1d1716] hover:bg-[#faf6f2]')}>
+                    on ? 'border-brand-ink bg-brand-ink text-white' : 'border-[#eadfd6] bg-white text-[#1d1716] hover:bg-background')}>
                   {f.label}
                   <span className={cn('min-w-6 h-6 px-1.5 rounded-full text-xs font-bold flex items-center justify-center', on ? 'bg-[#d6202a] text-white' : 'bg-[#f3ece6] text-[#3d3230]')}>{f.n}</span>
                 </button>
@@ -231,10 +231,10 @@ export function ChooseRiderDrawer({ open, onClose, o, s, onAssign }: {
                             : `${r.plate} · ${row.km} km · ~${row.mins} min · ${row.load}/${max} · ★ ${r.rating.toFixed(1)}`}
                         </p>
                       </div>
-                      {row.current ? <Tag className="shrink-0 bg-red-50 text-[#c8151d] font-semibold">Current</Tag>
+                      {row.current ? <Tag className="shrink-0 bg-red-50 text-primary font-semibold">Current</Tag>
                         : row.state === 'available' ? (
                           <button type="button" onClick={() => onAssign(r.id, r.name)}
-                            className="shrink-0 h-11 sm:h-10 px-4 rounded-lg bg-[#d6202a] text-sm font-semibold text-white hover:bg-[#c8151d]">Assign</button>
+                            className="shrink-0 h-11 sm:h-10 px-4 rounded-lg bg-[#d6202a] text-sm font-semibold text-white hover:bg-primary">Assign</button>
                         ) : (
                           <span className="shrink-0 text-sm font-semibold text-gray-400 whitespace-nowrap">{row.state === 'capacity' ? `Free in ~${row.freeIn} min` : 'Offline'}</span>
                         )}

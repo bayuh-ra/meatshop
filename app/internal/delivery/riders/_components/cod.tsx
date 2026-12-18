@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { Avatar, ICON, OSWALD, STATE, areaOf, heldCod, plural, recordRemittance, round2, sameDay, type RiderView } from '@/app/internal/delivery/riders/_components/own';
 
 /** Shared master–detail bits (also used by Payout statements). */
-export const selRowCls = (on: boolean) => cn('w-full text-left border-l-[3px] transition-colors', on ? 'bg-[#fdf1f0] border-l-[#c8151d]' : 'border-l-transparent hover:bg-[#faf6f2]');
+export const selRowCls = (on: boolean) => cn('w-full text-left border-l-[3px] transition-colors', on ? 'bg-[#fdf1f0] border-l-primary' : 'border-l-transparent hover:bg-background');
 export const smallCaps = 'text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500';
 /** On phones the detail panel sits under the list: bring it into view after a tap. */
 export function scrollToDetail(el: HTMLElement | null) {
@@ -49,7 +49,7 @@ export function CodTab({ s, views, now, canEdit, selectedId, onSelect }: {
       <section className="rounded-2xl border border-[#eadfd6] bg-[#fffdfb] min-w-0 overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-4">
           <h2 className="text-base font-semibold text-[#1d1716]">Cash to collect</h2>
-          <span className="text-lg font-semibold tabular-nums text-[#ae754d]">{peso(total)}</span>
+          <span className="text-lg font-semibold tabular-nums text-primary">{peso(total)}</span>
         </div>
 
         {holders.length === 0 ? (
@@ -68,7 +68,7 @@ export function CodTab({ s, views, now, canEdit, selectedId, onSelect }: {
                     <Avatar name={r.name} size="sm" dim={off} dot={STATE[v.state].dot} />
                     <span className="flex-1 min-w-0">
                       <span className="block font-semibold text-[#1d1716] truncate">{r.name}</span>
-                      <span className={cn('block text-xs truncate', off ? 'text-[#c8151d] font-medium' : 'text-gray-500')}>{off ? `Offline · ${sub}` : sub}</span>
+                      <span className={cn('block text-xs truncate', off ? 'text-primary font-medium' : 'text-gray-500')}>{off ? `Offline · ${sub}` : sub}</span>
                     </span>
                     <span className="font-bold tabular-nums text-[#1d1716] shrink-0">{peso(r.codHeld)}</span>
                   </button>
@@ -79,13 +79,13 @@ export function CodTab({ s, views, now, canEdit, selectedId, onSelect }: {
         )}
 
         <button type="button" onClick={() => setShowSettled((x) => !x)} aria-expanded={showSettled}
-          className="w-full flex items-center gap-2 px-4 sm:px-5 py-3 border-t border-[#f0e8e2] text-left text-sm font-medium text-[#1f6b3f] hover:bg-[#faf6f2]">
+          className="w-full flex items-center gap-2 px-4 sm:px-5 py-3 border-t border-[#f0e8e2] text-left text-sm font-medium text-[#1f6b3f] hover:bg-background">
           <CheckCircle2 className="w-4 h-4 shrink-0" {...ICON} />
           <span className="flex-1">{plural(settled.length, 'rider')} settled or no cash today</span>
           {showSettled ? <ChevronUp className="w-4 h-4 text-gray-400" {...ICON} /> : <ChevronDown className="w-4 h-4 text-gray-400" {...ICON} />}
         </button>
         {showSettled && settled.length > 0 && (
-          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 bg-[#faf6f2] border-t border-[#f0e8e2]">
+          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 bg-background border-t border-[#f0e8e2]">
             {settled.map((v) => (
               <li key={v.r.id} className="flex items-center gap-2 px-3 py-2.5 border-b border-r border-[#efe6de] min-w-0">
                 <Avatar name={v.r.name} size="sm" dim={v.state === 'offline' || v.state === 'suspended'} dot={STATE[v.state].dot} />
@@ -110,7 +110,7 @@ export function CodTab({ s, views, now, canEdit, selectedId, onSelect }: {
                     <p className="text-sm font-semibold text-[#1d1716] truncate">{x.riderName}</p>
                     <p className="text-xs text-gray-500">
                       {x.method === 'gcash' ? 'GCash' : 'Cash'} · {plural(x.orders, 'order')} · {fmtTime(x.at)}
-                      {x.shortBy ? <span className="text-[#c8151d] font-medium"> · {pesoShort(x.shortBy)} short</span> : null}
+                      {x.shortBy ? <span className="text-primary font-medium"> · {pesoShort(x.shortBy)} short</span> : null}
                     </p>
                   </div>
                   <span className="text-sm font-semibold tabular-nums text-[#1f6b3f] whitespace-nowrap">{pesoShort(x.amount)}</span>
@@ -163,10 +163,10 @@ function CodDetail({ s, v, now, canEdit, onConfirm }: {
         <Avatar name={r.name} dim={off} dot={STATE[v.state].dot} />
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-[#1d1716] truncate">{r.name}</p>
-          <p className={cn('text-xs truncate', off ? 'text-[#c8151d] font-medium' : 'text-gray-500')}>{sub}</p>
+          <p className={cn('text-xs truncate', off ? 'text-primary font-medium' : 'text-gray-500')}>{sub}</p>
         </div>
         <a href={`tel:${tel}`} aria-label={`Call ${r.name}`}
-          className="w-11 h-11 rounded-full border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-[#faf6f2] shrink-0">
+          className="w-11 h-11 rounded-full border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background shrink-0">
           <Phone className="w-4 h-4" {...ICON} />
         </a>
       </div>
@@ -175,7 +175,7 @@ function CodDetail({ s, v, now, canEdit, onConfirm }: {
         {stats.map((x) => (
           <div key={x.label} className="px-3 py-2.5 min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-gray-500 truncate">{x.label}</p>
-            <p className={cn('mt-0.5 text-lg sm:text-xl leading-tight tabular-nums truncate', x.red ? 'text-[#c8151d]' : 'text-[#1d1716]')} style={OSWALD}>{x.value}</p>
+            <p className={cn('mt-0.5 text-lg sm:text-xl leading-tight tabular-nums truncate', x.red ? 'text-primary' : 'text-[#1d1716]')} style={OSWALD}>{x.value}</p>
           </div>
         ))}
       </div>
@@ -206,7 +206,7 @@ function CodDetail({ s, v, now, canEdit, onConfirm }: {
           <label className="relative flex-1 min-w-0">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none">₱</span>
             <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-label="Amount received" disabled={!canEdit}
-              className="w-full h-11 rounded-lg border border-[#e3d6cc] bg-white pl-7 pr-3 text-[15px] tabular-nums text-[#1d1716] outline-none focus:border-[#c8151d]/50 focus:ring-4 focus:ring-[#c8151d]/10 disabled:bg-[#f6f0eb]" />
+              className="w-full h-11 rounded-lg border border-[#e3d6cc] bg-white pl-7 pr-3 text-[15px] tabular-nums text-[#1d1716] outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 disabled:bg-[#f6f0eb]" />
           </label>
           <div role="group" aria-label="Handed over by" className="grid grid-cols-2 gap-1 rounded-lg bg-[#ebe4dd] p-1 sm:w-48 shrink-0">
             {([['cash', 'Cash'], ['gcash', 'GCash']] as const).map(([k, label]) => (
@@ -215,11 +215,11 @@ function CodDetail({ s, v, now, canEdit, onConfirm }: {
             ))}
           </div>
         </div>
-        <p className={cn('mt-2 text-sm', !valid ? 'text-[#c8151d]' : diff === 0 ? 'text-[#1f6b3f]' : diff < 0 ? 'text-[#c8151d]' : 'text-[#ae754d]')}>
+        <p className={cn('mt-2 text-sm', !valid ? 'text-primary' : diff === 0 ? 'text-[#1f6b3f]' : diff < 0 ? 'text-primary' : 'text-primary')}>
           {!valid ? 'Enter the amount received.' : diff === 0 ? 'Matches expected' : diff < 0 ? `${peso(-diff)} short — the rest stays with the rider` : `${peso(diff)} over expected`}
         </p>
         <button type="submit" disabled={!valid || !canEdit}
-          className="mt-3 w-full h-11 rounded-lg bg-[#d6202a] text-sm font-semibold text-white hover:bg-[#c8151d] disabled:bg-[#efa4a8]">
+          className="mt-3 w-full h-11 rounded-lg bg-[#d6202a] text-sm font-semibold text-white hover:bg-primary disabled:bg-[#efa4a8]">
           Confirm {valid ? (amt % 1 ? peso(amt) : pesoShort(amt)) : ''} received
         </button>
         {!canEdit && <p className="mt-2 text-xs text-gray-500">You need the riders.edit permission to record remittances.</p>}

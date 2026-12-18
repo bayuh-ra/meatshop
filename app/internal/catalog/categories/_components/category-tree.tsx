@@ -6,7 +6,6 @@ import type { CategoryRow } from '@/types/category';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { NO_COLOR } from './category-colors';
 
 type Props = {
   categories: CategoryRow[];
@@ -98,7 +97,6 @@ export function CategoryTree({ categories, selectedId, perms, isBusy, onSelect, 
                     aria-current={selectedId === c.id || undefined}
                     className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left"
                   >
-                    <span className="size-3.5 shrink-0 rounded-sm" style={{ backgroundColor: c.color ?? NO_COLOR }} aria-hidden />
                     <span className="min-w-0">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold break-words text-foreground">{c.name}</span>

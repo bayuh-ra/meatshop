@@ -43,7 +43,7 @@ const TONE: Record<Tone, { border: string; pill: string; dot: string }> = {
   blue: { border: 'border-t-[#2c4f9e]', pill: 'bg-[#e6ecf8] text-[#2c4f9e]', dot: 'bg-[#2c4f9e]' },
   amber: { border: 'border-t-[#d4740c]', pill: 'bg-[#fdf0e1] text-[#a85a06]', dot: 'bg-[#d4740c]' },
   green: { border: 'border-t-[#1f6b3f]', pill: 'bg-[#e7f2ec] text-[#1f6b3f]', dot: 'bg-[#1f6b3f]' },
-  charcoal: { border: 'border-t-[#2a2322]', pill: 'bg-[#efe9e4] text-[#2a2322]', dot: 'bg-[#2a2322]' },
+  charcoal: { border: 'border-t-brand-ink', pill: 'bg-[#efe9e4] text-brand-ink', dot: 'bg-brand-ink' },
   grey: { border: 'border-t-gray-300', pill: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
 };
 const STATUS_TONE: Record<OrderStatus, Tone> = {
@@ -81,8 +81,8 @@ function Thumbs({ items, size = 'md' }: { items: OrderItem[]; size?: 'sm' | 'md'
   );
 }
 
-const btnOutline = 'h-11 md:h-10 px-4 rounded-lg border border-[#d9ccc1] bg-white text-sm font-semibold text-[#2a2322] hover:border-[#2a2322] inline-flex items-center justify-center gap-1.5 whitespace-nowrap';
-const btnDark = 'h-11 md:h-10 px-4 rounded-lg bg-[#2a2322] hover:bg-black text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap';
+const btnOutline = 'h-11 md:h-10 px-4 rounded-lg border border-[#d9ccc1] bg-white text-sm font-semibold text-brand-ink hover:border-brand-ink inline-flex items-center justify-center gap-1.5 whitespace-nowrap';
+const btnDark = 'h-11 md:h-10 px-4 rounded-lg bg-brand-ink hover:bg-black text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap';
 
 // ====================== PAGE ======================
 export function OrdersScreen() {
@@ -119,14 +119,14 @@ export function OrdersScreen() {
   return (
     <Container className="max-w-[1280px] pb-10">
       <nav className="hidden md:flex items-center gap-1.5 text-sm text-gray-500 pt-6" aria-label="Breadcrumb">
-        <Link href="/" className="hover:text-[#c8151d]">Home</Link>
+        <Link href="/" className="hover:text-primary">Home</Link>
         <ChevronRight className="w-3.5 h-3.5" aria-hidden />
-        <span className="font-semibold text-[#2a2322]">My orders</span>
+        <span className="font-semibold text-brand-ink">My orders</span>
       </nav>
 
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 pt-4 md:pt-5">
         <div className="min-w-0">
-          <h1 className="text-[26px] md:text-[32px] font-semibold text-[#2a2322] leading-tight">My orders</h1>
+          <h1 className="text-[26px] md:text-[32px] font-semibold text-brand-ink leading-tight">My orders</h1>
           {mine.length > 0 && (
             <p className="text-sm text-gray-600 mt-1">
               {mine.length} order{mine.length === 1 ? '' : 's'} since {since}{open.length > 0 && ` · ${open.length} in progress`}
@@ -139,7 +139,7 @@ export function OrdersScreen() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden />
             <input
               type="search" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder="Search order number or item"
-              className="w-full h-12 rounded-lg border border-[#eadfd6] bg-[#fffdfb] pl-10 pr-3 text-base md:text-sm outline-none focus:border-[#2a2322]"
+              className="w-full h-12 rounded-lg border border-[#eadfd6] bg-[#fffdfb] pl-10 pr-3 text-base md:text-sm outline-none focus:border-brand-ink"
             />
           </label>
         )}
@@ -150,14 +150,14 @@ export function OrdersScreen() {
           <ReceiptText className="w-10 h-10 mx-auto text-gray-300" aria-hidden />
           <p className="text-base font-semibold mt-3">No orders yet</p>
           <p className="text-sm text-gray-600 mt-1">Your orders will show up here once you check out.</p>
-          <Link href="/category" className="mt-5 h-11 px-6 rounded-lg bg-[#c8151d] hover:bg-[#a3111a] text-white font-semibold text-sm inline-flex items-center">Start shopping</Link>
+          <Link href="/category" className="mt-5 h-11 px-6 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-sm inline-flex items-center">Start shopping</Link>
         </div>
       )}
 
       {/* In progress */}
       {openShown.length > 0 && (
         <section className="mt-8 md:mt-10" aria-labelledby="in-progress">
-          <h2 id="in-progress" className="text-lg md:text-xl font-semibold text-[#2a2322] mb-3">In progress</h2>
+          <h2 id="in-progress" className="text-lg md:text-xl font-semibold text-brand-ink mb-3">In progress</h2>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {openShown.map((o) => <ProgressCard key={o.id} o={o} onCancel={() => setCancelling(o)} />)}
           </div>
@@ -168,12 +168,12 @@ export function OrdersScreen() {
       {past.length > 0 && (
         <section className="mt-8 md:mt-12" aria-labelledby="history">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 border-b border-[#eadfd6]">
-            <h2 id="history" className="text-lg md:text-xl font-semibold text-[#2a2322] pb-2 sm:pb-3">Order history</h2>
+            <h2 id="history" className="text-lg md:text-xl font-semibold text-brand-ink pb-2 sm:pb-3">Order history</h2>
             <div className="flex gap-1 -mb-px overflow-x-auto fm-noscroll" role="tablist" aria-label="Filter order history">
               {(['all', 'completed', 'cancelled'] as Tab[]).map((t) => (
                 <button
                   key={t} role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setPage(0); }}
-                  className={cn('shrink-0 h-11 px-3 text-sm border-b-2 capitalize whitespace-nowrap', tab === t ? 'border-[#c8151d] text-[#2a2322] font-semibold' : 'border-transparent text-gray-600 hover:text-[#2a2322]')}
+                  className={cn('shrink-0 h-11 px-3 text-sm border-b-2 capitalize whitespace-nowrap', tab === t ? 'border-primary text-brand-ink font-semibold' : 'border-transparent text-gray-600 hover:text-brand-ink')}
                 >
                   {t} <span className="ml-1 text-gray-400 font-normal">{counts[t]}</span>
                 </button>
@@ -204,7 +204,7 @@ export function OrdersScreen() {
                 <p className="text-sm text-gray-600">Showing {pg * PAGE_SIZE + 1}–{pg * PAGE_SIZE + rows.length} of {history.length} order{history.length === 1 ? '' : 's'}</p>
                 <div className="flex items-center gap-3 self-end sm:self-auto">
                   <button onClick={() => setPage(pg - 1)} disabled={pg === 0} className="w-11 h-11 rounded-lg border border-[#d9ccc1] bg-white flex items-center justify-center disabled:opacity-40" aria-label="Previous page"><ChevronLeft className="w-4 h-4" /></button>
-                  <span className="text-sm font-semibold text-[#2a2322] whitespace-nowrap">Page {pg + 1} of {pages}</span>
+                  <span className="text-sm font-semibold text-brand-ink whitespace-nowrap">Page {pg + 1} of {pages}</span>
                   <button onClick={() => setPage(pg + 1)} disabled={pg >= pages - 1} className="w-11 h-11 rounded-lg border border-[#d9ccc1] bg-white flex items-center justify-center disabled:opacity-40" aria-label="Next page"><ChevronRight className="w-4 h-4" /></button>
                 </div>
               </div>
@@ -293,10 +293,10 @@ function ProgressCard({ o, onCancel }: { o: Order; onCancel: () => void }) {
     <article className={cn('rounded-xl border border-[#eadfd6] border-t-[3px] bg-[#fffdfb] p-4 md:p-5 flex flex-col min-w-0', TONE[STATUS_TONE[o.status]].border)}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
-          <Link href={`/my-orders/${o.id}`} className="text-base md:text-lg font-bold text-[#2a2322] hover:text-[#c8151d]">{o.number}</Link>
+          <Link href={`/my-orders/${o.id}`} className="text-base md:text-lg font-bold text-brand-ink hover:text-primary">{o.number}</Link>
           <StatusPill status={o.status} />
         </div>
-        <p className="text-base md:text-lg font-bold text-[#2a2322] tabular-nums shrink-0">{peso(o.total)}</p>
+        <p className="text-base md:text-lg font-bold text-brand-ink tabular-nums shrink-0">{peso(o.total)}</p>
       </div>
       <p className="text-sm text-gray-600 mt-1">Placed {placed} · {where}</p>
 
@@ -304,21 +304,21 @@ function ProgressCard({ o, onCancel }: { o: Order; onCancel: () => void }) {
       <ol className="grid grid-cols-5 gap-1.5 mt-4" aria-label="Order progress">
         {steps.map((st, i) => (
           <li key={st} className="min-w-0" aria-current={i === idx ? 'step' : undefined}>
-            <span className={cn('block h-1 rounded-full', i <= idx ? 'bg-[#c8151d]' : 'bg-[#e9e1d9]')} />
-            <span className={cn('block mt-2 text-[11px] sm:text-xs truncate', i === idx ? 'font-semibold text-[#2a2322]' : 'text-gray-500')}>{st}</span>
+            <span className={cn('block h-1 rounded-full', i <= idx ? 'bg-primary' : 'bg-[#e9e1d9]')} />
+            <span className={cn('block mt-2 text-[11px] sm:text-xs truncate', i === idx ? 'font-semibold text-brand-ink' : 'text-gray-500')}>{st}</span>
           </li>
         ))}
       </ol>
 
       {/* Status info */}
       <div className="mt-3 rounded-lg bg-[#f4efea] px-3.5 py-3 flex items-center gap-3">
-        <span className="text-[#2a2322] shrink-0" aria-hidden>{info.icon}</span>
+        <span className="text-brand-ink shrink-0" aria-hidden>{info.icon}</span>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-[#2a2322]">{info.title}</p>
+          <p className="text-sm font-semibold text-brand-ink">{info.title}</p>
           {info.sub && <p className="text-xs text-gray-600 mt-0.5">{info.sub}</p>}
         </div>
         {info.call && (
-          <a href={`tel:${info.call.replace(/[^\d+]/g, '')}`} className="w-11 h-11 rounded-full border border-[#d9ccc1] bg-white flex items-center justify-center shrink-0 hover:border-[#2a2322]" aria-label={`Call ${rider?.name ?? 'rider'}`}>
+          <a href={`tel:${info.call.replace(/[^\d+]/g, '')}`} className="w-11 h-11 rounded-full border border-[#d9ccc1] bg-white flex items-center justify-center shrink-0 hover:border-brand-ink" aria-label={`Call ${rider?.name ?? 'rider'}`}>
             <Phone className="w-4 h-4" />
           </a>
         )}
@@ -344,7 +344,7 @@ const ROW_GRID = 'md:grid-cols-[minmax(150px,1.1fr)_minmax(0,2fr)_100px_130px_11
 
 function HistoryRow({ o, onReorder }: { o: Order; onReorder: (o: Order) => void }) {
   const receipt = (
-    <Link href={`/my-orders/${o.id}/receipt`} className="w-11 h-11 md:w-10 md:h-10 rounded-lg border border-[#d9ccc1] bg-white flex items-center justify-center shrink-0 hover:border-[#2a2322]" aria-label={`Receipt for ${o.number}`} title="Receipt">
+    <Link href={`/my-orders/${o.id}/receipt`} className="w-11 h-11 md:w-10 md:h-10 rounded-lg border border-[#d9ccc1] bg-white flex items-center justify-center shrink-0 hover:border-brand-ink" aria-label={`Receipt for ${o.number}`} title="Receipt">
       <ReceiptText className="w-4 h-4" />
     </Link>
   );
@@ -352,7 +352,7 @@ function HistoryRow({ o, onReorder }: { o: Order; onReorder: (o: Order) => void 
     <div className={cn(ROW_GRID, 'grid grid-cols-1 gap-3 px-4 md:px-5 py-4 border-b border-[#f0e7df] last:border-b-0')}>
       <div className="flex items-start justify-between gap-3 md:block min-w-0">
         <div className="min-w-0">
-          <Link href={`/my-orders/${o.id}`} className="text-sm md:text-[15px] font-bold text-[#2a2322] hover:text-[#c8151d]">{o.number}</Link>
+          <Link href={`/my-orders/${o.id}`} className="text-sm md:text-[15px] font-bold text-brand-ink hover:text-primary">{o.number}</Link>
           <p className="text-xs md:text-sm text-gray-500 mt-0.5">{fmtFull(o.placedAt)}</p>
         </div>
         <p className="md:hidden text-base font-bold tabular-nums shrink-0">{peso(o.total)}</p>
@@ -386,11 +386,11 @@ function CancelOrderSheet({ o, onClose }: { o: Order | null; onClose: () => void
           <p className="text-sm text-gray-700 mb-3">{o.paymentStatus === 'paid' ? `Your payment of ${peso(o.total)} will be refunded automatically to ${PAYMENT_LABEL[o.paymentMethod]}.` : 'No payment has been collected for this order.'}</p>
           <div className="space-y-2" role="radiogroup" aria-label="Reason">
             {CANCEL_REASONS.map((r) => (
-              <button key={r} role="radio" aria-checked={reason === r} onClick={() => setReason(r)} className={cn('w-full text-left rounded-lg border px-3 min-h-12 text-sm', reason === r ? 'border-[#c8151d] bg-[#fdf5f5]' : 'border-gray-200')}>{r}</button>
+              <button key={r} role="radio" aria-checked={reason === r} onClick={() => setReason(r)} className={cn('w-full text-left rounded-lg border px-3 min-h-12 text-sm', reason === r ? 'border-primary bg-[#fdf5f5]' : 'border-gray-200')}>{r}</button>
             ))}
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <button onClick={onClose} className="h-12 rounded-lg border border-[#d9ccc1] text-sm font-semibold text-[#2a2322]">Keep order</button>
+            <button onClick={onClose} className="h-12 rounded-lg border border-[#d9ccc1] text-sm font-semibold text-brand-ink">Keep order</button>
             <button
               onClick={() => {
                 const cur = s.orders.find((x) => x.id === o.id);
@@ -399,7 +399,7 @@ function CancelOrderSheet({ o, onClose }: { o: Order | null; onClose: () => void
                 onClose();
                 flash('Order cancelled');
               }}
-              className="h-12 rounded-lg bg-[#c8151d] hover:bg-[#a3111a] text-white font-semibold text-sm"
+              className="h-12 rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-sm"
             >
               Cancel order
             </button>

@@ -140,7 +140,7 @@ export function CustomersTab({ ctx }: { ctx: Ctx }) {
             {d.top.map((x, i) => (
               <tr key={x.id}>
                 <Td className="text-gray-400 font-semibold tabular-nums">{i + 1}</Td>
-                <Td><Link href={`/internal/customers?c=${x.id}`} className="font-semibold text-[#1d1716] hover:text-[#c8151d] hover:underline whitespace-nowrap">{x.name}</Link></Td>
+                <Td><Link href={`/internal/customers?c=${x.id}`} className="font-semibold text-[#1d1716] hover:text-primary hover:underline whitespace-nowrap">{x.name}</Link></Td>
                 <Td right>{x.rangeOrders}</Td>
                 <Td right className="font-semibold text-[#1d1716]">{pesoShort(x.rangeSpend)}</Td>
                 <Td right className="text-gray-600">{pesoShort(x.rangeSpend / x.rangeOrders)}</Td>

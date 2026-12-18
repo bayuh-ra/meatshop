@@ -46,5 +46,15 @@ export const updateBranchSchema = z
   .partial()
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 
+/** A location only holds stock (e.g. a warehouse), so it needs just a name. The server picks its code. */
+const locationName = z.string().trim().min(1, 'Enter a name').max(100);
+export const locationSchema = z.object({ name: locationName });
+export const updateLocationSchema = z
+  .object({ name: locationName, status: z.enum(['active', 'closed']) })
+  .partial()
+  .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
+
+export type LocationInput = z.infer<typeof locationSchema>;
+export type UpdateLocationInput = z.infer<typeof updateLocationSchema>;
 export type BranchInput = z.infer<typeof branchSchema>;
 export type UpdateBranchInput = z.infer<typeof updateBranchSchema>;

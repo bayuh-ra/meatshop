@@ -616,10 +616,10 @@ export interface AppState {
   receivings: Receiving[];
   /** Catalog Import / export history (the demo keeps each file's text so it can be downloaded again). */
   catalogFiles?: CatalogFile[];
-  /** Finished stock takes, newest first (Inventory › Stock take › Recent counts). */
-  stockCounts?: StockCount[];
+  /** Finished physical counts, newest first (Inventory › Physical count › Recent counts). */
+  physicalCounts?: PhysicalCount[];
   /** The physical count in progress, if any. Kept here so it survives reloads and tab switches. */
-  stockCountDraft?: StockCountDraft;
+  physicalCountDraft?: PhysicalCountDraft;
   /** COD cash handed over by riders (Riders › COD remittance), newest first. */
   remittances?: CodRemittance[];
   /** Delivery slots closed by staff (Delivery › Zones & fees), keyed `branchId|YYYY-MM-DD|hour`. */
@@ -641,8 +641,8 @@ export interface CodRemittance {
   shortBy?: number;
 }
 
-/** One submitted stock take. */
-export interface StockCount {
+/** One submitted physical count. */
+export interface PhysicalCount {
   id: ID;
   branchId: ID;
   /** 'all' or a top-level category id. */
@@ -657,8 +657,8 @@ export interface StockCount {
   value: number;
 }
 
-/** A stock take that has been started but not submitted. */
-export interface StockCountDraft {
+/** A physical count that has been started but not submitted. */
+export interface PhysicalCountDraft {
   branchId: ID;
   /** 'all' or a top-level category id. */
   scope: string;

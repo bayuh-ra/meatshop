@@ -124,7 +124,7 @@ export default function OrderDetailPage() {
   if (!o) {
     return (
       <DashboardLayout title="Order" crumbs={[{ label: 'Order desk' }, { label: 'Orders', href: '/internal/orders' }, { label: 'Order' }]}>
-        <Panel><EmptyState title="Order not found" sub="It may have been removed when the demo data was reset." /><div className="text-center"><Link href="/internal/orders" className="text-sm text-[#c8151d] hover:underline">Back to orders</Link></div></Panel>
+        <Panel><EmptyState title="Order not found" sub="It may have been removed when the demo data was reset." /><div className="text-center"><Link href="/internal/orders" className="text-sm text-primary hover:underline">Back to orders</Link></div></Panel>
       </DashboardLayout>
     );
   }
@@ -436,7 +436,7 @@ export default function OrderDetailPage() {
             </ul>
           ) : <p className="mt-3 text-sm text-gray-400">No riders on shift are free right now.</p>)}
           {canAssignRider && (
-            <button type="button" onClick={() => setRiderOpen(true)} className="mt-2 min-h-11 text-sm font-medium text-[#5b4f4b] hover:text-[#c8151d]">All riders…</button>
+            <button type="button" onClick={() => setRiderOpen(true)} className="mt-2 min-h-11 text-sm font-medium text-[#5b4f4b] hover:text-primary">All riders…</button>
           )}
         </>
       )}
@@ -891,7 +891,7 @@ export default function OrderDetailPage() {
         extra: (
           <div className="mt-2">
             <button type="button" onClick={() => setShowWeighs((v) => !v)} aria-expanded={showWeighs}
-              className="inline-flex items-center gap-1 h-11 sm:h-8 px-2.5 rounded-lg border border-[#eadfd6] bg-white text-xs font-medium text-[#3d3230] hover:bg-[#faf6f2]">
+              className="inline-flex items-center gap-1 h-11 sm:h-8 px-2.5 rounded-lg border border-[#eadfd6] bg-white text-xs font-medium text-[#3d3230] hover:bg-background">
               {showWeighs ? 'Hide' : `Show ${itemEvents.length} ${onlyWeighs ? (itemEvents.length === 1 ? 'weight' : 'weights') : (itemEvents.length === 1 ? 'update' : 'updates')}`}
               <ChevronDown className={cn('w-3.5 h-3.5 transition-transform', showWeighs && 'rotate-180')} {...ICON} />
             </button>
@@ -952,7 +952,7 @@ export default function OrderDetailPage() {
       <div className="print:hidden space-y-5 sm:space-y-6 text-[#1d1716]">
         {/* Header */}
         <div>
-          <Link href="/internal/orders" className="inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 text-sm font-medium text-[#5b4f4b] hover:text-[#c8151d]"><ArrowLeft className="w-4 h-4" {...ICON} />Orders</Link>
+          <Link href="/internal/orders" className="inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 text-sm font-medium text-[#5b4f4b] hover:text-primary"><ArrowLeft className="w-4 h-4" {...ICON} />Orders</Link>
           <div className="mt-1 sm:mt-2 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
             <div className="min-w-0">
               <h1 className="text-5xl sm:text-6xl leading-none uppercase text-[#1d1716] break-words" style={OSWALD}>{o.number}</h1>
@@ -993,12 +993,12 @@ export default function OrderDetailPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex rounded-xl border border-[#eadfd6] bg-white shadow-sm">
-                <button type="button" onClick={() => print(pickupReady ? 'receipt' : dlv ? 'pack' : 'pick')} className="inline-flex items-center gap-2 h-11 pl-4 pr-3 rounded-l-xl text-sm font-semibold text-[#1d1716] hover:bg-[#faf6f2]">
+                <button type="button" onClick={() => print(pickupReady ? 'receipt' : dlv ? 'pack' : 'pick')} className="inline-flex items-center gap-2 h-11 pl-4 pr-3 rounded-l-xl text-sm font-semibold text-[#1d1716] hover:bg-background">
                   <Printer className="w-4 h-4" {...ICON} />{pickupReady ? 'Print receipt' : dlv ? 'Print label' : 'Print pick list'}
                 </button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button type="button" aria-label="More print options" className="h-11 w-10 flex items-center justify-center rounded-r-xl border-l border-[#eadfd6] text-[#5b4f4b] hover:bg-[#faf6f2]">
+                    <button type="button" aria-label="More print options" className="h-11 w-10 flex items-center justify-center rounded-r-xl border-l border-[#eadfd6] text-[#5b4f4b] hover:bg-background">
                       <ChevronDown className="w-4 h-4" {...ICON} />
                     </button>
                   </DropdownMenuTrigger>
@@ -1042,8 +1042,8 @@ export default function OrderDetailPage() {
                 <div className="flex items-center gap-2 text-sm text-gray-500 min-w-0 max-w-full">
                   <span className="shrink-0">Picker</span>
                   <div className={cn('relative inline-flex items-center gap-2 h-11 sm:h-10 pl-1.5 pr-3 rounded-full border border-[#eadfd6] bg-white text-sm font-medium text-[#1d1716] min-w-0',
-                    pickerEditable && 'hover:bg-[#faf6f2] has-[select:focus-visible]:ring-2 has-[select:focus-visible]:ring-[#c8151d]/30')}>
-                    <span className="w-7 h-7 rounded-full bg-[#ae754d] text-white text-[11px] font-bold flex items-center justify-center shrink-0">{o.pickerName ? initials(o.pickerName) : '—'}</span>
+                    pickerEditable && 'hover:bg-background has-[select:focus-visible]:ring-2 has-[select:focus-visible]:ring-primary/30')}>
+                    <span className="w-7 h-7 rounded-full bg-primary text-white text-[11px] font-bold flex items-center justify-center shrink-0">{o.pickerName ? initials(o.pickerName) : '—'}</span>
                     <span className="truncate">{o.pickerName ? `${o.pickerName}${pickerRole ? ` · ${pickerRole}` : ''}` : 'Cashier picks'}</span>
                     {pickerEditable && <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" {...ICON} />}
                     {pickerEditable && (
@@ -1086,7 +1086,7 @@ export default function OrderDetailPage() {
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <p className={cn('font-semibold text-[15px] leading-snug text-[#1d1716] break-words', dim && 'line-through text-gray-400')}>{sub?.name ?? it.name}</p>
-                          {it.cut && <Tag className="px-2 py-0.5 bg-red-50 text-[#c8151d] font-semibold whitespace-normal"><Scissors className="w-3.5 h-3.5" {...ICON} />{it.cut.name}</Tag>}
+                          {it.cut && <Tag className="px-2 py-0.5 bg-red-50 text-primary font-semibold whitespace-normal"><Scissors className="w-3.5 h-3.5" {...ICON} />{it.cut.name}</Tag>}
                           {dim && <Tag className={cn('px-2 py-0.5', PICK_LABEL[it.pickStatus].cls)}>{PICK_LABEL[it.pickStatus].label}</Tag>}
                         </div>
                         {sub && <p className="text-xs text-gray-500">Substitute for {it.name}</p>}
@@ -1151,7 +1151,7 @@ export default function OrderDetailPage() {
                             {PICK_LABEL[it.pickStatus].label}
                           </Tag>
                           {it.cut && (
-                            <Tag className="px-2 py-0.5 bg-red-50 text-[#c8151d] font-semibold whitespace-normal">
+                            <Tag className="px-2 py-0.5 bg-red-50 text-primary font-semibold whitespace-normal">
                               <Scissors className="w-3.5 h-3.5" {...ICON} />Cut: {it.cut.name}{cutFeeText(it.cut) ? ` (${cutFeeText(it.cut)})` : ''}
                             </Tag>
                           )}
@@ -1187,7 +1187,7 @@ export default function OrderDetailPage() {
                         </p>
                         {it.note && <p className="text-xs mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-50 text-amber-800 px-2.5 py-1"><StickyNote className="w-3.5 h-3.5" {...ICON} />{it.note}</p>}
                         {it.substitute && (
-                          <div className={cn('mt-2 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm', it.substitute.status === 'accepted' ? 'border-green-200 bg-green-50' : 'border-[#eadfd6] bg-[#faf6f2]')}>
+                          <div className={cn('mt-2 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm', it.substitute.status === 'accepted' ? 'border-green-200 bg-green-50' : 'border-[#eadfd6] bg-background')}>
                             <Replace className="w-4 h-4 text-gray-500" {...ICON} />
                             <span className="text-lg"><ProductImage image={it.substitute.image} /></span>
                             <span className="font-medium">{it.substitute.name}</span>
@@ -1267,7 +1267,7 @@ export default function OrderDetailPage() {
                 );
               })}
             </ul>
-            <div className="border-t border-[#eadfd6] bg-[#faf6f2] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="border-t border-[#eadfd6] bg-background px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 text-sm">
               {bagView ? (
                 <span className="text-[#5b4f4b]">{packEvent ? `Packed by ${packEvent.by} · ${when(packEvent.at)}` : o.pickerName ? `Picked by ${o.pickerName}` : 'Packed'}{dlv && bagText ? ` · ${bagText.charAt(0).toLowerCase()}${bagText.slice(1)}` : ''}</span>
               ) : <span className="text-[#5b4f4b]">{pickedCount} picked · {droppedCount} out of stock / removed{picking ? ` · ${unresolved} to go` : ''}{o.bagCount ? ` · ${o.bagCount} bag(s)` : ''}</span>}
@@ -1283,7 +1283,7 @@ export default function OrderDetailPage() {
             <Card className="p-5 sm:p-6">
               <CardTitle>{dlv ? 'Deliver to' : 'Customer'}</CardTitle>
               <div className="mt-4 flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-red-50 border border-red-100 text-[#c8151d] flex items-center justify-center text-lg shrink-0" style={OSWALD}>{initials(o.customerName)}</div>
+                <div className="w-12 h-12 rounded-full bg-red-50 border border-red-100 text-primary flex items-center justify-center text-lg shrink-0" style={OSWALD}>{initials(o.customerName)}</div>
                 <div className="min-w-0">
                   <p className="font-semibold text-[17px] text-[#1d1716] truncate">{o.customerName}</p>
                   <p className="text-[13px] text-gray-500">{orderCount > 1 ? `Returning customer · ${orderCount} orders` : 'New customer · first order'}</p>
@@ -1291,15 +1291,15 @@ export default function OrderDetailPage() {
               </div>
               {customer?.blocked && <Tag className="mt-3 bg-red-50 text-red-700 whitespace-normal">Blocked: {customer.blockReason}</Tag>}
               <div className="mt-4 grid grid-cols-1 min-[400px]:grid-cols-[1.35fr_1fr] gap-2">
-                <a href={`tel:${o.customerMobile.replace(/\s+/g, '')}`} className="inline-flex items-center justify-center gap-2 h-12 px-3 rounded-xl bg-[#2a2322] text-white text-sm font-semibold hover:bg-[#1d1716] min-w-0">
+                <a href={`tel:${o.customerMobile.replace(/\s+/g, '')}`} className="inline-flex items-center justify-center gap-2 h-12 px-3 rounded-xl bg-brand-ink text-white text-sm font-semibold hover:bg-[#1d1716] min-w-0">
                   <Phone className="w-4 h-4 shrink-0" {...ICON} /><span className="truncate">{o.customerMobile}</span>
                 </a>
                 {pickupReady && canEdit ? (
-                  <button type="button" onClick={remindPickup} className="inline-flex items-center justify-center gap-2 h-12 px-3 rounded-xl border border-[#eadfd6] bg-white text-sm font-semibold text-[#1d1716] hover:bg-[#faf6f2]">
+                  <button type="button" onClick={remindPickup} className="inline-flex items-center justify-center gap-2 h-12 px-3 rounded-xl border border-[#eadfd6] bg-white text-sm font-semibold text-[#1d1716] hover:bg-background">
                     <Bell className="w-4 h-4" {...ICON} />Remind
                   </button>
                 ) : customer?.email ? (
-                  <a href={`mailto:${customer.email}`} title={customer.email} className="inline-flex items-center justify-center gap-2 h-12 px-3 rounded-xl border border-[#eadfd6] bg-white text-sm font-semibold text-[#1d1716] hover:bg-[#faf6f2]">
+                  <a href={`mailto:${customer.email}`} title={customer.email} className="inline-flex items-center justify-center gap-2 h-12 px-3 rounded-xl border border-[#eadfd6] bg-white text-sm font-semibold text-[#1d1716] hover:bg-background">
                     <Mail className="w-4 h-4" {...ICON} />Email
                   </a>
                 ) : (
@@ -1320,7 +1320,7 @@ export default function OrderDetailPage() {
                 </div>
               ) : (
                 <div className="mt-4 rounded-xl bg-[#f3ece6] p-4 text-sm flex gap-3">
-                  <Store className="w-5 h-5 text-[#ae754d] shrink-0" {...ICON} />
+                  <Store className="w-5 h-5 text-primary shrink-0" {...ICON} />
                   <div className="min-w-0">
                     <p className="font-semibold text-[#1d1716]">Pickup at {branch.name}</p>
                     <p className="text-[13px] text-[#5b4f4b] mt-0.5">{pickupInstr ? `${pickupInstr}. ` : ''}{pickupReady && readyAt ? `${firstName} was notified at ${fmtTime(readyAt)}.` : `Ask for the pickup PIN shown in ${firstName}’s app.`}</p>
@@ -1328,7 +1328,7 @@ export default function OrderDetailPage() {
                 </div>
               )}
               {conversation ? (
-                <Link href={`/internal/support?c=${conversation.id}`} className="mt-3 flex items-center justify-between gap-2 min-h-11 rounded-xl border border-[#c8151d]/20 bg-red-50 px-3 py-2 text-sm text-[#c8151d] hover:bg-red-100">
+                <Link href={`/internal/support?c=${conversation.id}`} className="mt-3 flex items-center justify-between gap-2 min-h-11 rounded-xl border border-primary/20 bg-red-50 px-3 py-2 text-sm text-primary hover:bg-red-100">
                   <span className="flex items-center gap-2 min-w-0"><MessageSquare className="w-4 h-4 shrink-0" {...ICON} /><span className="truncate">Support chat · {conversation.category}</span></span>
                   {conversation.unreadStaff > 0 && <span className="rounded-full bg-[#dc2626] text-white text-[10px] font-bold px-1.5">{conversation.unreadStaff}</span>}
                 </Link>
@@ -1362,7 +1362,7 @@ export default function OrderDetailPage() {
               )}
               <div className={cn('mt-4 flex items-end justify-between gap-3', pickupReady && 'pt-4 border-t border-[#eadfd6]')}>
                 <span className="font-semibold text-[#1d1716] pb-0.5">{o.paymentStatus === 'paid' ? 'Paid' : (pickupReady || (dlv && o.paymentMethod === 'cod')) && o.paymentStatus === 'pending' ? 'To collect' : estimated ? 'Estimated total' : 'Total'}</span>
-                <span className="text-3xl sm:text-[34px] leading-none text-[#c8151d] whitespace-nowrap" style={OSWALD}>{peso(o.total)}</span>
+                <span className="text-3xl sm:text-[34px] leading-none text-primary whitespace-nowrap" style={OSWALD}>{peso(o.total)}</span>
               </div>
               {o.refundedAmount > 0 && <dl className="mt-2 text-sm"><PayRow k="Refunded" v={`−${peso(o.refundedAmount)}`} cls="text-orange-700" /></dl>}
               {canEdit && o.paymentStatus === 'pending' && ONLINE_METHODS.includes(o.paymentMethod) && (
@@ -1392,7 +1392,7 @@ export default function OrderDetailPage() {
                 </p>
               )}
               {weighDiff === 0 && o.paymentStatus === 'paid' && ONLINE_METHODS.includes(o.paymentMethod) && estimated && (
-                <p className="mt-4 rounded-xl bg-[#faf6f2] border border-[#eadfd6] px-3.5 py-3 text-[13px] text-[#5b4f4b]">
+                <p className="mt-4 rounded-xl bg-background border border-[#eadfd6] px-3.5 py-3 text-[13px] text-[#5b4f4b]">
                   Paid online. Weight differences are refunded or charged to {PAYMENT_LABEL[o.paymentMethod]} automatically.
                 </p>
               )}
@@ -1414,7 +1414,7 @@ export default function OrderDetailPage() {
                 ))}
               </div>
               <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note for the team…" rows={3} aria-label="Internal note"
-                className="mt-3 w-full rounded-xl border border-[#eadfd6] bg-white px-3.5 py-3 text-sm placeholder:text-gray-400 outline-none resize-y focus:border-[#c8151d]/50 focus:ring-2 focus:ring-[#c8151d]/10" />
+                className="mt-3 w-full rounded-xl border border-[#eadfd6] bg-white px-3.5 py-3 text-sm placeholder:text-gray-400 outline-none resize-y focus:border-primary/50 focus:ring-2 focus:ring-primary/10" />
               <div className="mt-3 flex flex-wrap gap-2">
                 <RedButton className="rounded-lg h-11 sm:h-10 px-4" onClick={addNote} disabled={!note.trim()}>Add note</RedButton>
                 {canEdit && <LightButton className="sm:h-10" onClick={() => calledShopper(undefined, 'customer')}><PhoneCall className="w-4 h-4" {...ICON} />Log a call</LightButton>}
@@ -1528,7 +1528,7 @@ function RefundDialog({ open, onClose, o, refundable, threshold, canApprove }: {
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2">
             {(['full', 'partial'] as const).map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={cn('rounded-lg border px-3 py-2 text-sm font-medium', mode === m ? 'border-[#c8151d] bg-red-50 text-[#c8151d]' : 'border-gray-200 text-gray-600')}>{m === 'full' ? `Full (${peso(refundable)})` : 'Partial'}</button>
+              <button key={m} onClick={() => setMode(m)} className={cn('rounded-lg border px-3 py-2 text-sm font-medium', mode === m ? 'border-primary bg-red-50 text-primary' : 'border-gray-200 text-gray-600')}>{m === 'full' ? `Full (${peso(refundable)})` : 'Partial'}</button>
             ))}
           </div>
           {mode === 'partial' && <input type="number" min={0} max={refundable} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount (₱)" className={cn(inputClass, 'w-full')} />}

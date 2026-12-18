@@ -130,7 +130,7 @@ export function OperationsTab({ ctx }: { ctx: Ctx }) {
                   const hot = top2.has(h.h);
                   return (
                     <div key={h.h} className="relative flex h-full flex-1 flex-col justify-end" title={`${h.label}m: ${h.perDay.toFixed(1)} orders per day`}>
-                      {hot && <span className="absolute left-1/2 -translate-x-1/2 text-[11px] font-semibold text-[#c8151d]" style={{ bottom: `calc(${(h.perDay / maxHour) * 100}% + 4px)` }}>{h.perDay.toFixed(1)}</span>}
+                      {hot && <span className="absolute left-1/2 -translate-x-1/2 text-[11px] font-semibold text-primary" style={{ bottom: `calc(${(h.perDay / maxHour) * 100}% + 4px)` }}>{h.perDay.toFixed(1)}</span>}
                       <div className="w-full rounded-t-[3px]" style={{ height: `${(h.perDay / maxHour) * 100}%`, minHeight: h.perDay ? 2 : 0, background: hot ? C.red : C.ink }} />
                     </div>
                   );

@@ -71,8 +71,8 @@ export function RoleForm({ role, modules, actions, permissions, grantableIds, lo
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="min-w-0 space-y-5" noValidate>
       <div>
-        <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-[#ae754d]"><Link href="/internal/admin/roles" className="hover:underline">Roles</Link></p>
-        <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-[#2a2322]" style={OSWALD}>{role ? role.name : 'New role'}</h1>
+        <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary"><Link href="/internal/admin/roles" className="hover:underline">Roles</Link></p>
+        <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-brand-ink" style={OSWALD}>{role ? role.name : 'New role'}</h1>
         {role?.isSystem && <p className="mt-2 text-sm text-[#5b4f4b]">System role: its name and scope are fixed, but its permissions can be edited.</p>}
       </div>
 
@@ -87,7 +87,7 @@ export function RoleForm({ role, modules, actions, permissions, grantableIds, lo
       </div>
 
       <div>
-        <h2 className="mb-2 text-xl font-bold uppercase text-[#2a2322]" style={OSWALD}>Permissions</h2>
+        <h2 className="mb-2 text-xl font-bold uppercase text-brand-ink" style={OSWALD}>Permissions</h2>
         <p className="mb-2 text-sm text-[#5b4f4b]">You can only grant permissions you hold yourself. Only a super admin can change theme permissions.</p>
         <Controller
           control={control}
@@ -104,7 +104,7 @@ export function RoleForm({ role, modules, actions, permissions, grantableIds, lo
                 <tbody>
                   {modules.map((m) => (
                     <tr key={m.id} className="border-t border-[#efe7df]">
-                      <th scope="row" className="px-3 py-2 text-left font-medium text-[#2a2322]">{m.name}</th>
+                      <th scope="row" className="px-3 py-2 text-left font-medium text-brand-ink">{m.name}</th>
                       {actions.map((a) => {
                         const pid = byPair.get(`${m.id}:${a.id}`);
                         if (!pid) return <td key={a.id} className="px-3 py-2 text-center text-[#c9bcb2]">&ndash;</td>;
@@ -114,7 +114,7 @@ export function RoleForm({ role, modules, actions, permissions, grantableIds, lo
                           <td key={a.id} className="px-3 py-2 text-center">
                             <input
                               type="checkbox"
-                              className="h-4 w-4 accent-[#c8151d]"
+                              className="h-4 w-4 accent-primary"
                               checked={checked}
                               disabled={disabled}
                               onChange={() => field.onChange(checked ? field.value.filter((x) => x !== pid) : [...field.value, pid])}
@@ -130,7 +130,7 @@ export function RoleForm({ role, modules, actions, permissions, grantableIds, lo
             </div>
           )}
         />
-        {errors.permissionIds?.message && <p role="alert" className="mt-1 text-xs text-[#a3111a]">{errors.permissionIds.message}</p>}
+        {errors.permissionIds?.message && <p role="alert" className="mt-1 text-xs text-primary-hover">{errors.permissionIds.message}</p>}
       </div>
 
       <div className="max-w-xs">

@@ -162,7 +162,7 @@ User (userType: super_admin | admin | branch_staff | customer, roleId, branchId)
 | Places | `Branch`, `Address`, `PsgcRegion`, `PsgcProvince`, `PsgcCity`, `PsgcBarangay`, `DeliveryZone` |
 | Catalog | `Product`, `ProductImage`, `Category` (nested), `ProductCategory`, `CutOption` (+ `CutOptionCategory`), `ProductCutOption`, `BranchProduct` (per-branch price + availability) |
 | Pricing | `Discount`, `SpecialDiscountProgram` (+ `…Category`, `…History`, `…Application`, `…Usage`, `…UsageEntry`) |
-| Inventory | `InventoryBatch` (expiry), `InventoryMovement` (ledger), `Supplier`, `Receiving`, `ReceivingLine`, `StockCount`, `StockCountLine` |
+| Inventory | `InventoryBatch` (expiry), `InventoryMovement` (ledger), `Supplier`, `Receiving`, `ReceivingLine`, `PhysicalCount`, `PhysicalCountLine` |
 | Orders | `Customer`, `Order`, `OrderItem`, `OrderItemDiscount`, `OrderEvent` |
 | Money | `Payment`, `PaymentWebhookEvent`, `Refund`, `RefundItem`, `Wallet`, `WalletTransaction`, `CodRemittance` |
 | Delivery | `Rider`, `ProofOfDelivery` |

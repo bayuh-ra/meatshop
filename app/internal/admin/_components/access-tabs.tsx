@@ -33,8 +33,8 @@ export async function AccessTabs({ actor, active }: { actor: SessionUser; active
           className={cn(
             '-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium',
             t.key === active
-              ? 'border-[#c8151d] text-[#c8151d]'
-              : 'border-transparent text-[#5b4f4b] hover:text-[#c8151d]',
+              ? 'border-primary text-primary'
+              : 'border-transparent text-[#5b4f4b] hover:text-primary',
           )}
         >
           {t.label}

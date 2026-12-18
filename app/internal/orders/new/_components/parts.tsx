@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 import { ICON, OSWALD } from '@/app/internal/catalog/_components/ui';
 
 // ---------- shared bits ----------
-export const C = { charcoal: '#2a2322', red: '#c8151d', cream: '#f5f1ec', card: '#fffdfb', border: '#eadfd6', green: '#1f6b3f' };
+export const C = { charcoal: '#1a1a1a', red: '#e10600', cream: '#f5f1ec', card: '#fffdfb', border: '#eadfd6', green: '#1f6b3f' };
 export const GUEST_ID = 'cu-walkin-guest';
 export const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -52,14 +52,14 @@ export function Thumb({ p, tint, className }: { p: Product; tint: string; classN
 function SquareClose({ onClick, label = 'Close' }: { onClick: () => void; label?: string }) {
   return (
     <button type="button" onClick={onClick} aria-label={label}
-      className="shrink-0 w-11 h-11 rounded-lg border border-[#eadfd6] bg-white flex items-center justify-center text-[#2a2322] hover:bg-[#f5f1ec]">
+      className="shrink-0 w-11 h-11 rounded-lg border border-[#eadfd6] bg-white flex items-center justify-center text-brand-ink hover:bg-[#f5f1ec]">
       <X className="w-5 h-5" {...ICON} />
     </button>
   );
 }
 
-const redBtn = 'w-full h-14 rounded-lg bg-[#c8151d] text-white text-lg font-bold hover:bg-[#a3111a] disabled:bg-[#e8a9ab] disabled:cursor-not-allowed transition-colors';
-const fieldCls = 'w-full h-12 rounded-lg border border-[#eadfd6] bg-white px-4 text-[15px] text-[#2a2322] outline-none focus:border-[#2a2322] placeholder:text-gray-400';
+const redBtn = 'w-full h-14 rounded-lg bg-primary text-white text-lg font-bold hover:bg-primary-hover disabled:bg-[#e8a9ab] disabled:cursor-not-allowed transition-colors';
+const fieldCls = 'w-full h-12 rounded-lg border border-[#eadfd6] bg-white px-4 text-[15px] text-brand-ink outline-none focus:border-brand-ink placeholder:text-gray-400';
 
 // ---------- quantity keypad ----------
 const KG_PRESETS = [0.25, 0.5, 1, 1.5, 2];
@@ -124,7 +124,7 @@ export function QtyDialog({ product, price, avail, cuts, tint, initial, onSave, 
         <div className="flex items-start gap-3 sm:gap-4">
           <Thumb p={product} tint={tint} className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg shrink-0" />
           <div className="min-w-0 flex-1">
-            <DialogTitle className="text-xl sm:text-[22px] font-semibold text-[#2a2322] leading-tight">{product.name}</DialogTitle>
+            <DialogTitle className="text-xl sm:text-[22px] font-semibold text-brand-ink leading-tight">{product.name}</DialogTitle>
             <DialogDescription className="text-sm text-[#5c5250] mt-1">
               {peso(price)} per {weighed ? 'kg' : unitWord(product)} · {fmtNum(avail)} {unitWord(product)} in stock
             </DialogDescription>
@@ -132,7 +132,7 @@ export function QtyDialog({ product, price, avail, cuts, tint, initial, onSave, 
           <SquareClose onClick={onClose} />
         </div>
 
-        <div className="mt-4 rounded-xl bg-[#2a2322] text-white px-5 py-3 flex items-end justify-between gap-3">
+        <div className="mt-4 rounded-xl bg-brand-ink text-white px-5 py-3 flex items-end justify-between gap-3">
           <p className="flex items-baseline gap-2 min-w-0">
             <span className="text-5xl sm:text-6xl font-semibold leading-none truncate" style={OSWALD}>{entry}</span>
             <span className="text-xl text-white/80">{unitWord(product)}</span>
@@ -145,7 +145,7 @@ export function QtyDialog({ product, price, avail, cuts, tint, initial, onSave, 
             const on = qty === v;
             return (
               <button key={v} type="button" onClick={() => { setEntry(fmtNum(v)); setFresh(true); }}
-                className={cn('h-12 rounded-lg border text-[15px] font-medium', on ? 'bg-[#2a2322] border-[#2a2322] text-white' : 'bg-white border-[#eadfd6] text-[#2a2322] hover:bg-[#f5f1ec]')}>
+                className={cn('h-12 rounded-lg border text-[15px] font-medium', on ? 'bg-brand-ink border-brand-ink text-white' : 'bg-white border-[#eadfd6] text-brand-ink hover:bg-[#f5f1ec]')}>
                 {presetLabel(v, weighed)}
               </button>
             );
@@ -155,7 +155,7 @@ export function QtyDialog({ product, price, avail, cuts, tint, initial, onSave, 
         <div className="mt-4 grid grid-cols-3 gap-2">
           {keys.map((k) => (
             <button key={k} type="button" onClick={() => press(k)} disabled={k === '.' && !weighed} aria-label={k === 'back' ? 'Delete digit' : k}
-              className="h-14 sm:h-16 rounded-lg border border-[#eadfd6] bg-[#faf6f2] text-2xl font-medium text-[#2a2322] flex items-center justify-center hover:bg-[#f1e9e1] active:bg-[#eadfd6] disabled:opacity-30">
+              className="h-14 sm:h-16 rounded-lg border border-[#eadfd6] bg-background text-2xl font-medium text-brand-ink flex items-center justify-center hover:bg-[#f1e9e1] active:bg-[#eadfd6] disabled:opacity-30">
               {k === 'back' ? <Delete className="w-7 h-7" {...ICON} /> : k}
             </button>
           ))}
@@ -163,14 +163,14 @@ export function QtyDialog({ product, price, avail, cuts, tint, initial, onSave, 
 
         {cuts.length > 0 && (
           <div className="mt-4">
-            <p className="text-sm font-medium text-[#2a2322] mb-2">Preparation</p>
+            <p className="text-sm font-medium text-brand-ink mb-2">Preparation</p>
             <div className="flex flex-wrap gap-2">
               {cuts.map((c) => {
                 const on = c.id === cutId;
                 const fee = cutFeeText(c);
                 return (
                   <button key={c.id} type="button" onClick={() => setCutId(c.id)}
-                    className={cn('h-11 px-4 rounded-lg border text-[15px] font-medium', on ? 'bg-[#2a2322] border-[#2a2322] text-white' : 'bg-white border-[#eadfd6] text-[#2a2322] hover:bg-[#f5f1ec]')}>
+                    className={cn('h-11 px-4 rounded-lg border text-[15px] font-medium', on ? 'bg-brand-ink border-brand-ink text-white' : 'bg-white border-[#eadfd6] text-brand-ink hover:bg-[#f5f1ec]')}>
                     {cutLabel(c)}{fee && <span className={cn('ml-1.5 text-xs', on ? 'text-white/70' : 'text-gray-500')}>{fee}</span>}
                   </button>
                 );
@@ -182,7 +182,7 @@ export function QtyDialog({ product, price, avail, cuts, tint, initial, onSave, 
         <input value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()}
           placeholder="Note for the butcher (optional)" className={cn(fieldCls, 'mt-4 h-[52px]')} />
 
-        {error && qty > 0 && <p className="mt-3 text-sm font-medium text-[#c8151d]">{error}</p>}
+        {error && qty > 0 && <p className="mt-3 text-sm font-medium text-primary">{error}</p>}
         <button type="button" onClick={save} disabled={!!error} className={cn(redBtn, 'mt-4')}>
           {initial ? 'Update ticket' : 'Add to ticket'} · {peso(amount)}
         </button>
@@ -239,27 +239,27 @@ export function CustomerDialog({ s, mode, branch, orderCounts, onPick, onClose }
           <div className="relative flex-1">
             <Search className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" {...ICON} />
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or mobile number"
-              className="w-full h-[60px] rounded-lg border-2 border-[#2a2322] bg-white pl-12 pr-4 text-[17px] outline-none placeholder:text-gray-400" />
+              className="w-full h-[60px] rounded-lg border-2 border-brand-ink bg-white pl-12 pr-4 text-[17px] outline-none placeholder:text-gray-400" />
           </div>
           <SquareClose onClick={onClose} />
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto">
           {mode === 'walk_in' && !q.trim() && (
-            <button type="button" onClick={() => onPick({ kind: 'guest' })} className="w-full flex items-center gap-3 px-5 py-4 bg-[#faf6f2] hover:bg-[#f5ede6] border-b border-[#f0e8e1] text-left">
-              <User className="w-6 h-6 text-[#2a2322]" {...ICON} />
-              <span className="flex-1 text-[17px] font-semibold text-[#2a2322]">Walk-in guest</span>
+            <button type="button" onClick={() => onPick({ kind: 'guest' })} className="w-full flex items-center gap-3 px-5 py-4 bg-background hover:bg-[#f5ede6] border-b border-[#f0e8e1] text-left">
+              <User className="w-6 h-6 text-brand-ink" {...ICON} />
+              <span className="flex-1 text-[17px] font-semibold text-brand-ink">Walk-in guest</span>
               <span className="text-sm text-[#5c5250]">No account</span>
             </button>
           )}
           {list.length === 0 && <p className="px-5 py-6 text-sm text-gray-500">No customer matches “{q}”. Add them below.</p>}
           {list.map((c) => <CustomerRow key={c.id} c={c} orders={orderCounts.get(c.id) ?? 0} onClick={() => onPick({ kind: 'customer', id: c.id })} />)}
           <div className="p-5 border-t border-[#f0e8e1] space-y-3">
-            <p className="text-[15px] font-medium text-[#2a2322]">Or add a new customer</p>
+            <p className="text-[15px] font-medium text-brand-ink">Or add a new customer</p>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className={cn(fieldCls, 'h-[52px]')} />
             <input value={mobile} onChange={(e) => setMobile(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} inputMode="tel" placeholder="09XX XXX XXXX" className={cn(fieldCls, 'h-[52px]')} />
-            {mobile.trim() && !normalized && <p className="text-xs text-[#c8151d]">Enter an 11-digit mobile number that starts with 09.</p>}
+            {mobile.trim() && !normalized && <p className="text-xs text-primary">Enter an 11-digit mobile number that starts with 09.</p>}
             <button type="button" onClick={add} disabled={!valid}
-              className="w-full h-[52px] rounded-lg bg-[#c8151d] text-white text-[17px] font-bold hover:bg-[#a3111a] disabled:bg-[#b8aaa5] disabled:cursor-not-allowed">Add customer</button>
+              className="w-full h-[52px] rounded-lg bg-primary text-white text-[17px] font-bold hover:bg-primary-hover disabled:bg-[#b8aaa5] disabled:cursor-not-allowed">Add customer</button>
           </div>
         </div>
       </DialogContent>
@@ -270,10 +270,10 @@ export function CustomerDialog({ s, mode, branch, orderCounts, onPick, onClose }
 function CustomerRow({ c, orders, onClick }: { c: Customer; orders: number; onClick: () => void }) {
   const area = shortArea(c.addresses[0]?.line);
   return (
-    <button type="button" onClick={onClick} className="w-full flex items-center gap-4 px-5 py-3 border-b border-[#f0e8e1] text-left hover:bg-[#faf6f2]">
-      <span className="w-11 h-11 rounded-full bg-[#2a2322] text-white text-sm font-bold flex items-center justify-center shrink-0">{initialsOf(c.name)}</span>
+    <button type="button" onClick={onClick} className="w-full flex items-center gap-4 px-5 py-3 border-b border-[#f0e8e1] text-left hover:bg-background">
+      <span className="w-11 h-11 rounded-full bg-brand-ink text-white text-sm font-bold flex items-center justify-center shrink-0">{initialsOf(c.name)}</span>
       <span className="min-w-0">
-        <span className="block text-[17px] font-semibold text-[#2a2322] truncate">{c.name}{c.blocked && <span className="ml-2 text-xs font-semibold text-[#c8151d]">Blocked</span>}</span>
+        <span className="block text-[17px] font-semibold text-brand-ink truncate">{c.name}{c.blocked && <span className="ml-2 text-xs font-semibold text-primary">Blocked</span>}</span>
         <span className="block text-sm text-[#5c5250] truncate">{[c.mobile, `${orders} order${orders === 1 ? '' : 's'}`, area].filter(Boolean).join(' · ')}</span>
       </span>
     </button>
@@ -299,7 +299,7 @@ export function AddressDialog({ s, branch, customer, subtotal, value, instructio
       <DialogContent showCloseButton={false} className="max-w-[550px] w-[calc(100%-1.5rem)] p-4 sm:p-5 gap-0 rounded-2xl bg-white max-h-[92dvh]">
         <div className="flex items-start gap-3">
           <div className="flex-1 min-w-0">
-            <DialogTitle className="text-xl font-semibold text-[#2a2322]">Delivery address</DialogTitle>
+            <DialogTitle className="text-xl font-semibold text-brand-ink">Delivery address</DialogTitle>
             <DialogDescription className="text-sm text-[#5c5250] mt-0.5">{customer.name} · {customer.mobile}</DialogDescription>
           </div>
           <SquareClose onClick={onClose} />
@@ -307,15 +307,15 @@ export function AddressDialog({ s, branch, customer, subtotal, value, instructio
         <div className="mt-4 space-y-2">
           {customer.addresses.map((a, i) => (
             <button key={i} type="button" onClick={() => setPick(i)}
-              className={cn('w-full flex items-start gap-3 rounded-lg border px-4 py-3 text-left', pick === i ? 'border-[#c8151d] bg-[#fdf3f3]' : 'border-[#eadfd6] hover:bg-[#faf6f2]')}>
-              <MapPin className={cn('w-5 h-5 mt-0.5 shrink-0', pick === i ? 'text-[#c8151d]' : 'text-gray-400')} {...ICON} />
-              <span className="min-w-0"><span className="block font-semibold text-[#2a2322]">{a.label}</span><span className="block text-sm text-[#5c5250]">{a.line}{a.landmark ? ` · ${a.landmark}` : ''}</span></span>
+              className={cn('w-full flex items-start gap-3 rounded-lg border px-4 py-3 text-left', pick === i ? 'border-primary bg-[#fdf3f3]' : 'border-[#eadfd6] hover:bg-background')}>
+              <MapPin className={cn('w-5 h-5 mt-0.5 shrink-0', pick === i ? 'text-primary' : 'text-gray-400')} {...ICON} />
+              <span className="min-w-0"><span className="block font-semibold text-brand-ink">{a.label}</span><span className="block text-sm text-[#5c5250]">{a.line}{a.landmark ? ` · ${a.landmark}` : ''}</span></span>
             </button>
           ))}
           <button type="button" onClick={() => setPick(-1)}
-            className={cn('w-full flex items-center gap-3 rounded-lg border px-4 py-3 text-left', pick === -1 ? 'border-[#c8151d] bg-[#fdf3f3]' : 'border-[#eadfd6] hover:bg-[#faf6f2]')}>
-            <MapPin className={cn('w-5 h-5 shrink-0', pick === -1 ? 'text-[#c8151d]' : 'text-gray-400')} {...ICON} />
-            <span className="font-semibold text-[#2a2322]">New address</span>
+            className={cn('w-full flex items-center gap-3 rounded-lg border px-4 py-3 text-left', pick === -1 ? 'border-primary bg-[#fdf3f3]' : 'border-[#eadfd6] hover:bg-background')}>
+            <MapPin className={cn('w-5 h-5 shrink-0', pick === -1 ? 'text-primary' : 'text-gray-400')} {...ICON} />
+            <span className="font-semibold text-brand-ink">New address</span>
           </button>
           {pick === -1 && (
             <div className="space-y-2 pt-1">
@@ -327,7 +327,7 @@ export function AddressDialog({ s, branch, customer, subtotal, value, instructio
           )}
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Rider instructions (optional)" className={fieldCls} />
           {fee && (
-            <p className={cn('text-sm rounded-lg px-3 py-2', fee.outside ? 'bg-[#fdf3f3] text-[#c8151d]' : 'bg-[#f5f1ec] text-[#2a2322]')}>
+            <p className={cn('text-sm rounded-lg px-3 py-2', fee.outside ? 'bg-[#fdf3f3] text-primary' : 'bg-[#f5f1ec] text-brand-ink')}>
               {fee.outside ? `Outside the delivery zones (${fee.distance} km)` : `${fee.distance} km · Delivery fee ${peso(fee.fee)}`}
             </p>
           )}
@@ -355,21 +355,21 @@ export function DiscountDialog({ subtotal, initial, onSave, onClose }: { subtota
       <DialogContent showCloseButton={false} className="max-w-[440px] w-[calc(100%-1.5rem)] p-5 gap-0 rounded-2xl bg-white">
         <div className="flex items-start gap-3">
           <div className="flex-1">
-            <DialogTitle className="text-xl font-semibold text-[#2a2322]">Add discount</DialogTitle>
+            <DialogTitle className="text-xl font-semibold text-brand-ink">Add discount</DialogTitle>
             <DialogDescription className="text-sm text-[#5c5250] mt-0.5">Subtotal {peso(subtotal)}. The reason goes to the audit log.</DialogDescription>
           </div>
           <SquareClose onClick={onClose} />
         </div>
         <div className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-[#f5f1ec] p-1">
           {([['peso', 'Amount (₱)'], ['pct', 'Percent (%)']] as const).map(([k, label]) => (
-            <button key={k} type="button" onClick={() => setType(k)} className={cn('h-10 rounded-lg text-sm font-semibold', type === k ? 'bg-[#2a2322] text-white' : 'text-[#5c5250]')}>{label}</button>
+            <button key={k} type="button" onClick={() => setType(k)} className={cn('h-10 rounded-lg text-sm font-semibold', type === k ? 'bg-brand-ink text-white' : 'text-[#5c5250]')}>{label}</button>
           ))}
         </div>
         <input autoFocus type="number" min={0} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder={type === 'pct' ? '10' : '50.00'} className={cn(fieldCls, 'mt-3')} />
         <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (e.g. Suki discount, damaged pack)" className={cn(fieldCls, 'mt-3')} />
-        <p className="mt-3 text-sm text-[#5c5250]">{err ? <span className="text-[#c8151d]">{err}</span> : <>Discount <b className="text-[#2a2322]">−{peso(amt)}</b></>}</p>
+        <p className="mt-3 text-sm text-[#5c5250]">{err ? <span className="text-primary">{err}</span> : <>Discount <b className="text-brand-ink">−{peso(amt)}</b></>}</p>
         <div className="mt-4 flex gap-2">
-          {initial && <button type="button" onClick={() => onSave(null)} className="h-[52px] px-4 rounded-lg border border-[#eadfd6] text-[15px] font-semibold text-[#2a2322] hover:bg-[#f5f1ec]">Remove</button>}
+          {initial && <button type="button" onClick={() => onSave(null)} className="h-[52px] px-4 rounded-lg border border-[#eadfd6] text-[15px] font-semibold text-brand-ink hover:bg-[#f5f1ec]">Remove</button>}
           <button type="button" disabled={!!err} onClick={() => onSave({ type, value: v, reason: reason.trim() })} className={cn(redBtn, 'h-[52px] text-base flex-1')}>Apply discount</button>
         </div>
       </DialogContent>
@@ -409,12 +409,12 @@ export function PayDialog({ channel, handOver, delivery, subtotal, baseTotal, ga
       <DialogContent showCloseButton={false} className="max-w-[520px] w-[calc(100%-1.5rem)] p-4 sm:p-5 gap-0 rounded-2xl bg-white max-h-[94dvh]">
         <div className="flex items-start gap-3">
           <div className="flex-1 min-w-0">
-            <DialogTitle className="text-xl font-semibold text-[#2a2322]">{channel === 'phone' ? 'Place phone order' : 'Charge'}</DialogTitle>
+            <DialogTitle className="text-xl font-semibold text-brand-ink">{channel === 'phone' ? 'Place phone order' : 'Charge'}</DialogTitle>
             <DialogDescription className="text-sm text-[#5c5250] mt-0.5 truncate">{customerName} · {handOver ? 'Hand over now' : delivery ? 'Delivery' : 'Pickup'}</DialogDescription>
           </div>
           <SquareClose onClick={onClose} />
         </div>
-        <div className="mt-4 rounded-xl bg-[#2a2322] text-white px-5 py-4 flex items-end justify-between">
+        <div className="mt-4 rounded-xl bg-brand-ink text-white px-5 py-4 flex items-end justify-between">
           <span className="text-sm text-white/70">{channel === 'phone' ? 'Estimated total' : 'Total'}</span>
           <span className="text-4xl font-semibold leading-none" style={OSWALD}>{peso(total)}</span>
         </div>
@@ -425,9 +425,9 @@ export function PayDialog({ channel, handOver, delivery, subtotal, baseTotal, ga
             const Icon = o.icon;
             return (
               <button key={o.v} type="button" onClick={() => setPay(o.v)}
-                className={cn('rounded-lg border px-3 py-3 text-left', on ? 'border-[#c8151d] bg-[#fdf3f3]' : 'border-[#eadfd6] hover:bg-[#faf6f2]')}>
-                <Icon className={cn('w-5 h-5', on ? 'text-[#c8151d]' : 'text-[#5c5250]')} {...ICON} />
-                <span className={cn('block mt-1.5 text-sm font-semibold', on ? 'text-[#c8151d]' : 'text-[#2a2322]')}>{o.label}</span>
+                className={cn('rounded-lg border px-3 py-3 text-left', on ? 'border-primary bg-[#fdf3f3]' : 'border-[#eadfd6] hover:bg-background')}>
+                <Icon className={cn('w-5 h-5', on ? 'text-primary' : 'text-[#5c5250]')} {...ICON} />
+                <span className={cn('block mt-1.5 text-sm font-semibold', on ? 'text-primary' : 'text-brand-ink')}>{o.label}</span>
                 <span className="block text-xs text-[#5c5250]">{o.sub}</span>
               </button>
             );
@@ -435,23 +435,23 @@ export function PayDialog({ channel, handOver, delivery, subtotal, baseTotal, ga
         </div>
         {pay === 'cash' && (
           <div className="mt-4">
-            <p className="text-sm font-medium text-[#2a2322] mb-2">Cash received</p>
+            <p className="text-sm font-medium text-brand-ink mb-2">Cash received</p>
             <input type="number" min={0} inputMode="decimal" value={cash} onChange={(e) => setCash(e.target.value)} placeholder={total.toFixed(2)} className={fieldCls} />
             <div className="mt-2 grid grid-cols-4 gap-2">
               {quick.map((v) => (
-                <button key={v} type="button" onClick={() => setCash(String(v))} className="h-10 rounded-lg border border-[#eadfd6] bg-[#faf6f2] text-sm font-medium hover:bg-[#f1e9e1]">{money(v)}</button>
+                <button key={v} type="button" onClick={() => setCash(String(v))} className="h-10 rounded-lg border border-[#eadfd6] bg-background text-sm font-medium hover:bg-[#f1e9e1]">{money(v)}</button>
               ))}
             </div>
             {received >= total && <p className="mt-3 text-base text-[#1f6b3f] font-semibold">Change {peso(change)}</p>}
           </div>
         )}
         {!handOver && (
-          <label className="mt-4 flex items-center gap-2 text-sm text-[#2a2322]">
-            <input type="checkbox" checked={confirmNow} onChange={(e) => setConfirmNow(e.target.checked)} className="w-4 h-4 accent-[#c8151d]" />
+          <label className="mt-4 flex items-center gap-2 text-sm text-brand-ink">
+            <input type="checkbox" checked={confirmNow} onChange={(e) => setConfirmNow(e.target.checked)} className="w-4 h-4 accent-primary" />
             Confirm now and send to the butcher
           </label>
         )}
-        {err && pay !== 'cash' && <p className="mt-3 text-sm text-[#c8151d]">{err}</p>}
+        {err && pay !== 'cash' && <p className="mt-3 text-sm text-primary">{err}</p>}
         <button type="button" disabled={!!err} onClick={() => onConfirm({ pay, cashReceived: pay === 'cash' ? received : undefined, confirmNow: handOver || confirmNow })} className={cn(redBtn, 'mt-4')}>
           {channel === 'phone' ? `Place order · ${peso(total)}` : pay === 'cash' ? `Confirm cash · ${peso(total)}` : pay === 'link' ? `Send link · ${peso(total)}` : pay === 'cod' ? `Place order · ${peso(total)}` : `Confirm payment · ${peso(total)}`}
         </button>
@@ -468,12 +468,12 @@ export function DoneDialog({ number, total, change, handOver, phone, onView, onN
     <Dialog open onOpenChange={(o) => !o && onNew()}>
       <DialogContent showCloseButton={false} className="max-w-[420px] w-[calc(100%-1.5rem)] p-6 gap-0 rounded-2xl bg-white text-center">
         <div className="mx-auto w-14 h-14 rounded-full bg-[#e8f3ec] text-[#1f6b3f] flex items-center justify-center"><CheckCircle2 className="w-8 h-8" {...ICON} /></div>
-        <DialogTitle className="mt-3 text-xl font-semibold text-[#2a2322]">{phone ? 'Order placed' : handOver ? 'Paid and handed over' : 'Order created'}</DialogTitle>
+        <DialogTitle className="mt-3 text-xl font-semibold text-brand-ink">{phone ? 'Order placed' : handOver ? 'Paid and handed over' : 'Order created'}</DialogTitle>
         <DialogDescription className="mt-1 text-sm text-[#5c5250]">Ticket {number} · {peso(total)}</DialogDescription>
         {change !== undefined && change > 0 && <p className="mt-3 text-3xl font-semibold text-[#1f6b3f]" style={OSWALD}>Change {peso(change)}</p>}
         <div className="mt-5 grid gap-2">
           <button type="button" onClick={onNew} className={cn(redBtn, 'h-[52px] text-base')}><Check className="inline w-5 h-5 mr-1 -mt-0.5" {...ICON} />New ticket</button>
-          <button type="button" onClick={onView} className="h-[52px] rounded-lg border border-[#eadfd6] text-base font-semibold text-[#2a2322] hover:bg-[#f5f1ec]">View order and print receipt</button>
+          <button type="button" onClick={onView} className="h-[52px] rounded-lg border border-[#eadfd6] text-base font-semibold text-brand-ink hover:bg-[#f5f1ec]">View order and print receipt</button>
         </div>
       </DialogContent>
     </Dialog>
@@ -485,11 +485,11 @@ export function ClearDialog({ count, onConfirm, onClose }: { count: number; onCo
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent showCloseButton={false} className="max-w-[400px] w-[calc(100%-1.5rem)] p-5 gap-0 rounded-2xl bg-white">
-        <DialogTitle className="text-lg font-semibold text-[#2a2322]">Clear this ticket?</DialogTitle>
+        <DialogTitle className="text-lg font-semibold text-brand-ink">Clear this ticket?</DialogTitle>
         <DialogDescription className="mt-1 text-sm text-[#5c5250]">{count} item{count === 1 ? '' : 's'}, the customer and any discount will be removed.</DialogDescription>
         <div className="mt-5 flex gap-2">
-          <button type="button" onClick={onClose} className="flex-1 h-12 rounded-lg border border-[#eadfd6] font-semibold text-[#2a2322] hover:bg-[#f5f1ec]">Keep ticket</button>
-          <button type="button" onClick={onConfirm} className="flex-1 h-12 rounded-lg bg-[#c8151d] text-white font-semibold hover:bg-[#a3111a]">Clear ticket</button>
+          <button type="button" onClick={onClose} className="flex-1 h-12 rounded-lg border border-[#eadfd6] font-semibold text-brand-ink hover:bg-[#f5f1ec]">Keep ticket</button>
+          <button type="button" onClick={onConfirm} className="flex-1 h-12 rounded-lg bg-primary text-white font-semibold hover:bg-primary-hover">Clear ticket</button>
         </div>
       </DialogContent>
     </Dialog>

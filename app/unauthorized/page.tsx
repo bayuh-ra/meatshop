@@ -13,11 +13,11 @@ export default async function UnauthorizedPage() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-[#f5f1ec]">
       <div className="max-w-md text-center">
-        <h1 className="text-2xl font-bold text-[#2a2322]">403 – No access</h1>
+        <h1 className="text-2xl font-bold text-brand-ink">403 – No access</h1>
         <p className="text-sm text-[#5b5150] mt-2">
           {isStaff ? 'Your role does not have permission to open that page. Ask your admin if you need it.' : 'Your account does not have access to this area.'}
         </p>
-        <Link href={user?.userType === 'super_admin' ? '/platform' : isStaff ? '/internal/dashboard' : '/'} className="inline-block mt-5 text-sm font-medium text-[#c8151d] hover:underline">
+        <Link href={user?.userType === 'super_admin' ? '/platform' : isStaff ? '/internal/dashboard' : '/'} className="inline-block mt-5 text-sm font-medium text-primary hover:underline">
           {user?.userType === 'super_admin' ? 'Back to the platform' : isStaff ? 'Back to the dashboard' : 'Back to the shop'}
         </Link>
       </div>

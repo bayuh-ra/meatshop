@@ -38,20 +38,20 @@ function AuthLayout({ title, sub, children }: { title: string; sub?: string; chi
   return (
     <Container className="py-6 md:py-12">
       <div className="max-w-md md:max-w-4xl mx-auto md:grid md:grid-cols-[1fr_1.1fr] rounded-3xl overflow-hidden md:shadow-xl md:border md:border-[#eadfd6] md:bg-white">
-        <div className="hidden md:flex relative bg-[#2a2322] text-white p-10 flex-col justify-between overflow-hidden">
-          <Cleavers className="absolute -right-16 -bottom-16 w-80 text-[#ae754d] opacity-25" />
+        <div className="hidden md:flex relative bg-brand-ink text-white p-10 flex-col justify-between overflow-hidden">
+          <Cleavers className="absolute -right-16 -bottom-16 w-80 text-primary opacity-25" />
           <div className="relative">
             <BrandWordmark size="lg" />
             <p className="mt-4 font-display uppercase tracking-[0.25em] text-[#d9a07a] text-sm">Premium Quality Meats</p>
           </div>
           <ul className="relative space-y-3 text-sm text-white/85">
             {['Cut to order by our butchers', 'Packed cold with ice packs', 'Pay by actual weight', 'Delivery or pickup in Digos City'].map((t) => (
-              <li key={t} className="flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#c8151d] flex items-center justify-center shrink-0"><Check className="w-3.5 h-3.5" strokeWidth={3} /></span>{t}</li>
+              <li key={t} className="flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-primary flex items-center justify-center shrink-0"><Check className="w-3.5 h-3.5" strokeWidth={3} /></span>{t}</li>
             ))}
           </ul>
         </div>
         <div className="md:p-10">
-          <h1 className="font-display uppercase tracking-wide text-2xl md:text-3xl font-semibold text-[#2a2322]">{title}</h1>
+          <h1 className="font-display uppercase tracking-wide text-2xl md:text-3xl font-semibold text-brand-ink">{title}</h1>
           {sub && <p className="text-sm text-gray-600 mt-1">{sub}</p>}
           <div className="mt-5">{children}</div>
         </div>
@@ -124,7 +124,7 @@ export function LoginScreen() {
     <AuthLayout title="Login" sub="Welcome back to Jovanne’s Meat Shop">
       {googleSignInEnabled && (<><GoogleButton onClick={openGoogle} /><OrDivider /></>)}
       <LoginForm variant="customer" next={next} />
-      <p className="text-sm text-gray-700 text-center mt-6">New to Jovanne’s? <Link href={withNext('/sign-up', next)} className="font-semibold text-[#c8151d] hover:underline">Create an account</Link></p>
+      <p className="text-sm text-gray-700 text-center mt-6">New to Jovanne’s? <Link href={withNext('/sign-up', next)} className="font-semibold text-primary hover:underline">Create an account</Link></p>
       {googleSignInEnabled && chooser}
     </AuthLayout>
   );
@@ -145,7 +145,7 @@ export function SignUpScreen() {
       </div>
       {googleSignInEnabled && (<><GoogleButton onClick={openGoogle} /><OrDivider /></>)}
       <SignUpForm next={next} />
-      <p className="text-sm text-gray-700 text-center mt-6">Already have an account? <Link href={withNext('/login', next)} className="font-semibold text-[#c8151d] hover:underline">Log in</Link></p>
+      <p className="text-sm text-gray-700 text-center mt-6">Already have an account? <Link href={withNext('/login', next)} className="font-semibold text-primary hover:underline">Log in</Link></p>
       {googleSignInEnabled && chooser}
     </AuthLayout>
   );
@@ -162,9 +162,9 @@ export function CompleteProfileScreen() {
     <AuthLayout title="Complete your profile" sub={shopper?.googleEmail ? `Google account: ${shopper.googleEmail}` : 'Create your Jovanne’s Meat Shop account'}>
       <ProfileForm key={shopper?.id ?? 'new'} s={s} customer={shopper} mode="complete" onSaved={(id) => { loginShopper(id); replace(next); }} />
       {shopper ? (
-        <button onClick={signOut} className="mt-4 w-full min-h-11 text-sm text-gray-600 hover:text-[#c8151d]">Cancel and sign out</button>
+        <button onClick={signOut} className="mt-4 w-full min-h-11 text-sm text-gray-600 hover:text-primary">Cancel and sign out</button>
       ) : (
-        <p className="text-sm text-gray-700 text-center mt-5">Already have an account? <Link href={withNext('/login', next)} className="font-semibold text-[#c8151d] hover:underline">Log in</Link></p>
+        <p className="text-sm text-gray-700 text-center mt-5">Already have an account? <Link href={withNext('/login', next)} className="font-semibold text-primary hover:underline">Log in</Link></p>
       )}
     </AuthLayout>
   );
@@ -192,7 +192,7 @@ function GoogleChooser({ s, error, onPick, onClose }: { s: AppState; error: stri
         <div className="max-h-56 overflow-y-auto">
           {accounts.map((c) => (
             <button key={c.id} onClick={() => onPick(c.googleEmail!)} className="w-full flex items-center gap-3 px-5 min-h-14 py-2 text-left border-b border-gray-50 hover:bg-gray-50">
-              <span className="w-9 h-9 rounded-full bg-[#2a2322] text-white text-sm font-bold flex items-center justify-center shrink-0">{(c.firstName ?? c.name)[0]?.toUpperCase()}</span>
+              <span className="w-9 h-9 rounded-full bg-brand-ink text-white text-sm font-bold flex items-center justify-center shrink-0">{(c.firstName ?? c.name)[0]?.toUpperCase()}</span>
               <span className="min-w-0">
                 <span className="block text-sm font-medium truncate">{c.profileComplete ? c.name : 'Profile not finished'}</span>
                 <span className="block text-xs text-gray-600 truncate">{c.googleEmail}</span>
@@ -204,9 +204,9 @@ function GoogleChooser({ s, error, onPick, onClose }: { s: AppState; error: stri
           <label htmlFor="google-email" className="block text-xs font-semibold text-gray-700 mb-1.5">Use another account</label>
           <div className="flex gap-2">
             <input id="google-email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" className={cn(inputCls, 'flex-1 min-w-0')} />
-            <button type="submit" className="h-11 px-4 rounded-xl bg-[#c8151d] hover:bg-[#a3111a] text-white text-sm font-semibold">Next</button>
+            <button type="submit" className="h-11 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold">Next</button>
           </div>
-          {error && <p className="text-xs text-[#a3111a] mt-2" role="alert">{error}</p>}
+          {error && <p className="text-xs text-primary-hover mt-2" role="alert">{error}</p>}
           <p className="text-[11px] text-gray-500 mt-2">Demo: no real Google sign-in happens.</p>
         </form>
       </div>
@@ -215,14 +215,14 @@ function GoogleChooser({ s, error, onPick, onClose }: { s: AppState; error: stri
 }
 
 // ====================== PROFILE FORM (complete + edit) ======================
-const inputCls = 'w-full h-11 rounded-xl border border-gray-300 px-3 text-base md:text-sm outline-none focus:border-[#c8151d] focus:ring-4 focus:ring-[#c8151d]/10 bg-white';
+const inputCls = 'w-full h-11 rounded-xl border border-gray-300 px-3 text-base md:text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 bg-white';
 
 function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: React.ReactNode }) {
   return (
     <label className="block">
       <span className="block text-sm font-semibold text-gray-800 mb-1">{label}</span>
       {children}
-      {error ? <span className="block text-xs text-[#a3111a] mt-1" role="alert">{error}</span> : hint ? <span className="block text-xs text-gray-500 mt-1">{hint}</span> : null}
+      {error ? <span className="block text-xs text-primary-hover mt-1" role="alert">{error}</span> : hint ? <span className="block text-xs text-gray-500 mt-1">{hint}</span> : null}
     </label>
   );
 }

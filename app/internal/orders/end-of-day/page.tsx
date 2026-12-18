@@ -208,9 +208,9 @@ export default function EndOfDayPage() {
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
-        <StatCard valueClass="text-lg sm:text-2xl xl:text-3xl text-[#c8151d] break-words" title="Sales (completed)" value={peso(sales)} sub={`${completed.length} orders · net of refunds`} icon={<ReceiptText className="w-5 h-5" {...ICON} />} />
-        <StatCard valueClass="text-lg sm:text-2xl xl:text-3xl text-[#c8151d] break-words" title="Cash collected" value={peso(cashCollected)} sub="COD + pay at pickup + cash" accent="border-l-green-500" icon={<Banknote className="w-5 h-5" {...ICON} />} />
-        <StatCard valueClass="text-lg sm:text-2xl xl:text-3xl text-[#c8151d] break-words" title="Refunds" value={peso(refunds)} sub={`${refundCount} order${refundCount !== 1 ? 's' : ''}`} accent="border-l-orange-400" icon={<RotateCcw className="w-5 h-5" {...ICON} />} />
+        <StatCard valueClass="text-lg sm:text-2xl xl:text-3xl text-primary break-words" title="Sales (completed)" value={peso(sales)} sub={`${completed.length} orders · net of refunds`} icon={<ReceiptText className="w-5 h-5" {...ICON} />} />
+        <StatCard valueClass="text-lg sm:text-2xl xl:text-3xl text-primary break-words" title="Cash collected" value={peso(cashCollected)} sub="COD + pay at pickup + cash" accent="border-l-green-500" icon={<Banknote className="w-5 h-5" {...ICON} />} />
+        <StatCard valueClass="text-lg sm:text-2xl xl:text-3xl text-primary break-words" title="Refunds" value={peso(refunds)} sub={`${refundCount} order${refundCount !== 1 ? 's' : ''}`} accent="border-l-orange-400" icon={<RotateCcw className="w-5 h-5" {...ICON} />} />
         <StatCard title="Cancellations" value={cancelled.length} sub={today.length ? `${Math.round((cancelled.length / today.length) * 100)}% of orders` : '—'} accent="border-l-[#dc2626]" icon={<XCircle className="w-5 h-5" {...ICON} />} />
         <StatCard title="Avg. confirmation" value={avgConfirm !== undefined ? `${avgConfirm.toFixed(1)} min` : '—'} sub={`${manual.length} manual · ${today.length - manual.length} auto-confirmed`} accent="border-l-purple-500" icon={<Timer className="w-5 h-5" {...ICON} />} />
         <StatCard title="Avg. prep time" value={avgPrep !== undefined ? `${avgPrep.toFixed(0)} min` : '—'} sub="Confirmed → Ready" accent="border-l-cyan-500" icon={<Clock className="w-5 h-5" {...ICON} />} />
@@ -239,13 +239,13 @@ export default function EndOfDayPage() {
           </Table>
           <div className="px-5 py-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
             {(['cod', 'pay_at_pickup', 'cash'] as const).map((m) => (
-              <div key={m}><p className="text-xs text-gray-500">{PAYMENT_LABEL[m]}</p><p className="font-semibold text-[#c8151d]">{peso(cashBy(m))}</p></div>
+              <div key={m}><p className="text-xs text-gray-500">{PAYMENT_LABEL[m]}</p><p className="font-semibold text-primary">{peso(cashBy(m))}</p></div>
             ))}
           </div>
         </Panel>
       </div>
 
-      <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><Bike className="w-4 h-4 text-[#c8151d]" {...ICON} />Rider cash accountability (COD)</h2>}
+      <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><Bike className="w-4 h-4 text-primary" {...ICON} />Rider cash accountability (COD)</h2>}
         action={<span className="text-xs text-gray-500">Holding {peso(totalHeld)} · remitted today {peso(totalRemitted)}</span>} bodyClass="p-0" className="mb-5">
         <Table>
           <TableHeader>
@@ -307,7 +307,7 @@ export default function EndOfDayPage() {
           {cancelled.length === 0 ? <p className="text-sm text-gray-400 mb-3">No cancellations today.</p> : (
             <ul className="space-y-1.5 mb-4">
               {cancelled.map((o) => (
-                <li key={o.id} className="flex justify-between gap-3 text-sm"><span><span className="font-medium text-[#c8151d]">{o.number}</span> <span className="text-gray-500">— {o.rejectReason ?? 'No reason'}</span></span><span className="text-gray-700">{peso(o.total)}</span></li>
+                <li key={o.id} className="flex justify-between gap-3 text-sm"><span><span className="font-medium text-primary">{o.number}</span> <span className="text-gray-500">— {o.rejectReason ?? 'No reason'}</span></span><span className="text-gray-700">{peso(o.total)}</span></li>
               ))}
             </ul>
           )}

@@ -98,16 +98,16 @@ export function MapView({ center, zoom = 13, markers = [], circles = [], lines =
     drawn.current = sig;
     layer.current.clearLayers();
     for (const c of circles) {
-      const style = { color: c.color ?? '#c8151d', weight: c.weight ?? 1.5, fillOpacity: c.fillOpacity ?? 0.07, dashArray: c.dashed ? '6 6' : undefined };
+      const style = { color: c.color ?? '#e10600', weight: c.weight ?? 1.5, fillOpacity: c.fillOpacity ?? 0.07, dashArray: c.dashed ? '6 6' : undefined };
       if (c.innerKm && c.innerKm > 0) lf.polygon([ring(c.lat, c.lng, c.radiusKm), ring(c.lat, c.lng, c.innerKm)], style).addTo(layer.current);
       else lf.circle([c.lat, c.lng], { radius: c.radiusKm * 1000, ...style }).addTo(layer.current);
     }
     for (const l of lines) {
-      lf.polyline(l.points, { color: l.color ?? '#c8151d', weight: l.weight ?? 3, opacity: l.opacity ?? 1, dashArray: l.dashed ? '6 6' : undefined }).addTo(layer.current);
+      lf.polyline(l.points, { color: l.color ?? '#e10600', weight: l.weight ?? 3, opacity: l.opacity ?? 1, dashArray: l.dashed ? '6 6' : undefined }).addTo(layer.current);
     }
     for (const m of markers) {
       const size = m.size ?? [34, 34];
-      const html = m.html ?? `<div style="position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;background:${m.color ?? '#c8151d'};color:#fff;font-size:16px;font-weight:700;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">${m.pulse ? `<span class="rider-pulse" style="position:absolute;inset:-3px;border-radius:999px;border:3px solid ${m.color ?? '#c8151d'}"></span>` : ''}${m.label}</div>`;
+      const html = m.html ?? `<div style="position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;background:${m.color ?? '#e10600'};color:#fff;font-size:16px;font-weight:700;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">${m.pulse ? `<span class="rider-pulse" style="position:absolute;inset:-3px;border-radius:999px;border:3px solid ${m.color ?? '#e10600'}"></span>` : ''}${m.label}</div>`;
       const mk = lf.marker([m.lat, m.lng], { icon: lf.divIcon({ html, className: '', iconSize: size, iconAnchor: [size[0] / 2, size[1] / 2] }), zIndexOffset: m.z ?? 0 }).addTo(layer.current);
       if (m.title) mk.bindTooltip(m.title);
       if (m.popup) mk.bindPopup(m.popup, { closeButton: false });

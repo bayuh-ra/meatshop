@@ -64,6 +64,9 @@ export interface ShopCtx {
   s: AppState;
   /** Signed-in customer (undefined while browsing as a guest). */
   shopper?: Customer;
+  /** Guest, still loading the login or account, loaded, or the account could not be loaded. */
+  accountState: 'loading' | 'guest' | 'ready' | 'error';
+  retryAccount: () => void;
   addresses: Address[];
   addrIdx: number;
   address: Address;
@@ -133,16 +136,10 @@ export function useDocumentTitle(title?: string) {
   }, [title]);
 }
 
-/** Demo addresses beyond the customer's saved ones (not persisted). */
-export const DEMO_ADDRESSES: Address[] = [
-  { label: 'Work', line: 'Digos City Hall, Rizal Ave, Digos City', landmark: 'Main entrance', lat: 6.7512, lng: 125.3556 },
-  { label: 'Other', line: 'Poblacion, Sta. Cruz, Davao del Sur (far)', landmark: "Lola's house", lat: 6.8337, lng: 125.4113 },
-];
-
 /** Branch area used as the default map pin (Digos City). */
 export const DIGOS_CENTER = { lat: 6.7497, lng: 125.3572 };
 
-/** Address used while browsing as a guest (prices and stock follow the nearest branch). */
+/** Address used for guests and customers with no saved address (prices and stock follow the nearest branch). */
 export const GUEST_ADDRESS: Address = { label: 'Other', line: 'Digos City, Davao del Sur', lat: DIGOS_CENTER.lat, lng: DIGOS_CENTER.lng };
 
 /** Phase 1: staff call the customer about unavailable items, so every line uses "ask". */
@@ -214,7 +211,7 @@ export function StorageBadge({ p, className }: { p: Product; className?: string 
   if (p.storage !== 'fresh' && p.storage !== 'frozen') return null;
   const frozen = p.storage === 'frozen';
   return (
-    <span className={cn('inline-flex items-center gap-1 text-[11px] font-semibold rounded-full px-2 py-0.5', frozen ? 'bg-[#2a2322] text-white' : 'bg-[#f6ece4] text-[#7a4f31]', className)}>
+    <span className={cn('inline-flex items-center gap-1 text-[11px] font-semibold rounded-full px-2 py-0.5', frozen ? 'bg-brand-ink text-white' : 'bg-[#f6ece4] text-[#7a4f31]', className)}>
       <Snowflake className="w-3 h-3" /> {frozen ? 'Frozen' : 'Fresh, kept chilled'}
     </span>
   );
@@ -357,11 +354,11 @@ export function ScreenHeader({ title, sub, right, back = '/' }: { title: React.R
     <div className="flex items-center gap-2 pt-3 pb-3 md:pt-8 md:pb-5">
       {back !== false && (
         <button onClick={() => goBack(back)} className="md:hidden w-11 h-11 -ml-2.5 rounded-full flex items-center justify-center active:bg-black/5" aria-label="Back">
-          <ChevronLeft className="w-6 h-6 text-[#2a2322]" strokeWidth={2} />
+          <ChevronLeft className="w-6 h-6 text-brand-ink" strokeWidth={2} />
         </button>
       )}
       <div className="flex-1 min-w-0">
-        <h1 className="font-display uppercase tracking-wide text-[22px] md:text-3xl font-semibold text-[#2a2322] leading-tight truncate">{title}</h1>
+        <h1 className="font-display uppercase tracking-wide text-[22px] md:text-3xl font-semibold text-brand-ink leading-tight truncate">{title}</h1>
         {sub && <p className="text-xs md:text-sm text-gray-500 truncate">{sub}</p>}
       </div>
       {right}
@@ -373,8 +370,8 @@ export function ScreenHeader({ title, sub, right, back = '/' }: { title: React.R
 export function SectionTitle({ children, action, className }: { children: React.ReactNode; action?: React.ReactNode; className?: string }) {
   return (
     <div className={cn('flex items-end justify-between gap-3 mt-8 mb-3', className)}>
-      <h2 className="font-display uppercase tracking-wide text-lg md:text-2xl font-semibold text-[#2a2322] leading-tight flex items-center gap-2">
-        <span className="w-1.5 h-5 md:h-6 rounded-full bg-[#c8151d]" aria-hidden />
+      <h2 className="font-display uppercase tracking-wide text-lg md:text-2xl font-semibold text-brand-ink leading-tight flex items-center gap-2">
+        <span className="w-1.5 h-5 md:h-6 rounded-full bg-primary" aria-hidden />
         {children}
       </h2>
       {action}
@@ -403,7 +400,7 @@ export function ProductImage({ emoji, className, size = 'md' }: { emoji: string;
 export function Stepper({ qty, onChange, max, size = 'md', className }: { qty: number; onChange: (n: number) => void; max?: number; size?: 'sm' | 'md'; className?: string }) {
   const b = size === 'sm' ? 'w-11 h-11 md:w-9 md:h-9' : 'w-11 h-11';
   return (
-    <div className={cn('inline-flex items-center justify-between bg-[#c8151d] text-white rounded-full shadow-sm', className)}>
+    <div className={cn('inline-flex items-center justify-between bg-primary text-white rounded-full shadow-sm', className)}>
       <button type="button" onClick={(e) => { e.stopPropagation(); e.preventDefault(); onChange(qty - 1); }} className={cn(b, 'flex items-center justify-center rounded-full hover:bg-white/15 active:bg-white/25')} aria-label="Decrease">
         <Minus className="w-4 h-4" strokeWidth={2.5} />
       </button>
@@ -425,7 +422,7 @@ export function Stepper({ qty, onChange, max, size = 'md', className }: { qty: n
 export function WeightStepper({ kg, min, onChange, size = 'md' }: { kg: number; min: number; onChange: (kg: number) => void; size?: 'sm' | 'md' }) {
   const b = size === 'sm' ? 'w-11 h-11 md:w-9 md:h-9' : 'w-11 h-11';
   return (
-    <div className="inline-flex items-center bg-[#c8151d] text-white rounded-full shadow-sm">
+    <div className="inline-flex items-center bg-primary text-white rounded-full shadow-sm">
       <button type="button" onClick={(e) => { e.stopPropagation(); onChange(Math.max(min, roundKg(kg - 0.25))); }} disabled={kg <= min} className={cn(b, 'flex items-center justify-center rounded-full hover:bg-white/15 active:bg-white/25 disabled:opacity-40')} aria-label="Less weight">
         <Minus className="w-4 h-4" strokeWidth={2.5} />
       </button>
@@ -452,7 +449,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       <div className="relative bg-white rounded-t-3xl md:rounded-3xl w-full md:max-w-lg max-h-[88dvh] flex flex-col fm-sheet-up shadow-2xl pb-[env(safe-area-inset-bottom)]">
         <div className="flex justify-center pt-2 md:hidden"><span className="w-10 h-1 rounded-full bg-gray-300" /></div>
         <div className="flex items-center justify-between gap-3 px-5 pt-2 pb-3 md:pt-5">
-          <h3 className="font-display uppercase tracking-wide text-lg font-semibold text-[#2a2322]">{title}</h3>
+          <h3 className="font-display uppercase tracking-wide text-lg font-semibold text-brand-ink">{title}</h3>
           <button onClick={onClose} className="w-11 h-11 -mr-2 rounded-full hover:bg-gray-100 flex items-center justify-center" aria-label="Close"><X className="w-5 h-5" /></button>
         </div>
         <div className="overflow-y-auto px-5 pb-6">{children}</div>
@@ -493,18 +490,18 @@ export function ProductTile({ p, className }: { p: Product; className?: string }
       <Link href={href} className="relative block" aria-label={p.name}>
         <ProductImage emoji={p.image} className="aspect-[4/3] group-hover:scale-[1.02] transition-transform" />
         <span className="absolute top-2 left-2 flex flex-col items-start gap-1">
-          {promo && <span className="bg-[#c8151d] text-white text-[11px] font-bold px-1.5 py-0.5 rounded-md">−{off}%</span>}
-          {p.storage === 'fresh' && <span className="bg-[#ae754d] text-white text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md">Fresh cut</span>}
-          {p.storage === 'frozen' && <span className="bg-[#2a2322] text-white text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md">Frozen</span>}
+          {promo && <span className="bg-primary text-white text-[11px] font-bold px-1.5 py-0.5 rounded-md">−{off}%</span>}
+          {p.storage === 'fresh' && <span className="bg-primary text-white text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md">Fresh cut</span>}
+          {p.storage === 'frozen' && <span className="bg-brand-ink text-white text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md">Frozen</span>}
         </span>
-        {needsChoice && inCart > 0 && <span className="absolute bottom-2 right-2 bg-[#2a2322] text-white text-[11px] font-semibold px-1.5 py-0.5 rounded-md">{p.soldByWeight ? fmtKg(inCart) : `${inCart}`} in cart</span>}
+        {needsChoice && inCart > 0 && <span className="absolute bottom-2 right-2 bg-brand-ink text-white text-[11px] font-semibold px-1.5 py-0.5 rounded-md">{p.soldByWeight ? fmtKg(inCart) : `${inCart}`} in cart</span>}
         {avail === 0 && <span className="absolute inset-0 bg-white/70 flex items-center justify-center text-xs font-semibold text-gray-700">Out of stock</span>}
       </Link>
       <div className="p-3 flex-1 flex flex-col">
         <p className="text-[11px] text-gray-500 truncate">{p.soldByWeight ? 'Sold by weight' : `${p.brand} · ${p.size}`}</p>
-        <Link href={href} className="text-sm font-semibold text-[#2a2322] leading-snug line-clamp-2 min-h-[2.5em] hover:text-[#c8151d]">{p.name}</Link>
+        <Link href={href} className="text-sm font-semibold text-brand-ink leading-snug line-clamp-2 min-h-[2.5em] hover:text-primary">{p.name}</Link>
         <div className="mt-1 flex items-baseline gap-1.5 flex-wrap">
-          <p className="text-[15px] font-bold text-[#c8151d] leading-none">{peso(info.price)}{p.soldByWeight && <span className="text-[11px] font-medium text-gray-500">/kg</span>}</p>
+          <p className="text-[15px] font-bold text-primary leading-none">{peso(info.price)}{p.soldByWeight && <span className="text-[11px] font-medium text-gray-500">/kg</span>}</p>
           {promo && <p className="text-[11px] text-gray-400 line-through">{peso(info.compareAt!)}</p>}
         </div>
         <div className="mt-auto pt-3">
@@ -513,13 +510,13 @@ export function ProductTile({ p, className }: { p: Product; className?: string }
           ) : plainLine ? (
             <Stepper size="sm" className="w-full" qty={plainLine.qty} max={avail} onChange={(n) => cartUpdate(lineKey(plainLine), { qty: n })} />
           ) : needsChoice ? (
-            <Link href={href} className="w-full h-11 md:h-9 rounded-full bg-[#c8151d] hover:bg-[#a3111a] text-white text-xs font-semibold flex items-center justify-center gap-1">
+            <Link href={href} className="w-full h-11 md:h-9 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-semibold flex items-center justify-center gap-1">
               {p.soldByWeight ? 'Choose weight' : 'Choose cut'}
             </Link>
           ) : (
             <button
               onClick={() => { cartAdd({ productId: p.id, qty: 1 }); flash(`${p.name} added to cart`, 'ok', { label: 'View cart', href: '/cart' }); }}
-              className="w-full h-11 md:h-9 rounded-full bg-[#c8151d] hover:bg-[#a3111a] text-white text-xs font-semibold flex items-center justify-center gap-1"
+              className="w-full h-11 md:h-9 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-semibold flex items-center justify-center gap-1"
               aria-label={`Add ${p.name} to cart`}
             >
               <Plus className="w-4 h-4" strokeWidth={2.5} /> Add to cart
@@ -548,8 +545,8 @@ export function ProductRow({ products, limit = 10 }: { products: Product[]; limi
 /** "Call the branch" link (Phase 1 replacement for in-app chat). */
 export function CallBranchButton({ branch, className, label = 'Call the branch' }: { branch: Branch; className?: string; label?: string }) {
   return (
-    <a href={`tel:${branch.phone.replace(/[^\d+]/g, '')}`} className={cn('min-h-11 px-3 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-700 hover:border-[#c8151d] flex items-center justify-center gap-1.5 text-center', className)}>
-      <Phone className="w-4 h-4 text-[#c8151d] shrink-0" /> {label} · {branch.phone}
+    <a href={`tel:${branch.phone.replace(/[^\d+]/g, '')}`} className={cn('min-h-11 px-3 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-700 hover:border-primary flex items-center justify-center gap-1.5 text-center', className)}>
+      <Phone className="w-4 h-4 text-primary shrink-0" /> {label} · {branch.phone}
     </a>
   );
 }
@@ -560,7 +557,7 @@ export function Card({ children, className }: { children: React.ReactNode; class
 
 export function PrimaryButton({ children, onClick, disabled, className, type }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean; className?: string; type?: 'button' | 'submit' }) {
   return (
-    <button type={type} onClick={onClick} disabled={disabled} className={cn('w-full h-12 rounded-full bg-[#c8151d] hover:bg-[#a3111a] text-white font-semibold text-sm shadow-md shadow-red-900/20 active:scale-[0.99] disabled:bg-gray-300 disabled:text-gray-600 disabled:shadow-none transition', className)}>
+    <button type={type} onClick={onClick} disabled={disabled} className={cn('w-full h-12 rounded-full bg-primary hover:bg-primary-hover text-white font-semibold text-sm shadow-md shadow-red-900/20 active:scale-[0.99] disabled:bg-gray-300 disabled:text-gray-600 disabled:shadow-none transition', className)}>
       {children}
     </button>
   );

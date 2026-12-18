@@ -10,8 +10,8 @@ let catB: string;
 const cutIds: string[] = [];
 const name = (s: string) => `E2E ${s} ${STAMP}`;
 
-async function newCategory(label: string, color: string) {
-  const res = await admin.post("/api/admin/categories", { data: { name: name(label), color, showInApp: true, coldChainRequired: false } });
+async function newCategory(label: string) {
+  const res = await admin.post("/api/admin/categories", { data: { name: name(label), showInApp: true, coldChainRequired: false } });
   expect(res.status(), `create category ${label}`).toBe(201);
   return (await res.json()).id as string;
 }
@@ -35,8 +35,8 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   adminCredentials();
   admin = await signedInAdminApi();
-  catA = await newCategory("Cat A", "#2255aa");
-  catB = await newCategory("Cat B", "#aa5522");
+  catA = await newCategory("Cat A");
+  catB = await newCategory("Cat B");
 });
 
 test.afterAll(async () => {

@@ -19,10 +19,10 @@ export const MODULES: ModuleDef[] = [
   { key: 'walkin', label: 'Walk-in & Phone orders', description: 'Staff create orders for customers who are not using the website.', paths: ['/internal/orders/new'] },
   { key: 'purchasing', label: 'Purchase Orders', description: 'Suppliers, purchase orders and receiving against a PO.', paths: ['/internal/purchasing'] },
   { key: 'endofday', label: 'End-of-Day Summary', description: 'Daily branch summary, cash accountability and manager sign-off.', paths: ['/internal/orders/end-of-day'] },
-  { key: 'inventory', label: 'Inventory Monitoring', description: 'Stock ledger, receiving, adjustments and low-stock alerts.', paths: ['/internal/inventory'] },
-  { key: 'pricing', label: 'Price Lists', description: 'City, branch and scheduled price lists.', paths: ['/internal/catalog/pricing'] },
+  { key: 'inventory', label: 'Inventory Monitoring', description: 'Stock ledger, receiving, adjustments and low-stock alerts.', paths: [] }, // Real Inventory page (2026-12-15): in launch scope, so the demo switch no longer hides it.
+  { key: 'pricing', label: 'Price Lists', description: 'Per-branch prices, bulk changes and the changed-prices list.', paths: [] }, // Real Price Lists page (2026-12-15): in launch scope, so the demo switch no longer hides it.
   { key: 'delivery', label: 'Delivery & Riders', description: 'Dispatch map, riders, zones and fees, and the Rider App.', paths: ['/internal/delivery', '/rider'] },
-  { key: 'customers', label: 'Customer Management', description: 'Customer list, profiles and groups.', paths: ['/internal/customers'] },
+  { key: 'customers', label: 'Customer Management', description: 'Customer list, profiles and groups.', paths: [] }, // Real Customers page (2026-12-15): in launch scope, so the demo switch no longer hides it.
   { key: 'promotions', label: 'Vouchers & Promotions', description: 'Vouchers, promotions and campaigns.', paths: ['/internal/promotions'] },
   { key: 'support', label: 'Support Chat', description: 'Support inbox and shopper chat.', paths: ['/internal/support'] },
   { key: 'reports', label: 'Reports', description: 'Sales, product, delivery and finance reports with exports.', paths: ['/internal/reports'] },

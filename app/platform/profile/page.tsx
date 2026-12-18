@@ -3,7 +3,8 @@ import { PlatformLayout } from '@/app/platform/_components/platform-layout';
 import { requirePlatformPage } from '@/components/rbac/platform-guard';
 import { findOwnProfile } from '@/services/platform/profile';
 import { LOGIN } from '@/constants/routes';
-import { NameForm, PasswordForm } from './_components/profile-forms';
+import { PasswordForm } from '@/components/auth/password-form';
+import { NameForm } from './_components/profile-forms';
 
 // The logged-in LAP IT account's own details.
 export default async function ProfilePage() {

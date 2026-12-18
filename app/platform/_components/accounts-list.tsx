@@ -68,7 +68,7 @@ export function AccountsList({ title, rows, base, selfId, forceLogOut: showForce
           return (
             <li key={u.id} className="px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                <div className={cn('w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0', u.status === 'active' ? 'bg-[#c8151d]' : 'bg-gray-400')}>
+                <div className={cn('w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0', u.status === 'active' ? 'bg-primary' : 'bg-gray-400')}>
                   {initials}
                 </div>
                 <div className="min-w-0">
@@ -83,7 +83,7 @@ export function AccountsList({ title, rows, base, selfId, forceLogOut: showForce
               {!deactivated && !self && (
                 <div className="flex gap-2">
                   {suspended ? (
-                    <button disabled={busy === u.id} onClick={() => setStatus(u, 'active')} className="h-9 px-4 rounded-lg bg-[#2a2322] text-white text-sm font-medium hover:bg-[#3d3432] disabled:opacity-40">Reactivate</button>
+                    <button disabled={busy === u.id} onClick={() => setStatus(u, 'active')} className="h-9 px-4 rounded-lg bg-brand-ink text-white text-sm font-medium hover:bg-[#3d3432] disabled:opacity-40">Reactivate</button>
                   ) : (
                     <button disabled={busy === u.id} onClick={() => setStatus(u, 'suspended')} className="h-9 px-4 rounded-lg border border-[#dc2626] text-[#dc2626] text-sm font-medium hover:bg-red-50 disabled:opacity-40">Suspend</button>
                   )}
