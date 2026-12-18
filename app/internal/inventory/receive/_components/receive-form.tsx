@@ -15,9 +15,12 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
-import { CARD, FIELD, LABEL, apiMessage, peso } from '@/app/internal/catalog/_components/form-styles';
+import { CARD, FIELD, apiMessage, peso } from '@/app/internal/catalog/_components/form-styles';
+import { useApprovalLimit } from '@/hooks/use-approval-limit';
+import { limitPeso, needsApproval, receiveRule } from '@/lib/receiving-approval';
 import { inventoryHref } from '@/app/internal/inventory/_components/branch-picker';
-import { ProductScanBox, type ScanMessage } from './product-scan-box';
+import { Field } from '@/app/internal/inventory/_components/field';
+import { ProductScanBox, type ScanMessage } from '@/app/internal/inventory/_components/product-scan-box';
 import { LINE_COLUMNS, ReceiveLineRow } from './receive-line-row';
 
 /** Same limit as receiveSchema. */
@@ -26,16 +29,6 @@ const TOO_MANY: ScanMessage = { text: `One delivery can hold ${MAX_LINES} lines.
 
 /** Now in Manila (UTC+8) as the value of a datetime-local input ('YYYY-MM-DDTHH:mm'). */
 const manilaNowInput = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 16);
-
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
-  return (
-    <label className="block min-w-0">
-      <span className={LABEL}>{label}</span>
-      <div className="mt-1">{children}</div>
-      {error && <p className="mt-1 text-sm text-destructive">{error}</p>}
-    </label>
-  );
-}
 
 type Props = { branch: InventoryBranch; products: StockRow[]; suppliers: ReceivingSupplier[] };
 
@@ -63,6 +56,9 @@ export function ReceiveForm({ branch, products: initial, suppliers }: Props) {
   const receivedDay = receivedAt.slice(0, 10);
   const todo = lines.filter((l) => Object.keys(lineErrors(l, unitOf(l), receivedDay)).length > 0).length;
   const totalCents = lines.reduce((sum, l) => sum + (lineTotalCents(l, unitOf(l)) ?? 0), 0);
+  const { data: limitCents } = useApprovalLimit();
+  // The server decides again on save; this only sets the words.
+  const willWait = limitCents !== undefined && needsApproval(totalCents, limitCents);
 
   useWarnBeforeLeaving(!isSaved && (lines.length > 0 || !!receiptNo || !!note), 'This delivery is not saved yet.');
 
@@ -78,7 +74,11 @@ export function ReceiveForm({ branch, products: initial, suppliers }: Props) {
     clearErrors(`${r.key}.quantity`);
     const quantity = r.lines.find((l) => l.key === r.key)?.quantity;
     setMessage({
-      text: !r.isRepeat ? `${p.name} added.` : p.unit === 'kg' ? `${p.name} is already on the list. Update its weight.` : `${p.name}: quantity is now ${quantity}.`,
+      text: !r.isRepeat
+        ? `${p.name} added.`
+        : p.unit === 'kg'
+          ? `${p.name} is already on the list. Update its weight.`
+          : `${p.name}: quantity is now ${quantity}.`,
     });
     // Counted items stay in the box for the next scan; a weight has to be typed.
     if (how === 'search' || p.unit === 'kg') focusLater(`[data-line="${r.key}"] input`);
@@ -121,6 +121,7 @@ export function ReceiveForm({ branch, products: initial, suppliers }: Props) {
     e.preventDefault();
     setFormError('');
     const next: Record<string, string> = {};
+    if (!supplierId) next.supplierId = 'Pick a supplier';
     if (!receiptNo.trim()) next.receiptNo = "Enter the supplier's receipt number";
     if (!receivedAt) next.receivedAt = 'Enter the date and time received';
     for (const l of lines) {
@@ -137,7 +138,7 @@ export function ReceiveForm({ branch, products: initial, suppliers }: Props) {
     save.mutate(
       {
         branchId: branch.id,
-        ...(supplierId ? { supplierId } : {}),
+        supplierId,
         receiptNo: receiptNo.trim(),
         receivedAt: new Date(`${receivedAt}:00+08:00`).toISOString(),
         ...(note.trim() ? { note: note.trim() } : {}),
@@ -150,9 +151,11 @@ export function ReceiveForm({ branch, products: initial, suppliers }: Props) {
         })),
       },
       {
-        onSuccess: ({ number }) => {
+        onSuccess: ({ number, status }) => {
           setIsSaved(true);
-          toast.success(`Received as ${number}`);
+          if (status === 'awaiting_approval')
+            toast.success(`Saved as ${number}. Waiting for approval because it is over ${limitPeso(limitCents ?? 0)}.`);
+          else toast.success(`Received as ${number}`);
           router.replace(back);
         },
         onError: (err) => {
@@ -171,7 +174,7 @@ export function ReceiveForm({ branch, products: initial, suppliers }: Props) {
       <PageHeader eyebrow={branch.name} title="Receive stock" description="Fields marked * are required." />
 
       <section aria-label="Delivery details" className={cn(CARD, 'mb-4 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4')}>
-        <Field label="Supplier" error={errors.supplierId}>
+        <Field label="Supplier *" error={errors.supplierId}>
           <select
             aria-label="Supplier"
             aria-invalid={errors.supplierId ? true : undefined}
@@ -182,7 +185,7 @@ export function ReceiveForm({ branch, products: initial, suppliers }: Props) {
               clearErrors('supplierId');
             }}
           >
-            <option value="">No supplier</option>
+            <option value="">Pick a supplier</option>
             {suppliers.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -217,7 +220,14 @@ export function ReceiveForm({ branch, products: initial, suppliers }: Props) {
           />
         </Field>
         <Field label="Note" error={errors.note}>
-          <input aria-label="Note" className={cn(FIELD, 'h-11')} maxLength={500} placeholder="Optional" value={note} onChange={(e) => setNote(e.target.value)} />
+          <input
+            aria-label="Note"
+            className={cn(FIELD, 'h-11')}
+            maxLength={500}
+            placeholder="Optional"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
         </Field>
       </section>
 
@@ -228,7 +238,10 @@ export function ReceiveForm({ branch, products: initial, suppliers }: Props) {
           <p className="px-4 py-10 text-center text-muted-foreground">No products yet. Scan a barcode or search to add the first one.</p>
         ) : (
           <>
-            <div aria-hidden className={cn('hidden gap-3 bg-muted px-4 py-2.5 text-sm font-semibold text-muted-foreground xl:grid', LINE_COLUMNS)}>
+            <div
+              aria-hidden
+              className={cn('hidden gap-3 bg-muted px-4 py-2.5 text-sm font-semibold text-muted-foreground xl:grid', LINE_COLUMNS)}
+            >
               <span>Product</span>
               <span>Quantity *</span>
               <span>Unit cost *</span>
@@ -276,7 +289,16 @@ export function ReceiveForm({ branch, products: initial, suppliers }: Props) {
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">
-              {lines.length === 0 ? 'Add at least one product' : todo > 0 ? `${todo} still ${todo === 1 ? 'needs' : 'need'} details` : 'All lines are filled in'}
+              {lines.length === 0
+                ? 'Add at least one product'
+                : todo > 0
+                  ? `${todo} still ${todo === 1 ? 'needs' : 'need'} details`
+                  : 'All lines are filled in'}
+            </p>
+          )}
+          {limitCents !== undefined && (
+            <p className={willWait ? 'text-sm font-medium text-brand-ink' : 'text-sm text-muted-foreground'}>
+              {receiveRule(totalCents, limitCents)}
             </p>
           )}
         </div>
@@ -284,7 +306,7 @@ export function ReceiveForm({ branch, products: initial, suppliers }: Props) {
           <Link href={back}>Cancel</Link>
         </Button>
         <LoadingButton type="submit" className="h-11 flex-1 px-8 sm:flex-none" isLoading={save.isPending || isSaved} loadingText="Saving…">
-          Receive
+          {willWait ? 'Save for approval' : 'Post to stock'}
         </LoadingButton>
       </div>
     </form>

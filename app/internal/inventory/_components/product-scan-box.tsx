@@ -6,7 +6,7 @@ import { useState, type RefObject } from 'react';
 import { ScanBarcode } from 'lucide-react';
 import type { StockRow } from '@/types/inventory';
 import { formatQty } from '@/schema/inventory';
-import { looksLikeBarcode, matchCode, searchProducts } from '@/lib/receive-lines';
+import { looksLikeBarcode, matchCode, searchProducts } from '@/lib/product-search';
 import { ProductThumb } from '@/components/product-thumb';
 import { cn } from '@/lib/utils';
 
