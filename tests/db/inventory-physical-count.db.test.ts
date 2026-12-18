@@ -80,7 +80,7 @@ afterAll(async () => {
 describe('startCount', () => {
   it('snapshots expected = non-expired on hand for every product of the branch; nothing counted yet', async () => {
     countA = (await startCount(admin, A)).id;
-    const c = await getCount(admin, countA);
+    const c = await getCount(admin, countA, true);
     expect(c).toMatchObject({ id: countA, branchId: A, status: 'in_progress', completedAt: null });
     expect(c.lines).toHaveLength(3);
     const line = (id: string) => c.lines.find((l) => l.branchProductId === id)!;
@@ -109,26 +109,26 @@ describe('startCount', () => {
   });
 
   it('lists the counts of a branch, newest first', async () => {
-    const { counts } = await listCounts(admin, A);
+    const { counts } = await listCounts(admin, A, true);
     expect(counts[0]).toMatchObject({ id: countA, status: 'in_progress', lineCount: 3, countedCount: 0 });
   });
 });
 
 describe('branch scope', () => {
   it('staff of another branch get 403 on list, view, start, save and complete', async () => {
-    expect((await failure(listCounts(staffB, A))).status).toBe(403);
-    expect((await failure(getCount(staffB, countA))).status).toBe(403);
+    expect((await failure(listCounts(staffB, A, true))).status).toBe(403);
+    expect((await failure(getCount(staffB, countA, true))).status).toBe(403);
     expect((await failure(startCount(staffB, A))).status).toBe(403);
     expect((await failure(saveCountLines(staffB, countA, [{ branchProductId: kgA, counted: '1' }]))).status).toBe(403);
     expect((await failure(completeCount(staffB, countA, []))).status).toBe(403);
-    expect((await getCount(admin, countA)).lines.every((l) => l.countedQty === null)).toBe(true);
+    expect((await getCount(admin, countA, true)).lines.every((l) => l.countedQty === null)).toBe(true);
   });
 });
 
 describe('saveCountLines', () => {
   it('a sale after the start does not change expected (accepted: expected is the snapshot at start)', async () => {
     await prisma.$transaction((tx) => takeStock(tx, { branchProductId: kgA, quantity: 200, type: 'sale', userId: admin.id }));
-    const c = await getCount(admin, countA);
+    const c = await getCount(admin, countA, true);
     expect(c.lines.find((l) => l.branchProductId === kgA)?.expectedQty).toBe(1500);
   });
 
@@ -137,13 +137,13 @@ describe('saveCountLines', () => {
       { branchProductId: kgA, counted: '1.2' },
       { branchProductId: pcA, counted: '16' },
     ]);
-    let c = await getCount(admin, countA);
+    let c = await getCount(admin, countA, true);
     expect(c.lines.find((l) => l.branchProductId === kgA)?.countedQty).toBe(1200);
     expect(c.lines.find((l) => l.branchProductId === pcA)?.countedQty).toBe(16);
 
     await saveCountLines(admin, countA, [{ branchProductId: pcA, counted: null }]);
     expect((await prisma.physicalCountLine.findFirstOrThrow({ where: { physicalCountId: countA, branchProductId: pcA } })).countedQty).toBeNull();
-    c = await getCount(admin, countA);
+    c = await getCount(admin, countA, true);
     expect(c.lines.find((l) => l.branchProductId === pcA)?.countedQty).toBeNull();
     await saveCountLines(admin, countA, [{ branchProductId: pcA, counted: '16' }]);
   });
@@ -155,11 +155,12 @@ describe('saveCountLines', () => {
 });
 
 describe('completeCount', () => {
-  it('with an uncounted line answers 400 and changes nothing', async () => {
-    const err = await failure(completeCount(admin, countA, []));
+  it('with nothing counted answers 400 and changes nothing', async () => {
+    const bCount = (await listCounts(admin, B, true)).counts[0].id;
+    const err = await failure(completeCount(admin, bCount, []));
     expect(err.status).toBe(400);
-    expect((await prisma.physicalCount.findUniqueOrThrow({ where: { id: countA } })).status).toBe('in_progress');
-    expect(await prisma.inventoryMovement.count({ where: { physicalCountId: countA } })).toBe(0);
+    expect((await prisma.physicalCount.findUniqueOrThrow({ where: { id: bCount } })).status).toBe('in_progress');
+    expect(await prisma.inventoryMovement.count({ where: { physicalCountId: bCount } })).toBe(0);
   });
 
   it('counted > expected with no batch and no expiry date answers 400 "Enter an expiry date"; nothing changes', async () => {
@@ -179,7 +180,7 @@ describe('completeCount', () => {
 
   it('Save keeps a line\'s expiry date (it survives a reload)', async () => {
     await saveCountLines(admin, countA, [{ branchProductId: noneA, counted: '3', expiryDate: addDays(30) }]);
-    const line = (await getCount(admin, countA)).lines.find((l) => l.branchProductId === noneA)!;
+    const line = (await getCount(admin, countA, true)).lines.find((l) => l.branchProductId === noneA)!;
     expect(line).toMatchObject({ countedQty: 3, expiryDate: addDays(30) });
   });
 
@@ -225,20 +226,39 @@ describe('completeCount', () => {
   it('a completed count cannot be edited or completed again (409)', async () => {
     expect((await failure(saveCountLines(admin, countA, [{ branchProductId: kgA, counted: '5' }]))).status).toBe(409);
     expect((await failure(completeCount(admin, countA, []))).status).toBe(409);
-    expect((await getCount(admin, countA)).lines.find((l) => l.branchProductId === kgA)?.countedQty).toBe(1200);
+    expect((await getCount(admin, countA, true)).lines.find((l) => l.branchProductId === kgA)?.countedQty).toBe(1200);
+  });
+
+  it('products not counted keep their stock; the count is labelled and priced by what was counted', async () => {
+    const id = (await startCount(admin, A)).id;
+    await prisma.product.updateMany({ where: { sku: `${CODE}2` }, data: { costPriceCents: 5000 } });
+    const before = await listStockLevels(admin, A);
+    expect(await completeCount(admin, id, [{ branchProductId: pcA, counted: '15' }])).toEqual({ id, corrections: 1 });
+    const after = await listStockLevels(admin, A);
+    const onHand = (rows: typeof after, bp: string) => rows.find((l) => l.branchProductId === bp)?.onHand;
+    expect(onHand(after, pcA)).toBe(15);
+    expect([onHand(after, kgA), onHand(after, noneA)]).toEqual([onHand(before, kgA), onHand(before, noneA)]);
+    expect(await prisma.inventoryMovement.count({ where: { physicalCountId: id } })).toBe(1);
+    expect((await listCounts(admin, A, true)).counts[0]).toMatchObject({ id, lineCount: 3, countedCount: 1, label: 'No category', differenceCents: -5000 });
+    expect((await listCounts(admin, A, false)).counts[0].differenceCents).toBeNull();
+    expect((await getCount(admin, id, false)).lines.every((l) => l.unitCostCents === null)).toBe(true);
+    await prisma.physicalCount.delete({ where: { id } }).catch(async () => {
+      await prisma.inventoryMovement.deleteMany({ where: { physicalCountId: id } });
+      await prisma.physicalCount.delete({ where: { id } });
+    });
   });
 
   it('a new count can start once the last one is completed', async () => {
     const next = await startCount(admin, A);
-    const c = await getCount(admin, next.id);
+    const c = await getCount(admin, next.id, true);
     expect(c.lines.find((l) => l.branchProductId === kgA)?.expectedQty).toBe(1000);
-    const { counts } = await listCounts(admin, A);
+    const { counts } = await listCounts(admin, A, true);
     expect(counts.map((x) => x.status)).toEqual(['in_progress', 'completed']);
     expect(counts[1]).toMatchObject({ id: countA, countedCount: 3, differenceCount: 3 });
   });
 
   it('counting 0 takes everything; lower than today\'s stock allows → 409 and nothing changes', async () => {
-    const bCount = (await listCounts(admin, B)).counts[0].id;
+    const bCount = (await listCounts(admin, B, true)).counts[0].id;
     await stockIn(kgB, 400, addDays(4));
     // Expected at B was 0 (snapshot before stock arrived). Counting 0 → no change needed.
     const r = await completeCount(admin, bCount, [{ branchProductId: kgB, counted: '0' }]);
@@ -250,5 +270,52 @@ describe('completeCount', () => {
     expect(err.status).toBe(409);
     expect((await prisma.physicalCount.findUniqueOrThrow({ where: { id: second } })).status).toBe('in_progress');
     expect(await prisma.inventoryMovement.count({ where: { physicalCountId: second } })).toBe(0);
+  });
+});
+
+describe('waiting deliveries block a count', () => {
+  let C: string;
+  let bpC: string;
+  let supplierId: string;
+  const waiting: string[] = [];
+
+  beforeAll(async () => {
+    C = (await prisma.branch.create({ data: { code: `${CODE}C`, name: `${TAG} C`, phone: '09170000000', status: 'paused', deliveryEnabled: false, pickupEnabled: false }, select: { id: true } })).id;
+    const product = await prisma.product.create({
+      data: {
+        sku: `${CODE}9`, name: `${TAG} 9`, posName: `${TAG} 9`, unit: 'piece', soldByWeight: false, storage: 'fresh', specialDiscountEligible: false, isActive: true,
+        branchProducts: { create: [{ branchId: C, priceCents: 100, isAvailable: true, reorderPoint: 0 }] },
+      },
+      select: { branchProducts: { select: { id: true } } },
+    });
+    bpC = product.branchProducts[0].id;
+    supplierId = (await prisma.supplier.create({ data: { name: `${TAG} Mintal`, status: 'active' }, select: { id: true } })).id;
+    for (const [i, sup] of [supplierId, null].entries()) {
+      const r = await prisma.receiving.create({
+        data: { number: `RCV-${CODE}C-${i}`, branchId: C, supplierId: sup, receiptNo: `W${i}`, status: 'awaiting_approval', receivedById: admin.id, receivedAt: new Date() },
+        select: { id: true },
+      });
+      waiting.push(r.id);
+    }
+  });
+
+  afterAll(async () => {
+    await prisma.physicalCount.deleteMany({ where: { branchId: C } });
+    await prisma.receiving.deleteMany({ where: { id: { in: waiting } } });
+    await prisma.supplier.deleteMany({ where: { id: supplierId } });
+    await prisma.branchProduct.deleteMany({ where: { id: bpC } });
+    await prisma.branch.deleteMany({ where: { id: C } });
+  });
+
+  it('answers 409 naming the waiting suppliers, then starts once they are decided', async () => {
+    const err = await failure(startCount(admin, C));
+    expect([err.status, err.message]).toEqual([409, `Approve or reject the 2 waiting deliveries first (${TAG} Mintal, No supplier).`]);
+    expect(await prisma.physicalCount.count({ where: { branchId: C } })).toBe(0);
+
+    await prisma.receiving.update({ where: { id: waiting[1] }, data: { status: 'rejected' } });
+    expect((await failure(startCount(admin, C))).message).toBe(`Approve or reject the 1 waiting delivery first (${TAG} Mintal).`);
+
+    await prisma.receiving.update({ where: { id: waiting[0] }, data: { status: 'posted' } });
+    expect((await startCount(admin, C)).id).toBeTruthy();
   });
 });

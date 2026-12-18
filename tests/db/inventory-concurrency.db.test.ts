@@ -10,6 +10,7 @@ import { completeCount, startCount } from '../../services/inventory/physical-cou
 import { receiveStock } from '../../services/inventory/receiving';
 import { addStock } from '../../services/inventory/stock';
 import { manilaToday } from '../../lib/manila-date';
+import { testSupplierId } from './test-supplier';
 
 const STAMP = Date.now().toString();
 const TAG = `ZZ lock ${STAMP}`;
@@ -41,7 +42,14 @@ beforeAll(async () => {
   const product = (sku: string) =>
     prisma.product.create({
       data: {
-        sku, name: `${TAG} ${sku}`, posName: `${TAG} ${sku}`, unit: 'piece', soldByWeight: false, storage: 'fresh', specialDiscountEligible: false, isActive: true,
+        sku,
+        name: `${TAG} ${sku}`,
+        posName: `${TAG} ${sku}`,
+        unit: 'piece',
+        soldByWeight: false,
+        storage: 'fresh',
+        specialDiscountEligible: false,
+        isActive: true,
         branchProducts: { create: [{ branchId: A, priceCents: 30000, isAvailable: true, reorderPoint: 0 }] },
       },
       select: { branchProducts: { select: { id: true } } },
@@ -49,7 +57,16 @@ beforeAll(async () => {
   const ids = [(await product(`${CODE}1`)).branchProducts[0].id, (await product(`${CODE}2`)).branchProducts[0].id].sort();
   [lo, hi] = ids;
   for (const id of ids) {
-    await prisma.$transaction((tx) => addStock(tx, { branchProductId: id, quantity: 1000, expiryDate: addDays(30), type: 'adjustment', reason: 'fixture', userId: admin.id }));
+    await prisma.$transaction((tx) =>
+      addStock(tx, {
+        branchProductId: id,
+        quantity: 1000,
+        expiryDate: addDays(30),
+        type: 'adjustment',
+        reason: 'fixture',
+        userId: admin.id,
+      }),
+    );
   }
 }, 60_000);
 
@@ -69,27 +86,45 @@ afterAll(async () => {
 
 describe('a long delivery', () => {
   it('saves 40 lines, which takes longer than the default 5 seconds on a slow link', async () => {
-    const lines = Array.from({ length: 40 }, (_, i) => ({ branchProductId: i % 2 ? hi : lo, quantity: '1', unitCost: '10', expiryDate: addDays(40 + i) }));
-    const { id } = await receiveStock(admin, { branchId: A, receiptNo: `DR-${STAMP}-long`, receivedAt: new Date().toISOString(), lines });
+    const lines = Array.from({ length: 40 }, (_, i) => ({
+      branchProductId: i % 2 ? hi : lo,
+      quantity: '1',
+      unitCost: '10',
+      expiryDate: addDays(40 + i),
+    }));
+    const { id } = await receiveStock(admin, {
+      branchId: A,
+      supplierId: await testSupplierId(),
+      receiptNo: `DR-${STAMP}-long`,
+      receivedAt: new Date().toISOString(),
+      lines,
+    });
     expect(await prisma.receivingLine.count({ where: { receivingId: id } })).toBe(40);
   }, 70_000);
 });
 
 describe('receiving vs count completion on the same products', () => {
   it('never answers 500: both finish, or the loser gets 409', async () => {
+    const supplierId = await testSupplierId();
     const statuses: number[] = [];
     for (let i = 0; i < ROUNDS; i++) {
       // A leftover in-progress count (its completion lost with 409) blocks the next start; clear it.
       await prisma.physicalCount.deleteMany({ where: { branchId: A, status: 'in_progress' } });
       const { id } = await startCount(admin, A);
-      const lines = await prisma.physicalCountLine.findMany({ where: { physicalCountId: id }, select: { branchProductId: true, expectedQty: true } });
+      const lines = await prisma.physicalCountLine.findMany({
+        where: { physicalCountId: id },
+        select: { branchProductId: true, expectedQty: true },
+      });
       const counted = lines.map((l) => ({ branchProductId: l.branchProductId, counted: String(l.expectedQty - 1) }));
       const results = await Promise.all([
         statusOf(() => completeCount(admin, id, counted)),
         sleep(i * 25).then(() =>
           statusOf(() =>
             receiveStock(admin, {
-              branchId: A, receiptNo: `DR-${STAMP}-${i}`, receivedAt: new Date().toISOString(),
+              branchId: A,
+              supplierId,
+              receiptNo: `DR-${STAMP}-${i}`,
+              receivedAt: new Date().toISOString(),
               // Opposite to the lock order: hi first.
               lines: [
                 { branchProductId: hi, quantity: '5', unitCost: '10', expiryDate: addDays(20) },
@@ -101,7 +136,9 @@ describe('receiving vs count completion on the same products', () => {
       ]);
       statuses.push(...results);
     }
-    console.info(`statuses: ${statuses.filter((s) => s === 200).length}×200, ${statuses.filter((s) => s === 409).length}×409, ${statuses.filter((s) => s !== 200 && s !== 409).length}×other`);
+    console.info(
+      `statuses: ${statuses.filter((s) => s === 200).length}×200, ${statuses.filter((s) => s === 409).length}×409, ${statuses.filter((s) => s !== 200 && s !== 409).length}×other`,
+    );
     expect(statuses.filter((s) => s !== 200 && s !== 409)).toEqual([]);
   }, 300_000);
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTIONS, DEFAULT_ROLES, MODULES, expandGrants } from "../../prisma/seed-data";
+import { ACTIONS, DEFAULT_ROLES, MODULES, actionAppliesTo, expandGrants } from "../../prisma/seed-data";
 
 const role = (name: string) => DEFAULT_ROLES.find((r) => r.name === name)!;
 const pairs = (name: string) => expandGrants(role(name).grants, MODULES, ACTIONS).map(([m, a]) => `${m}:${a}`);
@@ -28,8 +28,23 @@ describe("seed data", () => {
     expect(MODULES.find((m) => m.key === "branch_products")?.name).toBe("Branch products");
   });
 
-  it("seeds exactly create, read, update, delete", () => {
-    expect(ACTIONS.map((a) => a.key)).toEqual(["create", "read", "update", "delete"]);
+  it("seeds create, read, update, delete and approve", () => {
+    expect(ACTIONS.map((a) => a.key)).toEqual(["create", "read", "update", "delete", "approve"]);
+  });
+
+  it("makes approve a permission of inventory only", () => {
+    expect(pairs("Admin")).toContain("inventory:approve");
+    expect(pairs("Admin")).not.toContain("orders:approve");
+    expect(actionAppliesTo("approve", "branches")).toBe(false);
+    expect(actionAppliesTo("read", "branches")).toBe(true);
+  });
+
+  it("does not give Branch Manager approve by default", () => {
+    expect(pairs("Branch Manager")).not.toContain("inventory:approve");
+  });
+
+  it("refuses an approve grant on another module", () => {
+    expect(() => expandGrants({ orders: ["approve"] }, MODULES, ACTIONS)).toThrow();
   });
 
   it("gives Admin everything except theme", () => {
@@ -48,13 +63,13 @@ describe("seed data", () => {
 });
 
 describe("expandGrants", () => {
-  it("expands 'all' to every module x action (80 pairs)", () => {
-    expect(pairs("Super Admin")).toHaveLength(80);
+  it("expands 'all' to every module x CRUD action plus inventory approve (81 pairs)", () => {
+    expect(pairs("Super Admin")).toHaveLength(81);
   });
 
-  it("expands 'all_except_theme' to 76 pairs with no theme", () => {
+  it("expands 'all_except_theme' to 77 pairs with no theme", () => {
     const p = pairs("Admin");
-    expect(p).toHaveLength(76);
+    expect(p).toHaveLength(77);
     expect(p.some((x) => x.startsWith("theme:"))).toBe(false);
   });
 

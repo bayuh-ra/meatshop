@@ -5,6 +5,7 @@ import type { SessionUser } from '../../lib/auth/session';
 import { nextItemCode } from '../../lib/item-code';
 import { createProductSchema } from '../../schema/product';
 import { receiveStock } from '../../services/inventory/receiving';
+import { testSupplierId } from './test-supplier';
 import { createProduct, deleteProduct } from '../../services/products';
 
 const TAG = `ZZ code ${Date.now()}`;
@@ -12,7 +13,10 @@ let admin: SessionUser;
 let categoryId: string;
 
 const add = (n: number) =>
-  createProduct(admin, createProductSchema.parse({ posName: `${TAG} ${n}`, name: `${TAG} ${n}`, categoryId, storage: 'fresh', unit: 'kg', price: '380' }));
+  createProduct(
+    admin,
+    createProductSchema.parse({ posName: `${TAG} ${n}`, name: `${TAG} ${n}`, categoryId, storage: 'fresh', unit: 'kg', price: '380' }),
+  );
 
 async function remove(ids: string[]) {
   const bps = (await prisma.branchProduct.findMany({ where: { productId: { in: ids } }, select: { id: true } })).map((b) => b.id);
@@ -25,7 +29,12 @@ async function remove(ids: string[]) {
 beforeAll(async () => {
   const u = await prisma.user.findFirstOrThrow({ where: { userType: 'super_admin' }, select: { id: true, email: true, roleId: true } });
   admin = { id: u.id, email: u.email, userType: 'admin', status: 'active', roleId: u.roleId, branchId: null, roleScope: 'all_branches' };
-  categoryId = (await prisma.category.create({ data: { name: TAG, slug: TAG.toLowerCase().replaceAll(' ', '-'), sortOrder: 999 }, select: { id: true } })).id;
+  categoryId = (
+    await prisma.category.create({
+      data: { name: TAG, slug: TAG.toLowerCase().replaceAll(' ', '-'), sortOrder: 999 },
+      select: { id: true },
+    })
+  ).id;
 });
 
 afterAll(async () => {
@@ -45,7 +54,9 @@ describe('automatic item codes', () => {
     expect(await prisma.product.findUnique({ where: { id: made[1].id } })).toBeNull();
     expect(await prisma.branchProduct.count({ where: { productId: made[1].id } })).toBe(0);
     expect(await prisma.auditLog.findFirst({ where: { entityId: made[1].id, action: 'delete' } })).toMatchObject({
-      userId: admin.id, entity: 'product', oldValues: { sku: made[1].sku, name: expect.stringContaining(TAG) },
+      userId: admin.id,
+      entity: 'product',
+      oldValues: { sku: made[1].sku, name: expect.stringContaining(TAG) },
     });
     expect((await add(4)).sku).toBe(made[1].sku);
     await prisma.auditLog.deleteMany({ where: { entityId: made[1].id } });
@@ -55,11 +66,25 @@ describe('automatic item codes', () => {
     const p = await add(5);
     const bp = await prisma.branchProduct.findFirstOrThrow({ where: { productId: p.id }, select: { id: true, branchId: true } });
     const r = await receiveStock(admin, {
-      branchId: bp.branchId, receiptNo: 'DEL-TEST', receivedAt: new Date().toISOString(),
-      lines: [{ branchProductId: bp.id, quantity: '1', unitCost: '10', expiryDate: new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10) }],
+      branchId: bp.branchId,
+      supplierId: await testSupplierId(),
+      receiptNo: 'DEL-TEST',
+      receivedAt: new Date().toISOString(),
+      lines: [
+        {
+          branchProductId: bp.id,
+          quantity: '1',
+          unitCost: '10',
+          expiryDate: new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10),
+        },
+      ],
     });
     try {
-      await expect(deleteProduct(admin, p.id)).rejects.toMatchObject({ status: 409, code: 'IN_USE', message: expect.stringContaining('1 delivery and 1 stock movement') });
+      await expect(deleteProduct(admin, p.id)).rejects.toMatchObject({
+        status: 409,
+        code: 'IN_USE',
+        message: expect.stringContaining('1 delivery and 1 stock movement'),
+      });
       expect(await prisma.branchProduct.count({ where: { productId: p.id } })).toBeGreaterThan(0);
     } finally {
       await prisma.inventoryMovement.deleteMany({ where: { branchProductId: bp.id } });

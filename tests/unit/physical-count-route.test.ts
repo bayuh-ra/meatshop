@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpError } from '../../lib/http';
 
 const requirePermission = vi.fn();
+const can = vi.fn();
 const svc = { listCounts: vi.fn(), startCount: vi.fn(), getCount: vi.fn(), saveCountLines: vi.fn(), completeCount: vi.fn() };
-vi.mock('../../lib/rbac/can', () => ({ requirePermission: (...a: unknown[]) => requirePermission(...a) }));
+vi.mock('../../lib/rbac/can', () => ({ requirePermission: (...a: unknown[]) => requirePermission(...a), can: (...a: unknown[]) => can(...a) }));
 vi.mock('../../services/inventory/physical-counts', () => ({
   listCounts: (...a: unknown[]) => svc.listCounts(...a),
   startCount: (...a: unknown[]) => svc.startCount(...a),
@@ -27,6 +28,7 @@ describe('/api/admin/inventory/physical-counts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     requirePermission.mockResolvedValue(ACTOR);
+    can.mockResolvedValue(false);
     svc.listCounts.mockResolvedValue({ counts: [] });
     svc.startCount.mockResolvedValue({ id: ID });
     svc.getCount.mockResolvedValue({ id: ID, lines: [] });
@@ -38,7 +40,8 @@ describe('/api/admin/inventory/physical-counts', () => {
     const res = await LIST(req('GET', undefined, `http://localhost/x?branchId=${ID}`), noCtx);
     expect(requirePermission).toHaveBeenCalledWith('inventory', 'read');
     expect(res.status).toBe(200);
-    expect(svc.listCounts).toHaveBeenCalledWith(ACTOR, ID);
+    expect(can).toHaveBeenCalledWith(ACTOR, 'products', 'read'); // who may see costs
+    expect(svc.listCounts).toHaveBeenCalledWith(ACTOR, ID, false);
     expect((await LIST(req('GET'), noCtx)).status).toBe(400);
   });
 
@@ -53,7 +56,7 @@ describe('/api/admin/inventory/physical-counts', () => {
   it('GET one count needs inventory:read; a bad id answers 400', async () => {
     expect((await VIEW(req('GET'), ctx())).status).toBe(200);
     expect(requirePermission).toHaveBeenCalledWith('inventory', 'read');
-    expect(svc.getCount).toHaveBeenCalledWith(ACTOR, ID);
+    expect(svc.getCount).toHaveBeenCalledWith(ACTOR, ID, false);
     expect((await VIEW(req('GET'), ctx('nope'))).status).toBe(400);
   });
 
