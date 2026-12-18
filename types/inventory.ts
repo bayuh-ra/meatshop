@@ -10,7 +10,15 @@ export const ADJUST_REASONS = ['adjustment', 'wastage'] as const;
 export type AdjustReason = (typeof ADJUST_REASONS)[number];
 
 export const MOVEMENT_TYPES = [
-  'receiving', 'sale', 'refund_restock', 'adjustment', 'wastage', 'expiry_write_off', 'count_correction', 'transfer_out', 'transfer_in',
+  'receiving',
+  'sale',
+  'refund_restock',
+  'adjustment',
+  'wastage',
+  'expiry_write_off',
+  'count_correction',
+  'transfer_out',
+  'transfer_in',
 ] as const satisfies readonly MovementType[];
 
 export const MOVEMENT_LABEL: Record<MovementType, string> = {
@@ -62,6 +70,7 @@ export type MovementRow = {
   productId: string;
   sku: string;
   name: string;
+  photoUrl: string | null;
   unit: ProductUnit;
   type: MovementType;
   /** Signed: + in, − out. */
@@ -70,7 +79,14 @@ export type MovementRow = {
   byName: string | null;
 };
 
-/** One posted receiving in the Receiving list. */
+export type ReceivingStatus = 'posted' | 'awaiting_approval' | 'rejected';
+export const RECEIVING_STATUS_LABEL: Record<ReceivingStatus, string> = {
+  posted: 'Posted',
+  awaiting_approval: 'Awaiting approval',
+  rejected: 'Rejected',
+};
+
+/** One receiving in the Receiving list (any status). */
 export type ReceivingRow = {
   id: string;
   number: string;
@@ -82,6 +98,36 @@ export type ReceivingRow = {
   /** Sum of quantity x unit cost over the lines, in cents. */
   totalCents: number;
   receivedByName: string | null;
+  status: ReceivingStatus;
+  /** What came in, for the Items column. quantity is in base units (grams for kg). */
+  items: { name: string; quantity: number; unit: ProductUnit }[];
+  /** Who approved or rejected it; null while it waits or when it posted straight away. */
+  decidedByName: string | null;
+};
+
+/** One product line of a receiving, for the delivery panel. */
+export type ReceivingLineRow = {
+  id: string;
+  sku: string;
+  name: string;
+  photoUrl: string | null;
+  unit: ProductUnit;
+  /** Base units: grams for kg products. */
+  quantity: number;
+  unitCostCents: number;
+  totalCents: number;
+  batchCode: string | null;
+  /** 'YYYY-MM-DD' */
+  expiryDate: string;
+  /** 'YYYY-MM-DD' Manila date of the delivery: the start of the freshness bar. */
+  receivedDay: string;
+};
+
+export type ReceivingDetail = ReceivingRow & {
+  lines: ReceivingLineRow[];
+  /** When its stock was added; null while it waits or when rejected. */
+  postedAt: string | null;
+  rejectReason: string | null;
 };
 
 /** An active supplier the receive dialog may pick. */
@@ -101,13 +147,24 @@ export type CountRow = {
   countedCount: number;
   /** Counted lines whose quantity differs from expected. */
   differenceCount: number;
+  /** What was counted: one category, 'All products' or 'Several categories'. */
+  label: string;
+  /** Cost of the differences at today's costs. null when the user may not see costs. */
+  differenceCents: number | null;
 };
 
 /** One product line of a physical count. Quantities are base units. */
 export type CountLine = {
   branchProductId: string;
   sku: string;
+  barcode: string | null;
   name: string;
+  /** The first photo, if there is one. */
+  photoUrl: string | null;
+  /** Main category (not the subcategory). */
+  categoryName: string;
+  /** Cost per kg or piece. null when not known, or when the user may not see costs. */
+  unitCostCents: number | null;
   unit: ProductUnit;
   /** On hand (non-expired) when the count started. */
   expectedQty: number;
@@ -124,32 +181,52 @@ export type CountLine = {
   expiryDate: string | null;
 };
 
-export type CountDetail = Omit<CountRow, 'lineCount' | 'countedCount' | 'differenceCount'> & { branchId: string; lines: CountLine[] };
+export type CountDetail = Omit<CountRow, 'lineCount' | 'countedCount' | 'differenceCount' | 'label' | 'differenceCents'> & {
+  branchId: string;
+  lines: CountLine[];
+};
 
 // ---- Transfers ----
 
 export const TRANSFER_STATUSES = ['requested', 'dispatched', 'received', 'cancelled'] as const;
 export type TransferStatus = (typeof TRANSFER_STATUSES)[number];
-export const TRANSFER_ACTIONS = ['dispatch', 'decline', 'receive'] as const;
+// cancel: the requesting branch withdraws a request to a location (nobody there can decline it).
+export const TRANSFER_ACTIONS = ['dispatch', 'decline', 'receive', 'cancel'] as const;
 export type TransferAction = (typeof TRANSFER_ACTIONS)[number];
 
 export const TRANSFER_STATUS_LABEL: Record<TransferStatus, string> = {
   requested: 'Requested',
-  dispatched: 'Dispatched',
+  dispatched: 'Sent',
   received: 'Received',
   cancelled: 'Declined',
 };
 
-/** One product of a transfer. quantity is base units (grams when unit = kg). */
-export type TransferLine = { productId: string; sku: string; name: string; unit: ProductUnit; quantity: number };
+/**
+ * One product of a transfer. quantity (requested or sent) and receivedQty are base units (grams when unit = kg).
+ * receivedQty is set once received; from a location it can differ from quantity (0 = not sent).
+ */
+export type TransferLine = {
+  id: string;
+  productId: string;
+  sku: string;
+  name: string;
+  unit: ProductUnit;
+  quantity: number;
+  receivedQty: number | null;
+  /** Lots taken from the sending branch (or entered on receiving from a location). */
+  batches: { quantity: number; expiryDate: string }[];
+};
+
+/** store = a shop branch; storage = a location (label only: nobody there uses the app). */
+export type TransferSide = { id: string; name: string; type: 'store' | 'storage' };
 
 /** One transfer in or out of a branch. */
 export type TransferRow = {
   id: string;
   number: string;
   status: TransferStatus;
-  fromBranch: { id: string; name: string };
-  toBranch: { id: string; name: string };
+  fromBranch: TransferSide;
+  toBranch: TransferSide;
   note: string | null;
   createdAt: string;
   requestedByName: string | null;
@@ -163,4 +240,4 @@ export type TransferRow = {
 };
 
 /** A branch a transfer may go to or come from. */
-export type TransferBranch = { id: string; name: string };
+export type TransferBranch = TransferSide;
