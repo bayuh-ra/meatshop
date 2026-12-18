@@ -14,4 +14,5 @@ export const queryKeys = {
   myAccount: ['shop', 'my-account'] as const,
   pricing: ['admin', 'pricing'] as const,
   inventory: ['admin', 'inventory'] as const,
+  audit: ['admin', 'audit'] as const,
 };
