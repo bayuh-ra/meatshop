@@ -40,9 +40,11 @@ test("a location is added with a name and can be picked for transfers", async ({
   await expect(page.getByRole("row", { name: new RegExp(`${NAME} 2`) })).toBeVisible({ timeout: 40_000 });
 
   await page.goto("/internal/inventory?tab=transfers");
-  await page.getByRole("button", { name: /send/i }).first().click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("option", { name: `${NAME} 2` })).toBeAttached();
+  await page.getByLabel("Branch", { exact: true }).selectOption({ index: 1 });
+  await page.waitForURL(/branch=/);
+  await page.getByRole("link", { name: "Send stock" }).click();
+  const form = page.getByRole("form", { name: "Send stock" });
+  await expect(form.getByLabel("Send to").getByRole("option", { name: `${NAME} 2` })).toBeAttached();
   await page.screenshot({ path: "test-results/location-transfer.png" });
   await context.close();
 });
