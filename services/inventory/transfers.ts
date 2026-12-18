@@ -7,6 +7,8 @@
 // - A dispatched transfer can't be cancelled; no partial receipt (Ruling 6).
 //
 // Who may act: the sending side sends, dispatches and declines; the receiving side requests and receives.
+// From a location (type storage, label only: nobody there uses the app) the requesting branch receives what arrived
+// (location-requests.ts) or cancels; stock is never sent to a location.
 // Branch staff act only for their own branch; Admins act for any branch. The destination must sell the product
 // (checked when the transfer is made and again on dispatch and receive).
 // Locks: the transfer row first (SELECT … FOR UPDATE), then branch products sorted by id (the order every
@@ -26,6 +28,7 @@ import {
   findTransferBranchOptions,
   findTransferBranches,
   findTransferForAction,
+  findTransfer,
   findTransferLines,
   findTransfers,
   insertTransfer,
@@ -57,36 +60,65 @@ const wrongStatus = (status: TransferStatus, action: TransferAction) =>
     409,
     'TRANSFER_STATUS',
     action === 'decline' && status === 'dispatched'
-      ? "A dispatched transfer can't be cancelled"
+      ? "A sent transfer can't be cancelled"
       : `This transfer is already ${TRANSFER_STATUS_LABEL[status].toLowerCase()}. Refresh the page.`,
   );
 
-const byId = <T extends { branchProductId: string }>(a: T, b: T) => (a.branchProductId < b.branchProductId ? -1 : a.branchProductId > b.branchProductId ? 1 : 0);
+const byId = <T extends { branchProductId: string }>(a: T, b: T) =>
+  a.branchProductId < b.branchProductId ? -1 : a.branchProductId > b.branchProductId ? 1 : 0;
 
-export async function listTransfers(actor: SessionUser, branchId: string): Promise<{ transfers: TransferRow[]; branches: TransferBranch[] }> {
+type TransferFound = NonNullable<Awaited<ReturnType<typeof findTransfer>>>;
+
+/** What arrived on a received line (the sum of its batches); null until received. */
+const receivedQty = (status: TransferStatus, batches: unknown) =>
+  status === 'received' ? ((batches ?? []) as SentBatch[]).reduce((sum, b) => sum + b.quantity, 0) : null;
+
+const toRow = (t: TransferFound): TransferRow => ({
+  id: t.id,
+  number: t.number,
+  status: t.status,
+  fromBranch: t.fromBranch,
+  toBranch: t.toBranch,
+  note: t.note,
+  createdAt: t.createdAt.toISOString(),
+  requestedByName: t.requestedBy ? actorLabel(t.requestedBy) : null,
+  dispatchedAt: t.dispatchedAt?.toISOString() ?? null,
+  dispatchedByName: t.dispatchedBy ? actorLabel(t.dispatchedBy) : null,
+  receivedAt: t.receivedAt?.toISOString() ?? null,
+  receivedByName: t.receivedBy ? actorLabel(t.receivedBy) : null,
+  cancelledAt: t.cancelledAt?.toISOString() ?? null,
+  cancelledByName: t.cancelledBy ? actorLabel(t.cancelledBy) : null,
+  lines: t.lines.map(({ id, quantity, batches, branchProduct: { product: p } }) => ({
+    id,
+    productId: p.id,
+    sku: p.sku,
+    name: p.name,
+    unit: p.unit,
+    quantity,
+    receivedQty: receivedQty(t.status, batches),
+    batches: (batches ?? []) as SentBatch[],
+  })),
+});
+
+export async function listTransfers(
+  actor: SessionUser,
+  branchId: string,
+): Promise<{ transfers: TransferRow[]; branches: TransferBranch[] }> {
   if (!canAccessBranch(actor, branchId)) throw otherBranchRead();
   const [rows, branches] = await Promise.all([findTransfers(branchId, TRANSFERS_LIMIT), findTransferBranchOptions()]);
-  return {
-    transfers: rows.map((t) => ({
-      id: t.id,
-      number: t.number,
-      status: t.status,
-      fromBranch: t.fromBranch,
-      toBranch: t.toBranch,
-      note: t.note,
-      createdAt: t.createdAt.toISOString(),
-      requestedByName: t.requestedBy ? actorLabel(t.requestedBy) : null,
-      dispatchedAt: t.dispatchedAt?.toISOString() ?? null,
-      dispatchedByName: t.dispatchedBy ? actorLabel(t.dispatchedBy) : null,
-      receivedAt: t.receivedAt?.toISOString() ?? null,
-      receivedByName: t.receivedBy ? actorLabel(t.receivedBy) : null,
-      cancelledAt: t.cancelledAt?.toISOString() ?? null,
-      cancelledByName: t.cancelledBy ? actorLabel(t.cancelledBy) : null,
-      lines: t.lines.map(({ quantity, branchProduct: { product: p } }) => ({ productId: p.id, sku: p.sku, name: p.name, unit: p.unit, quantity })),
-    })),
-    branches,
-  };
+  return { transfers: rows.map(toRow), branches };
 }
+
+/** One transfer, for staff of either side (or an Admin). */
+export async function getTransfer(actor: SessionUser, id: string): Promise<TransferRow> {
+  const t = await findTransfer(id);
+  if (!t) throw notFound('Transfer');
+  if (!canAccessBranch(actor, t.fromBranch.id) && !canAccessBranch(actor, t.toBranch.id)) throw otherBranchRead();
+  return toRow(t);
+}
+
+/** Open and paused branches a transfer may go to or come from. */
+export const listTransferBranches = (): Promise<TransferBranch[]> => findTransferBranchOptions();
 
 /** Takes each line's stock out of the sending branch (FEFO) and keeps the batches taken on the line. */
 async function dispatchLines(
@@ -97,10 +129,18 @@ async function dispatchLines(
 ) {
   for (const l of [...lines].sort(byId)) {
     const taken = await takeStock(tx, {
-      branchProductId: l.branchProductId, quantity: l.quantity, type: 'transfer_out', userId,
-      reason: `Transfer ${t.number} to ${t.toName}`, refs: { transferId: t.id },
+      branchProductId: l.branchProductId,
+      quantity: l.quantity,
+      type: 'transfer_out',
+      userId,
+      reason: `Transfer ${t.number} to ${t.toName}`,
+      refs: { transferId: t.id },
     });
-    await setTransferLineBatches(tx, l.id, taken.map((b) => ({ quantity: b.quantity, expiryDate: b.expiryDate })));
+    await setTransferLineBatches(
+      tx,
+      l.id,
+      taken.map((b) => ({ quantity: b.quantity, expiryDate: b.expiryDate })),
+    );
   }
 }
 
@@ -108,7 +148,10 @@ async function dispatchLines(
  * Makes a transfer. Send: the sending branch's staff (or an Admin); dispatched at once. Request: the receiving
  * branch's staff (or an Admin); waits for the sending branch. Number: TRF-<sending branch code>-<YYYYMMDD Manila>-<seq>.
  */
-export async function createTransfer(actor: SessionUser, input: TransferInput): Promise<{ id: string; number: string; status: TransferStatus }> {
+export async function createTransfer(
+  actor: SessionUser,
+  input: TransferInput,
+): Promise<{ id: string; number: string; status: TransferStatus }> {
   if (input.fromBranchId === input.toBranchId) throw invalid('toBranchId', 'Pick a different branch');
   const own = input.mode === 'send' ? input.fromBranchId : input.toBranchId;
   if (!canAccessBranch(actor, own)) throw new HttpError(403, 'FORBIDDEN', 'You can only change your own branch');
@@ -118,6 +161,8 @@ export async function createTransfer(actor: SessionUser, input: TransferInput): 
   const to = branches.find((b) => b.id === input.toBranchId);
   if (!from || from.status === 'closed') throw invalid('fromBranchId', 'Pick an open branch');
   if (!to || to.status === 'closed') throw invalid('toBranchId', 'Pick an open branch');
+  // Nobody at a location uses the app: stock sent there leaves at once and the transfer is done (no one receives it).
+  const toLocation = to.type === 'storage';
 
   const productIds = input.lines.map((l) => l.productId);
   const [fromProducts, toProducts] = await Promise.all([
@@ -126,16 +171,18 @@ export async function createTransfer(actor: SessionUser, input: TransferInput): 
   ]);
   const fromBy = new Map(fromProducts.map((p) => [p.productId, p]));
   const toBy = new Set(toProducts.map((p) => p.productId));
-  const lines = input.lines.map((l, i) => {
-    const bp = fromBy.get(l.productId);
-    if (!bp) throw notSoldAt(`lines.${i}.productId`, from.name);
-    if (!toBy.has(l.productId)) throw notSoldAt(`lines.${i}.productId`, to.name);
-    try {
-      return { branchProductId: bp.id, quantity: toBaseUnits(bp.product.unit, l.quantity) };
-    } catch (err) {
-      throw invalid(`lines.${i}.quantity`, `${bp.product.name}: ${(err as Error).message}`);
-    }
-  }).sort(byId); // inserted in lock order (see the header)
+  const lines = input.lines
+    .map((l, i) => {
+      const bp = fromBy.get(l.productId);
+      if (!bp) throw notSoldAt(`lines.${i}.productId`, from.name);
+      if (!toLocation && !toBy.has(l.productId)) throw notSoldAt(`lines.${i}.productId`, to.name);
+      try {
+        return { branchProductId: bp.id, quantity: toBaseUnits(bp.product.unit, l.quantity) };
+      } catch (err) {
+        throw invalid(`lines.${i}.quantity`, `${bp.product.name}: ${(err as Error).message}`);
+      }
+    })
+    .sort(byId); // inserted in lock order (see the header)
 
   const prefix = `TRF-${from.code}-${manilaToday().replaceAll('-', '')}-`;
   const now = new Date();
@@ -153,11 +200,11 @@ export async function createTransfer(actor: SessionUser, input: TransferInput): 
       requestedAt: send ? null : now,
       lines,
     });
-    if (send) {
-      await dispatchLines(tx, { id: t.id, number: t.number, toName: to.name }, t.lines, actor.id);
-      await updateTransfer(tx, t.id, { dispatchedById: actor.id, dispatchedAt: now });
-    }
-    return { id: t.id, number: t.number, status: send ? 'dispatched' : 'requested' };
+    if (!send) return { id: t.id, number: t.number, status: 'requested' as const };
+    await dispatchLines(tx, { id: t.id, number: t.number, toName: to.name }, t.lines, actor.id);
+    const status = toLocation ? ('received' as const) : ('dispatched' as const);
+    await updateTransfer(tx, t.id, { dispatchedById: actor.id, dispatchedAt: now, ...(toLocation && { status, receivedAt: now }) });
+    return { id: t.id, number: t.number, status };
   }, TX_OPTIONS);
 }
 
@@ -165,10 +212,18 @@ export async function createTransfer(actor: SessionUser, input: TransferInput): 
  * Dispatch or decline (sending branch, while requested) or receive (receiving branch, while dispatched).
  * 409 when the transfer is no longer in the state the action needs, e.g. a second dispatch of the same transfer.
  */
-export async function actOnTransfer(actor: SessionUser, id: string, action: TransferAction): Promise<{ id: string; status: TransferStatus }> {
+export async function actOnTransfer(
+  actor: SessionUser,
+  id: string,
+  action: TransferAction,
+): Promise<{ id: string; status: TransferStatus }> {
   const found = await findTransferForAction(id);
   if (!found) throw notFound('Transfer');
-  const side = action === 'receive' ? found.toBranch : found.fromBranch;
+  const fromLocation = found.fromBranch.type === 'storage';
+  if (action === 'cancel' && !fromLocation) throw invalid('action', `Only ${found.fromBranch.name} can decline this request`);
+  if (fromLocation && (action === 'dispatch' || action === 'decline'))
+    throw new HttpError(409, 'LOCATION', `Nobody at ${found.fromBranch.name} uses the app. ${found.toBranch.name} receives or cancels it.`);
+  const side = action === 'receive' || action === 'cancel' ? found.toBranch : found.fromBranch;
   if (!canAccessBranch(actor, side.id)) throw onlyBranch(side.name, action);
 
   return prisma.$transaction(async (tx) => {
@@ -181,14 +236,20 @@ export async function actOnTransfer(actor: SessionUser, id: string, action: Tran
     const t = { ...found, lines: await findTransferLines(tx, id) };
     const now = new Date();
 
-    if (action === 'decline') {
+    if (action === 'decline' || action === 'cancel') {
       await updateTransfer(tx, id, { status: 'cancelled', cancelledById: actor.id, cancelledAt: now });
       return { id, status: 'cancelled' as const };
     }
 
     // The destination must still sell every product.
     const dest = new Map(
-      (await findBranchProductsByProduct(t.toBranch.id, t.lines.map((l) => l.branchProduct.productId), tx)).map((p) => [p.productId, p.id]),
+      (
+        await findBranchProductsByProduct(
+          t.toBranch.id,
+          t.lines.map((l) => l.branchProduct.productId),
+          tx,
+        )
+      ).map((p) => [p.productId, p.id]),
     );
     const missing = t.lines.find((l) => !dest.has(l.branchProduct.productId));
     if (missing) throw invalid('lines', `Not sold at ${t.toBranch.name}`);
@@ -199,12 +260,20 @@ export async function actOnTransfer(actor: SessionUser, id: string, action: Tran
       return { id, status: 'dispatched' as const };
     }
 
-    const arriving = t.lines.map((l) => ({ branchProductId: dest.get(l.branchProduct.productId)!, batches: (l.batches ?? []) as SentBatch[] }));
+    const arriving = t.lines.map((l) => ({
+      branchProductId: dest.get(l.branchProduct.productId)!,
+      batches: (l.batches ?? []) as SentBatch[],
+    }));
     for (const l of arriving.sort(byId)) {
       for (const b of l.batches) {
         await addStock(tx, {
-          branchProductId: l.branchProductId, quantity: b.quantity, expiryDate: b.expiryDate, type: 'transfer_in', userId: actor.id,
-          reason: `Transfer ${t.number} from ${t.fromBranch.name}`, refs: { transferId: id },
+          branchProductId: l.branchProductId,
+          quantity: b.quantity,
+          expiryDate: b.expiryDate,
+          type: 'transfer_in',
+          userId: actor.id,
+          reason: `Transfer ${t.number} from ${t.fromBranch.name}`,
+          refs: { transferId: id },
         });
       }
     }

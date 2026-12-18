@@ -9,14 +9,18 @@ import { actorLabel } from '../../lib/actor-label';
 import { prisma } from '../../lib/db';
 import { HttpError } from '../../lib/http';
 import { manilaToday } from '../../lib/manila-date';
+import { waitingMessage } from '../../lib/receiving-approval';
+import { qtyCostCents } from '../../lib/product-costs';
 import { canAccessBranch } from '../../lib/rbac/branch';
 import type { Prisma } from '../../prisma/generated/client';
 import { invalid, notFound } from '../access/shared';
 import {
+  findAwaitingSuppliers,
   findBranchCode,
   findCount,
   findCountBranch,
   findCountLines,
+  findCountProducts,
   findCountSnapshot,
   findCounts,
   findInProgressCount,
@@ -42,9 +46,28 @@ const TX_OPTIONS = { timeout: 60_000, maxWait: 10_000 };
 const alreadyRunning = () => new HttpError(409, 'COUNT_IN_PROGRESS', 'A count is already in progress at this branch');
 const completed = () => new HttpError(409, 'COUNT_COMPLETED', "This count is completed and can't be changed");
 
-export async function listCounts(actor: SessionUser, branchId: string): Promise<{ counts: CountRow[] }> {
+/** Category, unit and cost by branch product. The last delivery's cost wins over the one typed on the product. */
+async function countProducts(branchId: string) {
+  const rows = await findCountProducts(branchId);
+  return new Map(
+    rows.map((r) => {
+      const category = r.product.productCategories[0]?.category;
+      return [
+        r.id,
+        {
+          unit: r.product.unit,
+          categoryName: category?.parent?.name ?? category?.name ?? 'No category',
+          unitCostCents: r.inventoryBatches[0]?.unitCostCents ?? r.product.costPriceCents,
+        },
+      ];
+    }),
+  );
+}
+
+/** `seeCost` is false for people who may not see product costs. */
+export async function listCounts(actor: SessionUser, branchId: string, seeCost: boolean): Promise<{ counts: CountRow[] }> {
   if (!canAccessBranch(actor, branchId)) throw otherBranchRead();
-  const rows = await findCounts(branchId, COUNTS_LIMIT);
+  const [rows, products] = await Promise.all([findCounts(branchId, COUNTS_LIMIT), countProducts(branchId)]);
   return {
     counts: rows.map((c) => {
       const done = c.physicalCountLines.filter((l) => l.countedQty !== null);
@@ -57,9 +80,22 @@ export async function listCounts(actor: SessionUser, branchId: string): Promise<
         lineCount: c.physicalCountLines.length,
         countedCount: done.length,
         differenceCount: done.filter((l) => l.countedQty !== l.expectedQty).length,
+        label: countLabel(done.map((l) => products.get(l.branchProductId)?.categoryName ?? 'No category'), done.length === c.physicalCountLines.length),
+        differenceCents: seeCost
+          ? done.reduce((sum, l) => {
+              const p = products.get(l.branchProductId);
+              return p?.unitCostCents == null ? sum : sum + qtyCostCents(p.unit, l.countedQty! - l.expectedQty, p.unitCostCents);
+            }, 0)
+          : null,
       };
     }),
   };
+}
+
+function countLabel(categories: string[], isComplete: boolean): string {
+  const names = new Set(categories);
+  if (isComplete) return 'All products';
+  return names.size === 1 ? [...names][0] : 'Several categories';
 }
 
 /** Finds the count's branch and checks the user may see (or change) it. */
@@ -70,10 +106,10 @@ async function countBranch(actor: SessionUser, id: string, write: boolean): Prom
   return c.branchId;
 }
 
-export async function getCount(actor: SessionUser, id: string): Promise<CountDetail> {
-  await countBranch(actor, id, false);
+export async function getCount(actor: SessionUser, id: string, seeCost: boolean): Promise<CountDetail> {
+  const branchId = await countBranch(actor, id, false);
   const today = manilaToday();
-  const c = await findCount(id, toDbDate(today));
+  const [c, products] = await Promise.all([findCount(id, toDbDate(today)), countProducts(branchId)]);
   if (!c) throw notFound('Count');
   return {
     id: c.id,
@@ -85,7 +121,11 @@ export async function getCount(actor: SessionUser, id: string): Promise<CountDet
     lines: c.physicalCountLines.map((l) => ({
       branchProductId: l.branchProductId,
       sku: l.branchProduct.product.sku,
+      barcode: l.branchProduct.product.barcode,
       name: l.branchProduct.product.name,
+      photoUrl: l.branchProduct.product.productImages[0]?.url ?? null,
+      categoryName: products.get(l.branchProductId)?.categoryName ?? 'No category',
+      unitCostCents: seeCost ? (products.get(l.branchProductId)?.unitCostCents ?? null) : null,
       unit: l.branchProduct.product.unit,
       expectedQty: l.expectedQty,
       countedQty: l.countedQty,
@@ -104,6 +144,9 @@ export async function startCount(actor: SessionUser, branchId: string): Promise<
   return prisma.$transaction(async (tx) => {
     await lockCountStart(tx, branchId);
     if (await findInProgressCount(tx, branchId)) throw alreadyRunning();
+    // Waiting goods are on the shelf but not in stock: counting them now would add them twice once approved.
+    const waiting = await findAwaitingSuppliers(tx, branchId);
+    if (waiting.length) throw new HttpError(409, 'DELIVERIES_WAITING', waitingMessage(waiting));
     const products = await findCountSnapshot(tx, branchId, today);
     if (!products.length) throw invalid('branchId', 'This branch has no products to count');
     return insertCount(tx, {
@@ -157,7 +200,7 @@ export async function saveCountLines(actor: SessionUser, id: string, input: Coun
 /**
  * Completes a count. `input` (optional) carries the last typed quantities and, for stock found where no batch
  * is in date, the new batch's expiry date; it is saved in the same transaction (a line's saved expiry date is
- * used when none is sent). Every line must be counted.
+ * used when none is sent). Lines not counted keep their stock; at least one must be counted.
  * Lower than expected → count_correction out by FEFO; higher → into the latest-expiring non-expired batch,
  * else a new batch (400 "Enter an expiry date" without one). Products are processed in branchProductId order,
  * the lock order every multi-product stock change uses, so two transactions never deadlock.
@@ -168,11 +211,11 @@ export async function completeCount(actor: SessionUser, id: string, input: Count
 
   return prisma.$transaction(async (tx) => {
     const lines = await lockAndSave(tx, id, input);
-    const missing = lines.filter((l) => l.countedQty === null).length;
-    if (missing) throw invalid('lines', `Count every product before completing (${missing} not counted)`);
+    const counted = lines.filter((l) => l.countedQty !== null);
+    if (!counted.length) throw invalid('lines', 'Count at least one product first');
 
     let corrections = 0;
-    const sorted = [...lines].sort((a, b) => (a.branchProductId < b.branchProductId ? -1 : a.branchProductId > b.branchProductId ? 1 : 0));
+    const sorted = counted.sort((a, b) => (a.branchProductId < b.branchProductId ? -1 : a.branchProductId > b.branchProductId ? 1 : 0));
     for (const l of sorted) {
       const countedQty = l.countedQty!;
       const diff = countedQty - l.expectedQty;
