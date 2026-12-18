@@ -9,7 +9,7 @@ import { normalizeEmail } from "../schema/auth";
 import { createUserWithPassword } from "../lib/auth/create-user";
 import { prisma } from "../lib/db";
 import {
-  ACTIONS, DEFAULT_ROLES, DEFAULT_THEME, FEATURE_FLAGS, MODULES, PLAN_LIMITS, SPECIAL_DISCOUNT_DEFAULTS, SPECIAL_DISCOUNT_PROGRAMS, expandGrants,
+  ACTIONS, DEFAULT_ROLES, actionAppliesTo, DEFAULT_THEME, FEATURE_FLAGS, MODULES, PLAN_LIMITS, SPECIAL_DISCOUNT_DEFAULTS, SPECIAL_DISCOUNT_PROGRAMS, expandGrants,
 } from "./seed-data";
 
 async function seedReferenceData() {
@@ -36,6 +36,7 @@ async function seedReferenceData() {
   const permissionIds = new Map<string, string>(); // "module:action" -> id
   for (const m of MODULES) {
     for (const a of ACTIONS) {
+      if (!actionAppliesTo(a.key, m.key)) continue;
       const moduleId = moduleIds.get(m.key)!;
       const actionId = actionIds.get(a.key)!;
       const row = await prisma.permission.upsert({

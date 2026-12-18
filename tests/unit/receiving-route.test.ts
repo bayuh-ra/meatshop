@@ -13,8 +13,15 @@ import { GET, POST } from '../../app/api/admin/inventory/receivings/route';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const ACTOR = { id: 'actor', userType: 'admin', status: 'active', branchId: null };
-const BODY = { branchId: ID, receiptNo: 'DR-1', receivedAt: '2026-12-15T02:30:00.000Z', lines: [{ branchProductId: ID, quantity: '2', unitCost: '10', expiryDate: '2027-01-01' }] };
-const req = (method: string, body?: unknown, url = 'http://localhost/x') => new Request(url, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+const BODY = {
+  branchId: ID,
+  supplierId: ID,
+  receiptNo: 'DR-1',
+  receivedAt: '2026-12-15T02:30:00.000Z',
+  lines: [{ branchProductId: ID, quantity: '2', unitCost: '10', expiryDate: '2027-01-01' }],
+};
+const req = (method: string, body?: unknown, url = 'http://localhost/x') =>
+  new Request(url, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 const ctx = {} as never;
 
 describe('/api/admin/inventory/receivings', () => {
@@ -43,6 +50,7 @@ describe('/api/admin/inventory/receivings', () => {
   it('POST without a receipt number or lines answers 400', async () => {
     expect((await POST(req('POST', { ...BODY, receiptNo: '' }), ctx)).status).toBe(400);
     expect((await POST(req('POST', { ...BODY, lines: [] }), ctx)).status).toBe(400);
+    expect((await POST(req('POST', { ...BODY, supplierId: '' }), ctx)).status).toBe(400);
     expect(svc.receiveStock).not.toHaveBeenCalled();
   });
 

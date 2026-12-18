@@ -27,9 +27,9 @@ describe('transferSchema', () => {
 });
 
 describe('transferActionSchema', () => {
-  it('accepts dispatch, decline and receive only', () => {
-    for (const action of ['dispatch', 'decline', 'receive']) expect(transferActionSchema.parse({ action })).toEqual({ action });
-    expect(transferActionSchema.safeParse({ action: 'cancel' }).success).toBe(false);
+  it('accepts dispatch, decline, receive and cancel only', () => {
+    for (const action of ['dispatch', 'decline', 'receive', 'cancel']) expect(transferActionSchema.parse({ action })).toEqual({ action });
+    expect(transferActionSchema.safeParse({ action: 'approve' }).success).toBe(false);
     expect(transferActionSchema.safeParse({}).success).toBe(false);
   });
 });

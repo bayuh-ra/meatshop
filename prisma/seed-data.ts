@@ -1,6 +1,6 @@
 // Reference data for the seed. Pure data and helpers only (no database access).
 
-export type ActionKey = "create" | "read" | "update" | "delete";
+export type ActionKey = "create" | "read" | "update" | "delete" | "approve";
 export type RoleScopeKey = "platform" | "all_branches" | "own_branch";
 export type Grants = "all" | "all_except_theme" | Record<string, ActionKey[]>;
 
@@ -33,7 +33,16 @@ export const ACTIONS: { key: ActionKey; name: string }[] = [
   { key: "read", name: "Read" },
   { key: "update", name: "Update" },
   { key: "delete", name: "Delete" },
+  { key: "approve", name: "Approve" },
 ];
+
+/** Actions that only make sense for some modules. Every other action applies to every module. */
+export const ACTION_MODULES: Partial<Record<ActionKey, string[]>> = { approve: ["inventory"] };
+
+export function actionAppliesTo(actionKey: string, moduleKey: string): boolean {
+  const only = ACTION_MODULES[actionKey as ActionKey];
+  return !only || only.includes(moduleKey);
+}
 
 export const DEFAULT_ROLES: { name: string; scope: RoleScopeKey; grants: Grants }[] = [
   { name: "Super Admin", scope: "platform", grants: "all" },
@@ -73,7 +82,7 @@ export function expandGrants(
     const skipTheme = grants === "all_except_theme";
     return modules
       .filter((m) => !(skipTheme && m.key === "theme"))
-      .flatMap((m) => actions.map((a): [string, string] => [m.key, a.key]));
+      .flatMap((m) => actions.filter((a) => actionAppliesTo(a.key, m.key)).map((a): [string, string] => [m.key, a.key]));
   }
   const moduleKeys = new Set(modules.map((m) => m.key));
   const actionKeys = new Set(actions.map((a) => a.key));
@@ -82,6 +91,7 @@ export function expandGrants(
     if (!moduleKeys.has(moduleKey)) throw new Error(`Unknown module in grants: ${moduleKey}`);
     for (const actionKey of list) {
       if (!actionKeys.has(actionKey)) throw new Error(`Unknown action in grants: ${actionKey}`);
+      if (!actionAppliesTo(actionKey, moduleKey)) throw new Error(`${actionKey} does not apply to ${moduleKey}`);
       out.push([moduleKey, actionKey]);
     }
   }

@@ -4,6 +4,7 @@
 
 import { useRouter } from 'next/navigation';
 import type { InventoryBranch } from '@/types/inventory';
+import { confirmLeave } from '@/lib/leave-guard';
 import { cn } from '@/lib/utils';
 import { FIELD } from '@/app/internal/catalog/_components/form-styles';
 
@@ -18,6 +19,11 @@ type Props = { branches: InventoryBranch[]; branchId: string | null; tab: Invent
 export function BranchPicker({ branches, branchId, tab }: Props) {
   const router = useRouter();
   if (branches.length <= 1) return null;
+
+  async function handlePick(id: string) {
+    if (await confirmLeave()) router.push(inventoryHref(tab, id));
+  }
+
   return (
     <label className="flex items-center gap-2 text-sm font-semibold text-foreground">
       Branch
@@ -25,7 +31,7 @@ export function BranchPicker({ branches, branchId, tab }: Props) {
         aria-label="Branch"
         className={cn(FIELD, 'h-10 w-auto font-normal')}
         value={branchId ?? ''}
-        onChange={(e) => router.push(inventoryHref(tab, e.target.value))}
+        onChange={(e) => void handlePick(e.target.value)}
       >
         {branches.map((b) => (
           <option key={b.id} value={b.id}>

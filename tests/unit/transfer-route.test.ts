@@ -64,7 +64,7 @@ describe('/api/admin/inventory/transfers', () => {
   });
 
   it('POST [id] with an unknown action or a bad id answers 400', async () => {
-    expect((await ACT(req('POST', { action: 'cancel' }), idCtx(A))).status).toBe(400);
+    expect((await ACT(req('POST', { action: 'approve' }), idCtx(A))).status).toBe(400);
     expect((await ACT(req('POST', { action: 'receive' }), idCtx('x'))).status).toBe(400);
     expect(svc.actOnTransfer).not.toHaveBeenCalled();
   });

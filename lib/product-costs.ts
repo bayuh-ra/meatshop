@@ -32,3 +32,6 @@ export function supplierSummaries(deliveries: Delivery[]): SupplierSummary[] {
   }
   return [...rows.values()].sort((a, b) => b.lastAt.localeCompare(a.lastAt));
 }
+
+/** Cost in cents of a quantity in base units: weighed stock is stored in grams but costed per kg. */
+export const qtyCostCents = (unit: string, quantity: number, unitCostCents: number) => Math.round((quantity * unitCostCents) / (unit === 'kg' ? 1000 : 1));

@@ -13,6 +13,7 @@ import { addAudit, mutate, useStore } from '@/contexts/store';
 import { can, cityName, getSetting, settingSource } from '@/lib/logic';
 import type { AppState, Setting, SettingValue } from '@/types';
 import { cn } from '@/lib/utils';
+import { ApprovalLimitRow } from './_components/approval-limit-row';
 
 type ScopeKind = 'global' | 'city' | 'branch';
 type Source = 'global' | 'city' | 'branch';
@@ -226,6 +227,8 @@ export default function SettingsPage() {
             <Panel title={q ? `Search results (${list.length})` : group} bodyClass="p-0">
               <ul className="divide-y divide-gray-100">
                 {list.map((st) => {
+                  // Saved in the database (one amount for the whole shop), not in this demo store.
+                  if (st.key === 'receivingApprovalAbove') return <ApprovalLimitRow key={st.key} label={st.label} isGlobal={kind === 'global'} />;
                   const r = valueAt(s, st, kind, scopeId);
                   const canReset = kind !== 'global' && r.own;
                   const pv = preview(st.key, r.value);

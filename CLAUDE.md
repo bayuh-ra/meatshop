@@ -175,6 +175,9 @@ Every list/add/edit screen needs the same plumbing. It lives in these helpers; a
 | `InputField`, `SelectField`, `CheckboxField`, `TextareaField`, `LoadingButton` | [components/forms/](components/forms/) | raw inputs, `<Controller>`, error text |
 | `<PasswordForm onDone?>` | [components/auth/password-form.tsx](components/auth/password-form.tsx) | change-password forms for a logged-in user |
 | `<ProductThumb url>` | [components/product-thumb.tsx](components/product-thumb.tsx) | small product photo with a "no photo" box |
+| `<FilterChips label options value onChange>` | [components/filter-chips.tsx](components/filter-chips.tsx) | a row of rounded filter buttons, one picked |
+| `downloadCsv(filename, rows)` | [lib/download-csv.ts](lib/download-csv.ts) | the Blob + link + click code of an Export button |
+| `usePages(list)` + `<PageBar pages noun extra?>` | [hooks/use-pages.ts](hooks/use-pages.ts), [components/page-bar.tsx](components/page-bar.tsx) | paging a loaded list that is not a DataTable: "Showing 1–10 of N", rows per page, numbered pages |
 | `withApi`, `requirePermission`, `HttpError`, `applyApiError` | `lib/` | try/catch, auth checks and error mapping in routes and forms |
 
 A whole hooks file is one call:

@@ -26,6 +26,7 @@ export function toMovementRow(m: Awaited<ReturnType<typeof findMovements>>[numbe
     productId: m.branchProduct.product.id,
     sku: m.branchProduct.product.sku,
     name: m.branchProduct.product.name,
+    photoUrl: m.branchProduct.product.productImages[0]?.url ?? null,
     unit: m.branchProduct.product.unit,
     type: m.type,
     quantity: m.quantity,
@@ -44,7 +45,7 @@ export async function listMovements(actor: SessionUser, q: MovementsQuery): Prom
       branchProduct: {
         branchId: q.branchId,
         ...(search
-          ? { product: { OR: [{ name: { contains: search, mode: 'insensitive' } }, { sku: { contains: search, mode: 'insensitive' } }] } }
+          ? { product: { OR: (['name', 'sku', 'barcode'] as const).map((field) => ({ [field]: { contains: search, mode: 'insensitive' } })) } }
           : {}),
       },
       ...(type ? { type } : {}),

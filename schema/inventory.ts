@@ -33,7 +33,9 @@ export function fromBaseUnits(unit: ProductUnit, qty: number): string {
   if (unit !== 'kg') return String(qty);
   const sign = qty < 0 ? '-' : '';
   const g = Math.abs(qty);
-  const frac = String(g % 1000).padStart(3, '0').replace(/0+$/, '');
+  const frac = String(g % 1000)
+    .padStart(3, '0')
+    .replace(/0+$/, '');
   return `${sign}${Math.floor(g / 1000)}${frac ? `.${frac}` : ''}`;
 }
 
@@ -51,7 +53,12 @@ export function formatQty(unit: ProductUnit, qty: number): string {
 }
 
 /** A quantity typed by staff, before the product's unit is known (the service converts it). */
-const typedQty = z.string().trim().min(1, 'Enter a quantity').max(20).regex(/^\d+(\.\d+)?$/, 'Enter a number');
+const typedQty = z
+  .string()
+  .trim()
+  .min(1, 'Enter a quantity')
+  .max(20)
+  .regex(/^\d+(\.\d+)?$/, 'Enter a number');
 
 export const isoDate = z
   .string()
@@ -70,7 +77,8 @@ export const adjustSchema = z
   })
   .superRefine((o, ctx) => {
     if (o.direction === 'add' && !o.expiryDate) ctx.addIssue({ code: 'custom', message: 'Enter the expiry date', path: ['expiryDate'] });
-    if (o.direction === 'add' && o.reasonType === 'wastage') ctx.addIssue({ code: 'custom', message: 'Wastage can only remove stock', path: ['reasonType'] });
+    if (o.direction === 'add' && o.reasonType === 'wastage')
+      ctx.addIssue({ code: 'custom', message: 'Wastage can only remove stock', path: ['reasonType'] });
   });
 export type AdjustInput = z.infer<typeof adjustSchema>;
 
@@ -141,7 +149,7 @@ export const receiveLineSchema = z.object({
 
 export const receiveSchema = z.object({
   branchId: z.uuid(),
-  supplierId: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.uuid().optional()),
+  supplierId: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.uuid({ error: 'Pick a supplier' })),
   receiptNo: z.string().trim().min(1, "Enter the supplier's receipt number").max(60),
   receivedAt: z.iso.datetime({ offset: true, error: 'Enter the date and time received' }),
   note: optionalText(500),
@@ -198,10 +206,43 @@ export const transferSchema = z
     if (o.fromBranchId === o.toBranchId) ctx.addIssue({ code: 'custom', message: 'Pick a different branch', path: ['toBranchId'] });
     const seen = new Set<string>();
     o.lines.forEach((l, i) => {
-      if (seen.has(l.productId)) ctx.addIssue({ code: 'custom', message: 'This product is already on the list', path: ['lines', i, 'productId'] });
+      if (seen.has(l.productId))
+        ctx.addIssue({ code: 'custom', message: 'This product is already on the list', path: ['lines', i, 'productId'] });
       seen.add(l.productId);
     });
   });
 export type TransferInput = z.infer<typeof transferSchema>;
 
 export const transferActionSchema = z.object({ action: z.enum(TRANSFER_ACTIONS) });
+
+/** What arrived from a location, one entry per line of the request. quantity as typed; '0' = not sent. */
+export const receiveFromLocationSchema = z.object({
+  lines: z
+    .array(
+      z.object({
+        lineId: z.uuid(),
+        quantity: z.string().trim().min(1, 'Enter the amount received').max(12),
+        expiryDate: z.preprocess((v) => (v === '' || v === null ? undefined : v), isoDate.optional()),
+        batchCode: optionalText(60),
+      }),
+    )
+    .max(100),
+});
+export type ReceiveFromLocationInput = z.input<typeof receiveFromLocationSchema>;
+
+/** The approval limit in whole pesos, 0 to 10,000,000. 0 means every delivery waits for approval. */
+export const approvalLimitSchema = z.object({
+  limit: z
+    .string()
+    .trim()
+    .regex(/^\d{1,8}$/, 'Enter a whole peso amount')
+    .transform(Number)
+    .refine((n) => n <= 10_000_000, 'Up to ₱10,000,000'),
+});
+export type ApprovalLimitInput = z.input<typeof approvalLimitSchema>;
+
+/** Why a delivery was rejected: 3 to 200 characters. */
+export const rejectReceivingSchema = z.object({
+  reason: z.string().trim().min(3, 'Give a reason (at least 3 characters)').max(200, 'Up to 200 characters'),
+});
+export type RejectReceivingInput = z.input<typeof rejectReceivingSchema>;

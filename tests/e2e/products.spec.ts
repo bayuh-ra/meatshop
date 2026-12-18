@@ -11,12 +11,15 @@ import {
 const FIXTURE = readFileSync("tests/fixtures/ibs-items.tsv");
 /** The item added with the Add product form. */
 const ADDED_NAME = "PORK BELLY E2E";
+/** A supplier for the receivings this suite posts (every delivery needs one). */
+const SUPPLIER = "E2E Products Supplier";
 const CODES = FIXTURE.toString("latin1").split(/\r?\n/).slice(1).map((l) => l.split("\t")[1]).filter(Boolean);
 const SHOP = ["Beef", "Pork", "Chicken", "Processed", "Rice", "Pet food"];
 
 let admin: APIRequestContext;
 let branchA: string;
 let branchB: string;
+let supplierId: string;
 const createdUserIds: string[] = [];
 /** Shop categories that were there before this run; the others are removed afterwards. */
 let shopBefore: string[] = [];
@@ -39,6 +42,7 @@ async function wipeFixture(categories = false) {
       await c.query(`delete from ${t} where product_id = any($1)`, [ids]);
     }
     await c.query("delete from products where id = any($1)", [ids]);
+    await c.query("delete from suppliers where name = $1", [SUPPLIER]);
     if (categories) {
       await c.query(
         "delete from categories c where c.name = any($1) and c.parent_id is null and not exists (select 1 from product_categories p where p.category_id = c.id)",
@@ -67,6 +71,9 @@ test.beforeAll(async ({ browser }) => {
   const { categories } = (await (await admin.get("/api/admin/categories")).json()) as { categories: { name: string; parentId: string | null }[] };
   shopBefore = categories.filter((c) => !c.parentId).map((c) => c.name.toLowerCase());
   ({ a: branchA, b: branchB } = await findTestBranchIds(browser));
+  const sres = await admin.post("/api/admin/suppliers", { data: { name: SUPPLIER } });
+  expect(sres.status(), await sres.text()).toBe(201);
+  supplierId = (await sres.json()).id as string;
 });
 
 test.afterAll(async () => {
@@ -443,7 +450,7 @@ test("a product's page shows its stock, cost, price and supplier history", async
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
   const receive = async (daysAgo: number, unitCost: string) => {
     const res = await admin.post("/api/admin/inventory/receivings", {
-      data: { branchId: branchA, receiptNo: `E2E-${daysAgo}`, receivedAt: day(-daysAgo), lines: [{ branchProductId, quantity: "10", unitCost, expiryDate: day(20).slice(0, 10) }] },
+      data: { branchId: branchA, supplierId, receiptNo: `E2E-${daysAgo}`, receivedAt: day(-daysAgo), lines: [{ branchProductId, quantity: "10", unitCost, expiryDate: day(20).slice(0, 10) }] },
     });
     expect(res.status(), await res.text()).toBe(201);
   };
