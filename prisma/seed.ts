@@ -11,6 +11,7 @@ import { prisma } from "../lib/db";
 import {
   ACTIONS, DEFAULT_ROLES, actionAppliesTo, DEFAULT_THEME, FEATURE_FLAGS, MODULES, PLAN_LIMITS, SPECIAL_DISCOUNT_DEFAULTS, SPECIAL_DISCOUNT_PROGRAMS, expandGrants,
 } from "./seed-data";
+import { seedPages, backfillPageAcceptances } from "./seed-pages";
 
 async function seedReferenceData() {
   const moduleIds = new Map<string, string>();
@@ -131,6 +132,8 @@ async function main() {
   const roleIds = await seedReferenceData();
   const admin = await seedSuperAdmin(roleIds.get("Super Admin")!);
   await seedStartingData();
+  await seedPages();
+  const grandfathered = await backfillPageAcceptances();
 
   const [modules, actions, permissions, roles, rolePermissions, admins] = await Promise.all([
     prisma.module.count(),
@@ -140,11 +143,12 @@ async function main() {
     prisma.rolePermission.count(),
     prisma.user.count({ where: { userType: "super_admin" } }),
   ]);
-  const [flags, limits, programs] = await Promise.all([prisma.featureFlag.count(), prisma.planLimit.count(), prisma.specialDiscountProgram.count()]);
+  const [flags, limits, programs, pages] = await Promise.all([prisma.featureFlag.count(), prisma.planLimit.count(), prisma.specialDiscountProgram.count(), prisma.page.count()]);
   console.log(
     `Seed complete: ${modules} modules, ${actions} actions, ${permissions} permissions, ` +
       `${roles} roles, ${rolePermissions} role permissions, ${admins} super admin(s) (admin step: ${admin}), ` +
-      `${flags} feature flags, ${limits} plan limits, ${programs} special discount programs.`,
+      `${flags} feature flags, ${limits} plan limits, ${programs} special discount programs, ` +
+      `${pages} static pages (${grandfathered} customer acceptances backfilled).`,
   );
 }
 

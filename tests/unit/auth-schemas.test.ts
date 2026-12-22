@@ -19,6 +19,7 @@ const validReg = {
   firstName: "Ana",
   lastName: "Cruz",
   mobile: "09171234567",
+  acceptedTerms: true,
 };
 
 describe("auth schemas", () => {
@@ -53,6 +54,7 @@ describe("auth schemas", () => {
       "firstName",
       "lastName",
       "mobile",
+      "acceptedTerms",
     ]));
 
   it("accepts a valid registration and normalizes the mobile", () =>

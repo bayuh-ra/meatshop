@@ -5,6 +5,8 @@ import { registerSchema } from "../../../schema/auth";
 import { withApi } from "../../../lib/http";
 import { clientIp } from "../../../lib/client-ip";
 import { rateLimit } from "../../../lib/rate-limit";
+import { prisma } from "../../../lib/db";
+import { recordAcceptance } from "../../../lib/pages/acceptance";
 
 // Public customer registration. The account type is always "customer": any
 // userType in the request body is ignored (registerSchema strips unknown keys).
@@ -13,7 +15,7 @@ export const POST = withApi(async (req) => {
 
   const input = registerSchema.parse(await req.json().catch(() => ({})));
 
-  await createUserWithPassword({
+  const { userId } = await createUserWithPassword({
     email: input.email,
     username: input.username,
     password: input.password,
@@ -21,6 +23,12 @@ export const POST = withApi(async (req) => {
     userType: "customer",
     customer: { firstName: input.firstName, lastName: input.lastName, mobile: input.mobile },
   });
+
+  // Accepting the Terms + Privacy at sign-up is recorded so the re-acceptance gate
+  // does not stop a brand-new customer on their first visit. requiresAcceptance marks
+  // which pages count (terms + privacy today); recorded at each page's current version.
+  const required = await prisma.page.findMany({ where: { requiresAcceptance: true }, select: { id: true } });
+  await recordAcceptance(userId, required.map((p) => p.id));
 
   // No session yet: the customer must confirm their email before logging in.
   try {

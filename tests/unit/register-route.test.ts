@@ -7,6 +7,10 @@ vi.mock("../../lib/auth/create-user", () => ({ createUserWithPassword: (i: unkno
 vi.mock("../../lib/auth/auth", () => ({ auth: { api: { signInEmail: (i: unknown) => signInEmail(i), sendVerificationEmail: (i: unknown) => sendVerificationEmail(i) } } }));
 const rateLimit = vi.fn();
 vi.mock("../../lib/rate-limit", () => ({ rateLimit: (...a: unknown[]) => rateLimit(...a) }));
+const pageFindMany = vi.fn();
+vi.mock("../../lib/db", () => ({ prisma: { page: { findMany: (a: unknown) => pageFindMany(a) } } }));
+const recordAcceptance = vi.fn();
+vi.mock("../../lib/pages/acceptance", () => ({ recordAcceptance: (...a: unknown[]) => recordAcceptance(...a) }));
 
 import { POST } from "../../app/api/register/route";
 import { HttpError } from "../../lib/http";
@@ -19,6 +23,7 @@ const validReg = {
   firstName: "Ana",
   lastName: "Cruz",
   mobile: "09171234567",
+  acceptedTerms: true,
 };
 const req = (body: unknown) =>
   new Request("http://localhost/api/register", {
@@ -33,6 +38,20 @@ describe("POST /api/register", () => {
     rateLimit.mockResolvedValue(undefined);
     createUserWithPassword.mockResolvedValue({ userId: "u1" });
     sendVerificationEmail.mockResolvedValue({ status: true });
+    pageFindMany.mockResolvedValue([{ id: "terms-id" }, { id: "privacy-id" }]);
+    recordAcceptance.mockResolvedValue(undefined);
+  });
+
+  it("records acceptance of the required pages for the new customer", async () => {
+    await POST(req(validReg), {});
+    expect(recordAcceptance).toHaveBeenCalledWith("u1", ["terms-id", "privacy-id"]);
+  });
+
+  it("rejects a registration that does not accept the terms", async () => {
+    const res = await POST(req({ ...validReg, acceptedTerms: undefined }), {});
+    expect(res.status).toBe(400);
+    expect(createUserWithPassword).not.toHaveBeenCalled();
+    expect(recordAcceptance).not.toHaveBeenCalled();
   });
 
   it("creates a customer with user_type customer", async () => {

@@ -118,6 +118,9 @@ model User {
   themeSettingsUpdatedBy                 ThemeSetting[]                  @relation("ThemeSetting_updatedBy")
   featureFlagsUpdatedBy                  FeatureFlag[]                   @relation("FeatureFlag_updatedBy")
   planLimitsUpdatedBy                    PlanLimit[]                     @relation("PlanLimit_updatedBy")
+  pagesUpdatedBy                         Page[]                          @relation("Page_updatedBy")
+  pageVersionsPublishedBy                PageVersion[]                   @relation("PageVersion_publishedBy")
+  pageAcceptances                        PageAcceptance[]                @relation("PageAcceptance_user")
   auditLogs                              AuditLog[]                      @relation("AuditLog_user")
   notifications                          Notification[]                  @relation("Notification_user")
   pushSubscriptions                      PushSubscription[]              @relation("PushSubscription_user")
@@ -1672,6 +1675,67 @@ model Banner {
   @@index([updatedById])
   @@index([active, sort])
   @@map("banners")
+}
+
+// App-content static pages (Terms, Privacy, FAQ, About, Contact). Shop-wide (no branch).
+// `body` is the current/working Markdown shown to customers. `currentVersion` is the version
+// customers must have accepted for pages where `requiresAcceptance` is true.
+model Page {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  slug               String   @unique
+  title              String
+  body               String   @db.Text
+  requiresAcceptance Boolean  @default(false) @map("requires_acceptance")
+  currentVersion     Int      @default(1) @map("current_version")
+  updatedById        String?  @map("updated_by") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  updatedBy   User?            @relation("Page_updatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  versions    PageVersion[]    @relation("PageVersion_page")
+  acceptances PageAcceptance[] @relation("PageAcceptance_page")
+
+  @@index([updatedById])
+  @@map("pages")
+}
+
+// Immutable snapshot of a page's title+body at the moment a re-acceptance version was published.
+// Acceptances point at a version so the shop can prove exactly what each customer agreed to.
+model PageVersion {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  pageId        String   @map("page_id") @db.Uuid
+  version       Int
+  title         String
+  body          String   @db.Text
+  publishedById String?  @map("published_by") @db.Uuid
+  publishedAt   DateTime @default(now()) @map("published_at") @db.Timestamptz
+
+  page        Page             @relation("PageVersion_page", fields: [pageId], references: [id], onDelete: Cascade)
+  publishedBy User?            @relation("PageVersion_publishedBy", fields: [publishedById], references: [id], onDelete: SetNull)
+  acceptances PageAcceptance[] @relation("PageAcceptance_version")
+
+  @@unique([pageId, version])
+  @@index([publishedById])
+  @@map("page_versions")
+}
+
+// One row per (customer, page, version) accepted. History is kept; the "current" acceptance for a
+// page is the max version. A customer owes acceptance when max accepted version < page.currentVersion.
+model PageAcceptance {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  pageId        String   @map("page_id") @db.Uuid
+  version       Int
+  pageVersionId String?  @map("page_version_id") @db.Uuid
+  acceptedAt    DateTime @default(now()) @map("accepted_at") @db.Timestamptz
+
+  user        User         @relation("PageAcceptance_user", fields: [userId], references: [id], onDelete: Cascade)
+  page        Page         @relation("PageAcceptance_page", fields: [pageId], references: [id], onDelete: Restrict)
+  pageVersion PageVersion? @relation("PageAcceptance_version", fields: [pageVersionId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, pageId, version])
+  @@index([userId, pageId])
+  @@map("page_acceptances")
 }
 
 model FeatureFlag {
