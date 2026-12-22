@@ -1663,7 +1663,9 @@ model Banner {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  branch    Branch? @relation("Banner_branch", fields: [branchId], references: [id])
+  // Restrict: a branch with banners cannot be hard-deleted (reassign or remove its banners first),
+  // so a branch delete can never silently turn its banners into all-branches banners.
+  branch    Branch? @relation("Banner_branch", fields: [branchId], references: [id], onDelete: Restrict)
   updatedBy User?   @relation("Banner_updatedBy", fields: [updatedById], references: [id])
 
   @@index([branchId])
