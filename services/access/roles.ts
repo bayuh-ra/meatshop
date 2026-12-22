@@ -14,7 +14,10 @@ const inUse = () => new HttpError(409, "ROLE_IN_USE", "This role is assigned to 
 export async function listRoles(actor: SessionUser) {
   const rank = actorRank(actor);
   const roles = await findRoles();
-  return roles.map((r) => ({ ...r, manageable: SCOPE_RANK[r.scope] <= rank }));
+  // The platform owner's Super Admin role is managed in /platform, not by the shop's internal admins.
+  return roles
+    .filter((r) => r.scope !== "platform")
+    .map((r) => ({ ...r, manageable: SCOPE_RANK[r.scope] <= rank }));
 }
 
 // Everything the role page needs: the role (or null for a new one), the module x action matrix and what this actor may tick.

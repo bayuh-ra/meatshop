@@ -3,6 +3,7 @@ import {
   findCards, findCategoryIdsWithProducts, findOfferedBranches, findProductDetail, findVisibleCategoryBySlug,
   findVisibleChildren, findVisibleChildrenOf, findVisibleTopCategories, type CardRow,
 } from '../prisma/helper/shop';
+import { findActiveBanners } from '../prisma/helper/banner';
 import { z } from 'zod';
 import { shopBranchSchema, type ShopUnit } from '../schema/shop';
 
@@ -33,8 +34,15 @@ function toCard(p: CardRow): ShopProductCard {
   };
 }
 
+export type ShopBanner = { id: string; title: string; subtitle: string | null; color: string; emoji: string | null; href: string | null };
+
 export function listOfferedBranches(): Promise<ShopBranch[]> {
   return findOfferedBranches();
+}
+
+/** Active banners for the shopper's branch (that branch's plus all-branch ones), in display order. */
+export function listActiveBanners(branchId: string): Promise<ShopBanner[]> {
+  return findActiveBanners(branchId);
 }
 
 /** Pick from an already-loaded list: the cookie's branch if offered, else the first; null when the list is empty. */

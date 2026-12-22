@@ -7,6 +7,7 @@ const { h } = vi.hoisted(() => ({
   },
 }));
 vi.mock('../../prisma/helper/shop', () => h);
+vi.mock('../../prisma/helper/banner', () => ({ findActiveBanners: vi.fn() }));
 vi.mock('../../lib/storage', () => ({ catalogPhotoUrl: (k: string | null) => k }));
 
 import { listHomeCategories, pickShopBranch } from '../../services/shop';

@@ -114,6 +114,7 @@ model User {
   stockTransfersReceivedBy               StockTransfer[]                 @relation("StockTransfer_receivedBy")
   stockTransfersCancelledBy              StockTransfer[]                 @relation("StockTransfer_cancelledBy")
   settingsUpdatedBy                      Setting[]                       @relation("Setting_updatedBy")
+  bannersUpdatedBy                       Banner[]                        @relation("Banner_updatedBy")
   themeSettingsUpdatedBy                 ThemeSetting[]                  @relation("ThemeSetting_updatedBy")
   featureFlagsUpdatedBy                  FeatureFlag[]                   @relation("FeatureFlag_updatedBy")
   planLimitsUpdatedBy                    PlanLimit[]                     @relation("PlanLimit_updatedBy")
@@ -359,6 +360,7 @@ model Branch {
   transfersOut   StockTransfer[] @relation("StockTransfer_fromBranch")
   transfersIn    StockTransfer[] @relation("StockTransfer_toBranch")
   settings       Setting[]       @relation("Setting_branch")
+  banners        Banner[]        @relation("Banner_branch")
   auditLogs      AuditLog[]      @relation("AuditLog_branch")
   supportTickets SupportTicket[] @relation("SupportTicket_branch")
 
@@ -1645,6 +1647,29 @@ model ThemeSetting {
 
   @@index([updatedById])
   @@map("theme_settings")
+}
+
+model Banner {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  title       String
+  subtitle    String?
+  color       String
+  emoji       String?
+  href        String?
+  branchId    String?  @map("branch_id") @db.Uuid
+  active      Boolean  @default(true)
+  sort        Int      @default(0)
+  updatedById String?  @map("updated_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  branch    Branch? @relation("Banner_branch", fields: [branchId], references: [id])
+  updatedBy User?   @relation("Banner_updatedBy", fields: [updatedById], references: [id])
+
+  @@index([branchId])
+  @@index([updatedById])
+  @@index([active, sort])
+  @@map("banners")
 }
 
 model FeatureFlag {
