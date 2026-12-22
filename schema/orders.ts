@@ -1,0 +1,45 @@
+import { z } from "zod";
+
+// Thin-spine order placement. Payment is restricted to cash paths (COD / pay at
+// pickup) in v1; no online gateway. The client never sends prices or totals —
+// the server recomputes them authoritatively — so the payload is a strict object
+// and any price-like field (totalCents, subtotalCents, …) is rejected.
+export const ORDER_PAYMENT_METHODS = ["cod", "pay_at_pickup"] as const;
+export const ORDER_FULFILLMENTS = ["delivery", "pickup"] as const;
+
+const orderLineSchema = z.object({
+  productId: z.string().uuid("Invalid product"),
+  qty: z.number().int().min(1, "Quantity must be at least 1"),
+  weightKg: z.number().positive().optional(),
+  cutId: z.string().uuid("Invalid cut").optional(),
+  note: z.string().max(500).optional(),
+});
+
+// Delivery address is stored as JSON; its exact shape varies, so extra keys pass through.
+const deliveryAddressSchema = z.looseObject({
+  label: z.string().optional(),
+  line: z.string().optional(),
+  lat: z.number().optional(),
+  lng: z.number().optional(),
+});
+
+export const placeOrderSchema = z.strictObject({
+  idempotencyKey: z.string().uuid("Invalid idempotency key"),
+  branchId: z.string().uuid("Choose a branch"),
+  fulfillment: z.enum(ORDER_FULFILLMENTS),
+  paymentMethod: z.enum(ORDER_PAYMENT_METHODS),
+  slot: z.string().min(1, "Choose a slot"),
+  deliveryAddress: deliveryAddressSchema.nullable().optional(),
+  lines: z.array(orderLineSchema).min(1, "Your cart is empty"),
+});
+
+export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
+export type OrderLineInput = z.infer<typeof orderLineSchema>;
+
+// Staff status actions in the thin spine. Each maps to one service transition.
+export const ORDER_TRANSITIONS = ['confirm', 'out_for_delivery', 'delivered', 'cancel'] as const;
+export const orderTransitionSchema = z.strictObject({
+  to: z.enum(ORDER_TRANSITIONS),
+  reason: z.string().max(500).optional(),
+});
+export type OrderTransitionInput = z.infer<typeof orderTransitionSchema>;

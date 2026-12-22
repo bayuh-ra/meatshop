@@ -18,4 +18,7 @@ export const queryKeys = {
   settings: ['admin', 'settings'] as const,
   banners: ['admin', 'banners'] as const,
   pages: ['admin', 'pages'] as const,
+  orders: ['admin', 'orders'] as const,
+  myOrders: ['shop', 'my-orders'] as const,
+  notifications: ['shop', 'notifications'] as const,
 };

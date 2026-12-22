@@ -24,6 +24,13 @@ const schema = z.object({
   // Google sign-in is disabled (code kept). Both flags must be "true" to enable; no socialProviders are configured.
   GOOGLE_SIGNIN_ENABLED: boolFlag,
   NEXT_PUBLIC_GOOGLE_SIGNIN_ENABLED: boolFlag,
+  // Web push (VAPID). Optional everywhere: when unset, the push channel is a no-op,
+  // so a deploy before the keys are set in Vercel still boots. The public key is also
+  // exposed to the client for PushManager.subscribe.
+  VAPID_PUBLIC_KEY: optional(z.string().min(1)),
+  VAPID_PRIVATE_KEY: optional(z.string().min(1)),
+  VAPID_SUBJECT: optional(z.string().min(1)),
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: optional(z.string().min(1)),
 });
 
 export type Env = z.infer<typeof schema>;
