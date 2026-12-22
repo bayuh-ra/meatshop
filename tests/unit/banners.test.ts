@@ -22,10 +22,14 @@ describe("bannerCreateSchema", () => {
   it("rejects a color outside the gradient list", () => {
     expect(bannerCreateSchema.safeParse({ ...base, color: "from-black to-black" }).success).toBe(false);
   });
-  it("accepts an internal href but rejects external and javascript hrefs", () => {
+  it("accepts an internal href but rejects external, protocol-relative, backslash and javascript hrefs", () => {
     expect(bannerCreateSchema.safeParse({ ...base, href: "/categories" }).success).toBe(true);
+    expect(bannerCreateSchema.safeParse({ ...base, href: "/" }).success).toBe(true);
     expect(bannerCreateSchema.safeParse({ ...base, href: "https://evil.example.com" }).success).toBe(false);
     expect(bannerCreateSchema.safeParse({ ...base, href: "javascript:alert(1)" }).success).toBe(false);
+    // Open-redirect vectors the browser resolves to an external origin:
+    expect(bannerCreateSchema.safeParse({ ...base, href: "//evil.example.com" }).success).toBe(false);
+    expect(bannerCreateSchema.safeParse({ ...base, href: "/\\evil.example.com" }).success).toBe(false);
   });
   it("accepts branchId as a uuid or null, rejects a non-uuid", () => {
     expect(bannerCreateSchema.safeParse({ ...base, branchId: null }).success).toBe(true);

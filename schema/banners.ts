@@ -15,8 +15,10 @@ export const GRADIENTS = [
 
 const gradientValues = GRADIENTS.map((g) => g.value) as [string, ...string[]];
 
-// Internal path only ("/..."): never an external URL or a javascript: URI (open-redirect / XSS).
-const internalHref = z.string().regex(/^\/[^\s]*$/, 'Link must be an internal path starting with /');
+// Internal path only ("/..."): a single leading slash, then no slash, whitespace or backslash.
+// Rejects external URLs, javascript: URIs, and the "//host" / "/\host" vectors the browser
+// resolves to an external origin (open-redirect / phishing off the customer home).
+const internalHref = z.string().regex(/^\/(?!\/)[^\s\\]*$/, 'Link must be an internal path starting with /');
 
 export const bannerCreateSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(80, 'Title is too long'),

@@ -23,6 +23,7 @@ export const invalid = (field: string, message: string) => new HttpError(400, "V
 const codeOf = (err: unknown) => (typeof err === "object" && err !== null ? (err as { code?: string }).code : undefined);
 export const isUniqueViolation = (err: unknown) => codeOf(err) === "P2002";
 export const isForeignKeyViolation = (err: unknown) => codeOf(err) === "P2003";
+export const isRecordNotFound = (err: unknown) => codeOf(err) === "P2025";
 
 // Only a super admin may grant or revoke any theme:* permission.
 export function assertCanTouchTheme(actor: SessionUser, moduleKey: string): void {

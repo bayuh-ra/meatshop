@@ -3,7 +3,7 @@
 // requirePermission('content', ...); this service validates, writes and audits.
 // Every change writes one audit_logs row under the App content module (entity 'banner').
 import type { SessionUser } from '../lib/auth/session';
-import { invalid, notFound } from './access/shared';
+import { invalid, isRecordNotFound, notFound } from './access/shared';
 import { bannerCreateSchema, bannerUpdateSchema, reorderSchema } from '../schema/banners';
 import {
   deleteBannerRow,
@@ -110,7 +110,13 @@ export async function deleteBanner(actor: SessionUser, id: string): Promise<{ id
 export async function reorderBanners(actor: SessionUser, input: unknown): Promise<{ count: number }> {
   const parsed = reorderSchema.safeParse(input);
   if (!parsed.success) throw invalid('order', parsed.error.issues[0]?.message ?? 'Invalid order');
-  await reorderBannerRows(parsed.data.order);
+  try {
+    await reorderBannerRows(parsed.data.order);
+  } catch (e) {
+    // A banner in the list was deleted by someone else since the admin loaded the page.
+    if (isRecordNotFound(e)) throw invalid('order', 'A banner in this order no longer exists. Refresh and try again.');
+    throw e;
+  }
   await writeBannerAudit({
     userId: actor.id,
     action: 'reorder',
