@@ -10,14 +10,24 @@ describe("seed data", () => {
       expect.arrayContaining([
         "products", "branch_products", "discounts", "special_discounts", "categories", "inventory", "orders",
         "refunds", "wallet", "branches", "users", "roles", "settings", "theme",
-        "riders", "delivery_zones", "reports", "support", "audit_logs",
+        "riders", "delivery_zones", "reports", "support", "audit_logs", "content",
       ]),
     );
-    expect(MODULES).toHaveLength(20);
+    expect(MODULES).toHaveLength(21);
   });
 
   it("seeds the suppliers module", () => {
     expect(MODULES.find((m) => m.key === "suppliers")?.name).toBe("Suppliers");
+  });
+
+  it("seeds the content module for app content and banners", () => {
+    expect(MODULES.find((m) => m.key === "content")?.name).toBe("App content");
+  });
+
+  it("gives Admin content create, read, update and delete", () => {
+    expect(pairs("Admin")).toEqual(
+      expect.arrayContaining(["content:create", "content:read", "content:update", "content:delete"]),
+    );
   });
 
   it("lets Branch Manager read suppliers only", () => {
@@ -63,13 +73,13 @@ describe("seed data", () => {
 });
 
 describe("expandGrants", () => {
-  it("expands 'all' to every module x CRUD action plus inventory approve (81 pairs)", () => {
-    expect(pairs("Super Admin")).toHaveLength(81);
+  it("expands 'all' to every module x CRUD action plus inventory approve (85 pairs)", () => {
+    expect(pairs("Super Admin")).toHaveLength(85);
   });
 
-  it("expands 'all_except_theme' to 77 pairs with no theme", () => {
+  it("expands 'all_except_theme' to 81 pairs with no theme", () => {
     const p = pairs("Admin");
-    expect(p).toHaveLength(77);
+    expect(p).toHaveLength(81);
     expect(p.some((x) => x.startsWith("theme:"))).toBe(false);
   });
 

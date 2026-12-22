@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BadgePercent, MapPin, RotateCcw } from 'lucide-react';
-import { listHomeCategories, listPopular } from '@/services/shop';
+import { listActiveBanners, listHomeCategories, listPopular } from '@/services/shop';
 import { currentBranch } from './_lib/branch';
 import { Hero } from './_components/hero';
+import { BannerCarousel } from './_components/banner-carousel';
 import { CategoryGrid } from './_components/category-tile';
 import { SoonTile } from './_components/soon-tile';
 import { ProductGrid } from './_components/product-card';
@@ -12,10 +13,15 @@ export const metadata: Metadata = { title: { absolute: 'Jovanneâ€™s Meat Shop â€
 
 export default async function HomePage() {
   const branch = (await currentBranch())!;
-  const [categories, popular] = await Promise.all([listHomeCategories(branch.id), listPopular(branch.id)]);
+  const [categories, popular, banners] = await Promise.all([
+    listHomeCategories(branch.id),
+    listPopular(branch.id),
+    listActiveBanners(branch.id),
+  ]);
   return (
     <div className="flex flex-col gap-3 md:gap-4">
       <Hero />
+      <BannerCarousel banners={banners} />
       {categories.length === 0 ? (
         <p className="rounded-xl bg-card p-6 text-center text-sm text-muted-foreground">No products online at {branch.name} yet</p>
       ) : (

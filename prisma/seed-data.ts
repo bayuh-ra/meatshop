@@ -26,6 +26,7 @@ export const MODULES: { key: string; name: string }[] = [
   { key: "reports", name: "Reports" },
   { key: "support", name: "Support" },
   { key: "audit_logs", name: "Audit logs" },
+  { key: "content", name: "App content" },
 ];
 
 export const ACTIONS: { key: ActionKey; name: string }[] = [

@@ -13,7 +13,7 @@ vi.mock("../../lib/db", () => ({ prisma }));
 import { actionSchema, permissionSchema, roleSchema, systemRoleEditSchema, updateRoleSchema } from "../../schema/access";
 import { createAction, deleteAction } from "../../services/access/actions";
 import { createPermission, deletePermission } from "../../services/access/permissions";
-import { createRole, deleteRole, getRoleEditorData, updateRole } from "../../services/access/roles";
+import { createRole, deleteRole, getRoleEditorData, listRoles, updateRole } from "../../services/access/roles";
 import type { SessionUser } from "../../lib/auth/session";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -202,6 +202,18 @@ describe("roles", () => {
     await createRole(superAdmin, { name: "Packer 2", scope: "own_branch", permissionIds: [ORDERS_READ] });
     expect(prisma.role.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ isSystem: false, createdById: "pa" }) }));
     expect(prisma.rolePermission.createMany).toHaveBeenCalled();
+  });
+});
+
+describe("listRoles hides the platform owner's role from internal", () => {
+  it("drops platform-scoped roles and keeps the shop's own roles", async () => {
+    prisma.role.findMany.mockResolvedValue([
+      { id: PLATFORM_ROLE, name: "Super Admin", scope: "platform", isSystem: true, _count: { users: 1, rolePermissions: 40 } },
+      { id: MANAGER, name: "Branch Manager", scope: "own_branch", isSystem: true, _count: { users: 2, rolePermissions: 5 } },
+    ]);
+    const roles = await listRoles(admin);
+    expect(roles.map((r) => r.scope)).not.toContain("platform");
+    expect(roles.map((r) => r.name)).toEqual(["Branch Manager"]);
   });
 });
 
