@@ -45,6 +45,25 @@ test("the active banner shows on the customer home", async ({ browser }) => {
   await ctx.close();
 });
 
+test("hiding a banner removes it from the customer home", async ({ browser }) => {
+  const hideTitle = `E2E Hide ${Date.now()}`;
+  const made = await admin.post(API, { data: { title: hideTitle, color: COLOR } });
+  expect(made.status(), await made.text()).toBe(201);
+  const id = (await made.json()).id as string;
+  const ctx = await newUiContext(browser);
+  const page = await ctx.newPage();
+  await page.goto("/");
+  await expect(page.getByText(hideTitle, { exact: false })).toBeVisible();
+
+  const patch = await admin.patch(`${API}/${id}`, { data: { active: false } });
+  expect(patch.status(), await patch.text()).toBe(200);
+  await page.reload();
+  await expect(page.getByText(hideTitle, { exact: false })).toHaveCount(0);
+
+  await ctx.close();
+  await admin.delete(`${API}/${id}`);
+});
+
 test("the admin Content page shows the real Banners tab with the banner", async ({ browser }) => {
   const ctx = await newUiContext(browser);
   const { username, password } = adminCredentials();

@@ -77,4 +77,11 @@ describe('banners service against a real database', () => {
     });
     expect(log).not.toBeNull();
   });
+
+  it('rejects a reorder referencing a deleted banner with a clean error, not a 500', async () => {
+    const x = await createBanner(admin, { title: 'DB Reorder Race', color: G });
+    await expect(
+      reorderBanners(admin, { order: [{ id: x.id, sort: 0 }, { id: '00000000-0000-4000-8000-0000000000aa', sort: 1 }] }),
+    ).rejects.toThrow(/no longer exists/i);
+  });
 });
