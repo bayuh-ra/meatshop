@@ -49,6 +49,7 @@ export const registerSchema = z
     firstName: nameSchema,
     lastName: nameSchema,
     mobile: phMobileSchema,
+    acceptedTerms: z.literal(true, { message: "You must accept the Terms and Privacy Policy" }),
   })
   .refine((v) => v.password === v.confirmPassword, {
     message: "Passwords do not match",

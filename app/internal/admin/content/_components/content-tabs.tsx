@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, Palette, Wrench, Bell, Moon, Save, Smartphone } from 'lucide-react';
+import { Palette, Wrench, Bell, Moon, Save, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { Panel, inputClass } from '@/components/common';
 import { Button } from '@/components/ui/button';
@@ -11,11 +11,13 @@ import { Field, Toggle } from '@/app/internal/_components/admin-ui';
 import { addAudit, mutate } from '@/contexts/store';
 import { cn } from '@/lib/utils';
 import { BannersManager } from './banners-manager';
+import { PagesManager } from './pages-manager';
 import type { BannerRow } from '@/prisma/helper/banner';
+import type { PageRow } from '@/prisma/helper/page';
 
 type Branch = { id: string; name: string };
 
-export function ContentTabs({ banners, branches, canEdit }: { banners: BannerRow[]; branches: Branch[]; canEdit: boolean }) {
+export function ContentTabs({ banners, pages, branches, canEdit }: { banners: BannerRow[]; pages: PageRow[]; branches: Branch[]; canEdit: boolean }) {
   return (
     <>
       <p className="text-sm text-muted-foreground mb-4 flex items-start gap-1.5">
@@ -29,50 +31,11 @@ export function ContentTabs({ banners, branches, canEdit }: { banners: BannerRow
           <TabsTrigger value="notif">Notification templates</TabsTrigger>
         </TabsList>
         <TabsContent value="home"><BannersManager banners={banners} branches={branches} canEdit={canEdit} /></TabsContent>
-        <TabsContent value="pages"><PagesTab editable={canEdit} /></TabsContent>
+        <TabsContent value="pages"><PagesManager pages={pages} canEdit={canEdit} /></TabsContent>
         <TabsContent value="brand"><BrandTab editable={canEdit} /></TabsContent>
         <TabsContent value="notif"><NotifTab editable={canEdit} /></TabsContent>
       </Tabs>
     </>
-  );
-}
-
-// ---------------------------------------------------------------- Static pages (demo — future slice)
-
-function PagesTab({ editable }: { editable: boolean }) {
-  const [pages, setPages] = useState([
-    { name: 'Terms of Service', version: '3.2', updated: '2026-09-14', reaccept: true },
-    { name: 'Privacy Policy', version: '2.4', updated: '2026-08-01', reaccept: true },
-    { name: 'FAQ', version: '5.0', updated: '2026-10-28', reaccept: false },
-    { name: 'About Jovanne’s Meat Shop', version: '1.3', updated: '2026-03-02', reaccept: false },
-    { name: 'Contact us', version: '1.1', updated: '2026-05-19', reaccept: false },
-  ]);
-  const publish = (i: number) => {
-    const p = pages[i];
-    const [maj, min] = p.version.split('.').map(Number);
-    const nv = `${maj}.${min + 1}`;
-    setPages(pages.map((x, k) => (k === i ? { ...x, version: nv, updated: new Date().toISOString().slice(0, 10) } : x)));
-    mutate((d) => addAudit(d, { module: 'Promotions', action: 'Publish page', detail: `${p.name} published${p.reaccept ? ' — customers must re-accept on next open' : ''}`, oldValue: `v${p.version}`, newValue: `v${nv}` }));
-    toast.success(`${p.name} v${nv} published`, { description: p.reaccept ? 'Customers will be asked to accept the new version.' : undefined });
-  };
-  return (
-    <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><FileText className="w-4 h-4 text-primary" strokeWidth={1.75} />Static pages</h2>} bodyClass="p-0">
-      <ul className="divide-y divide-gray-100">
-        {pages.map((p, i) => (
-          <li key={p.name} className="px-5 py-3 flex flex-wrap items-center gap-4">
-            <div className="flex-1 min-w-[200px]">
-              <p className="font-medium text-gray-900">{p.name}</p>
-              <p className="text-xs text-gray-500">Version <b>v{p.version}</b> · updated {p.updated}</p>
-            </div>
-            <label className="flex items-center gap-2 text-sm text-gray-700">
-              <Toggle size="sm" checked={p.reaccept} disabled={!editable} onChange={(v) => setPages(pages.map((x, k) => (k === i ? { ...x, reaccept: v } : x)))} label="Require re-acceptance" />
-              Require re-acceptance
-            </label>
-            {editable && <Button size="sm" variant="outline" onClick={() => publish(i)}>Publish new version</Button>}
-          </li>
-        ))}
-      </ul>
-    </Panel>
   );
 }
 

@@ -88,7 +88,7 @@ export async function registerCustomerApi(api: APIRequestContext, label = "custo
   const email = uniqueEmail(label);
   const username = uniqueUsername(label);
   const res = await api.post("/api/register", {
-    data: { email, username, password: PASSWORD, confirmPassword: PASSWORD, firstName: "E2E", lastName: "Customer", mobile: "09171234567" },
+    data: { email, username, password: PASSWORD, confirmPassword: PASSWORD, firstName: "E2E", lastName: "Customer", mobile: "09171234567", acceptedTerms: true },
   });
   expect(res.status(), "register").toBe(201);
   await markEmailVerified(email);
@@ -139,6 +139,12 @@ export async function createStaff(
   const { id } = (await res.json()) as { id: string };
   await markEmailVerified(email);
   return { id, email, username, password: PASSWORD };
+}
+
+/** Logs a customer into a browser context via the username sign-in API (shares the context cookie jar). */
+export async function loginCustomerUi(context: BrowserContext, username: string, password: string) {
+  const res = await context.request.post("/api/auth/sign-in/username", { data: { username, password } });
+  expect(res.status(), `customer login ${username}`).toBe(200);
 }
 
 export async function loginStaffUi(context: BrowserContext, username: string, password: string) {

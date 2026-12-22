@@ -39,7 +39,7 @@ describe("login and sign up use the username", () => {
   });
 
   it("registerSchema requires a valid username", () => {
-    const base = { email: "ana@shop.com", password: "Correct-horse-9", confirmPassword: "Correct-horse-9", firstName: "Ana", lastName: "Cruz", mobile: "09171234567" };
+    const base = { email: "ana@shop.com", password: "Correct-horse-9", confirmPassword: "Correct-horse-9", firstName: "Ana", lastName: "Cruz", mobile: "09171234567", acceptedTerms: true };
     expect(registerSchema.safeParse(base).success).toBe(false);
     expect(registerSchema.safeParse({ ...base, username: "ana.cruz" }).data?.username).toBe("ana.cruz");
   });

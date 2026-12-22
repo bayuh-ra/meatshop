@@ -85,6 +85,16 @@ export function SignUpForm({ next = '/' }: { next?: string }) {
           <PasswordField {...register('confirmPassword')} autoComplete="new-password" />
         </FormField>
       </div>
+      <label className="flex items-start gap-2 text-sm text-brand-ink">
+        <input type="checkbox" {...register('acceptedTerms')} className="mt-0.5 h-4 w-4 rounded border-gray-300" />
+        <span>
+          I agree to the{' '}
+          <Link href="/pages/terms" target="_blank" className="font-semibold text-primary hover:underline">Terms of Service</Link>
+          {' '}and{' '}
+          <Link href="/pages/privacy" target="_blank" className="font-semibold text-primary hover:underline">Privacy Policy</Link>.
+        </span>
+      </label>
+      {errors.acceptedTerms && <p className="text-xs text-primary-hover" role="alert">{errors.acceptedTerms.message}</p>}
       <FormError message={formError} />
       <SubmitButton pending={isSubmitting}>Create account</SubmitButton>
     </form>

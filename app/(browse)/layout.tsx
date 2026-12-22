@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ShopNotReady } from '@/components/shopper/shop-not-ready';
 import { shopViewport } from '@/constants/shop';
 import { currentBranch, offeredBranches } from './_lib/branch';
+import { requireAcceptanceGate } from './_lib/require-acceptance';
 import { BrowseHeader } from './_components/browse-header';
 import { BottomNav } from './_components/bottom-nav';
 
@@ -10,6 +11,7 @@ import { BottomNav } from './_components/bottom-nav';
 export const viewport = shopViewport;
 
 export default async function BrowseLayout({ children }: { children: React.ReactNode }) {
+  await requireAcceptanceGate();
   const [branch, branches] = await Promise.all([currentBranch(), offeredBranches()]);
   if (!branch) return <ShopNotReady />;
   return (
@@ -19,7 +21,11 @@ export default async function BrowseLayout({ children }: { children: React.React
       <footer className="bg-brand-ink text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm md:px-6">
           <span>Jovanne’s Meat Shop. Premium quality meats, Digos City.</span>
-          <Link href="/credits" className="flex min-h-8 items-center underline">Photo credits</Link>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link href="/pages/terms" className="flex min-h-8 items-center underline">Terms</Link>
+            <Link href="/pages/privacy" className="flex min-h-8 items-center underline">Privacy</Link>
+            <Link href="/credits" className="flex min-h-8 items-center underline">Photo credits</Link>
+          </div>
         </div>
       </footer>
       <BottomNav />
