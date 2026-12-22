@@ -151,7 +151,7 @@ function BannerDialog({ banner, branches, saving, onClose, onSave }: {
 
   const submit = () => {
     if (!f.title.trim()) return toast.error('Title is required');
-    if (f.href && !f.href.startsWith('/')) return toast.error('Link must be an internal path starting with /');
+    if (f.href && (!/^\/(?!\/)[^\s\\]*$/.test(f.href))) return toast.error('Link must be an internal path starting with /');
     onSave(
       {
         title: f.title.trim(),

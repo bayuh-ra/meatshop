@@ -30,9 +30,11 @@ test("the new banner appears in the admin list through the API", async () => {
   expect(list.some((b) => b.id === createdId)).toBe(true);
 });
 
-test("the API rejects a banner with an external link", async () => {
-  const res = await admin.post(API, { data: { title: "E2E Bad Link", color: COLOR, href: "https://evil.example.com" } });
-  expect(res.status(), await res.text()).toBe(400);
+test("the API rejects external and protocol-relative links", async () => {
+  for (const href of ["https://evil.example.com", "//evil.example.com"]) {
+    const res = await admin.post(API, { data: { title: "E2E Bad Link", color: COLOR, href } });
+    expect(res.status(), `${href}: ${await res.text()}`).toBe(400);
+  }
 });
 
 test("the active banner shows on the customer home", async ({ browser }) => {
