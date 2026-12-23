@@ -2,6 +2,7 @@
 // An order's cash is "settled" when orders.cod_remittance_id is set.
 import { Prisma } from '../generated/client';
 import { prisma } from '../../lib/db';
+import { HttpError } from '../../lib/http';
 
 type Filter = { riderId?: string; branchId?: string; orderIds?: string[] };
 
@@ -58,7 +59,9 @@ export async function insertRemittance(
   audit: { moduleId: string | null; detail: string },
 ): Promise<{ id: string }> {
   const { id } = await tx.codRemittance.create({ data, select: { id: true } });
-  await tx.order.updateMany({ where: { id: { in: orderIds }, codRemittanceId: null }, data: { codRemittanceId: id } });
+  const { count } = await tx.order.updateMany({ where: { id: { in: orderIds }, codRemittanceId: null }, data: { codRemittanceId: id } });
+  // Rolls the remittance back: its amount must never cover an order it did not settle.
+  if (count !== orderIds.length) throw new HttpError(409, 'CONFLICT', 'Some of these orders are already remitted. Reload and try again.');
   await tx.auditLog.create({
     data: {
       userId: data.receivedById, branchId: data.branchId, moduleId: audit.moduleId, action: 'create', entity: 'cod_remittance',
@@ -66,6 +69,22 @@ export async function insertRemittance(
     },
   });
   return { id };
+}
+
+/**
+ * Delivered COD orders with no proof of delivery, i.e. staff marked them delivered, so nobody recorded the cash.
+ * They cannot be remitted; they are listed so the gap can be seen. Newest first.
+ */
+export function findUnrecordedCod({ riderId, branchId }: { riderId?: string; branchId?: string }, take: number) {
+  return prisma.order.findMany({
+    where: {
+      riderId, branchId, status: 'delivered', paymentMethod: 'cod', paymentStatus: { not: 'paid' }, amountDueCents: { gt: 0 },
+      proofOfDelivery: null, codRemittanceId: null,
+    },
+    select: { id: true, number: true, riderId: true, amountDueCents: true, completedAt: true, rider: { select: { user: { select: { name: true } } } } },
+    orderBy: { completedAt: 'desc' },
+    take,
+  });
 }
 
 /** Delivered delivery orders that a rider carried in a window, whoever marked them delivered. */

@@ -1,19 +1,22 @@
-// COD remittance and payout statements. Both belong to the riders module: reading needs riders:read,
-// receiving a rider's cash needs riders:update (the same permission that manages the rider).
+// COD remittance and payout statements, both under the riders module. Seeing who holds cash needs
+// riders:read; payout figures and receiving cash need riders:update (the permission that manages riders).
 import { idSchema } from '../../../../schema/access';
 import { codRemittanceSchema, payoutWeekSchema } from '../../../../schema/cod';
 import { createCodRemittance, getCodOverview, getPayoutStatement, listRiderCod, payoutWeek } from '../../../../services/cod';
 import { requirePermission } from '../../../../lib/rbac/can';
 import { withApi } from '../../../../lib/http';
 
-/** ?riderId= that rider's unsettled orders; ?week=this|last payout statements; otherwise who holds cash. */
+/** ?riderId= that rider's unsettled orders; ?week=this|last payout statements; otherwise the COD overview. */
 export const GET = withApi(async (req) => {
   const actor = await requirePermission('riders', 'read');
   const query = new URL(req.url).searchParams;
   const riderId = query.get('riderId');
   const week = query.get('week');
   if (riderId) return Response.json({ orders: await listRiderCod(actor, idSchema.parse(riderId)) });
-  if (week) return Response.json({ statement: await getPayoutStatement(actor, payoutWeek(payoutWeekSchema.parse(week))) });
+  if (week) {
+    await requirePermission('riders', 'update');
+    return Response.json({ statement: await getPayoutStatement(actor, payoutWeek(payoutWeekSchema.parse(week))) });
+  }
   return Response.json(await getCodOverview(actor));
 });
 

@@ -14,7 +14,17 @@ export type CodReceived = {
   receivedAt: string;
 };
 
-export type CodOverview = { holders: CodHolder[]; remittedToday: CodReceived[] };
+/** A delivered COD order whose cash was never recorded (staff marked it delivered). Not remittable. */
+export type CodUnrecorded = {
+  orderId: string;
+  number: string;
+  riderId: string | null;
+  riderName: string | null;
+  amountDueCents: number;
+  deliveredAt: string | null;
+};
+
+export type CodOverview = { holders: CodHolder[]; remittedToday: CodReceived[]; unrecorded: CodUnrecorded[] };
 
 export type PayoutRow = {
   riderId: string;

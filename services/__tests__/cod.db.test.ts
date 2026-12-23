@@ -20,7 +20,8 @@ import { prisma } from '../../lib/db';
 import type { SessionUser } from '../../lib/auth/session';
 import { HttpError } from '../../lib/http';
 import { RIDER_PAY, riderPayCents } from '../../lib/delivery/pay';
-import { createCodRemittance, getCodOverview, getPayoutStatement, listRiderCod } from '../cod';
+import { insertRemittance } from '../../prisma/helper/cod';
+import { createCodRemittance, getCodOverview, getPayoutStatement, listRiderCod, listUnrecordedCod } from '../cod';
 
 const STAMP = Date.now().toString().slice(-7);
 const PLACE = {
@@ -160,6 +161,21 @@ describe('unsettled COD', () => {
   });
 });
 
+describe('cash not recorded', () => {
+  it('shows a staff-delivered COD order, which cannot be remitted', async () => {
+    const rider = await makeRider('N', branchA);
+    const staffDone = await trip(rider, { proof: false });
+    const withCash = await trip(rider);
+    await trip(rider, { proof: false, status: 'out_for_delivery' });
+    expect(await listUnrecordedCod(admin, rider)).toMatchObject([{ orderId: staffDone, riderId: rider, riderName: 'ZZ COD rN', amountDueCents: 29000 }]);
+    expect(await heldIds(admin, rider)).toEqual([withCash]);
+    expect((await getCodOverview(admin)).unrecorded.map((o) => o.orderId)).toContain(staffDone);
+    expect(await status(createCodRemittance(admin, { riderId: rider, orderIds: [staffDone], amountCents: 29000 }))).toBe(409);
+    expect(await status(listUnrecordedCod(staffB, rider))).toBe(404);
+    expect((await getCodOverview(staffB)).unrecorded.map((o) => o.orderId)).not.toContain(staffDone);
+  });
+});
+
 describe('remittance', () => {
   it('batches the chosen orders into one remittance and leaves the rest unsettled', async () => {
     const rider = await makeRider('B', branchA);
@@ -196,6 +212,24 @@ describe('remittance', () => {
     expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
     expect((results.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason).toMatchObject({ status: 409 });
     expect(await remittancesOf(rider)).toHaveLength(1);
+  });
+
+  it('writes nothing when an order can no longer be settled', async () => {
+    const rider = await makeRider('Z', branchA);
+    const one = await trip(rider);
+    const two = await trip(rider);
+    const { id } = await createCodRemittance(admin, { riderId: rider, orderIds: [one], amountCents: 29000 });
+    const write = prisma.$transaction((tx) =>
+      insertRemittance(
+        tx,
+        { riderId: rider, branchId: branchA, amountCents: 58000, receivedById: admin.id, receivedAt: new Date() },
+        [one, two],
+        { moduleId: null, detail: 'ZZ' },
+      ),
+    );
+    expect(await status(write)).toBe(409);
+    expect(await remittancesOf(rider)).toMatchObject([{ id }]);
+    expect(await settledBy([two])).toEqual([null]);
   });
 
   it('refuses a wrong amount, another rider\'s order and another branch', async () => {
@@ -244,7 +278,9 @@ describe('cod-remittances API', () => {
     expect(first).toMatchObject({ status: 200 });
     expect(first.body.holders.map((h: { riderId: string }) => h.riderId)).toContain(rider);
     expect((await api(GET, managerA, `?riderId=${rider}`)).body.orders).toHaveLength(1);
-    expect((await api(GET, managerA, '?week=this')).body.statement.riders.map((r: { riderId: string }) => r.riderId)).toContain(rider);
+    // Payout figures are for those who can manage riders.
+    expect((await api(GET, managerA, '?week=this')).status).toBe(403);
+    expect((await api(GET, admin, '?week=this')).body.statement.riders.map((r: { riderId: string }) => r.riderId)).toContain(rider);
     expect((await api(POST, managerA, '', body)).status).toBe(403);
     expect((await api(POST, admin, '', { ...body, orderIds: [one, one] })).status).toBe(400);
     expect((await api(POST, admin, '', { ...body, amountCents: 290.5 })).status).toBe(400);

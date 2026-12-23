@@ -2,16 +2,17 @@
 
 // Riders page → "COD remittance" tab (master–detail): riders holding cash on the left, the selected rider's
 // unsettled COD orders and the "Record remittance" form on the right. Handed-over-today list under the riders.
-// Cash is only on record for orders delivered through the rider app.
+// Cash is only on record for orders delivered through the rider app; staff-marked deliveries are listed
+// under "Cash not recorded".
 import { useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, Phone } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCodOverview, useCreateCodRemittance, useRiderCod } from '@/hooks/use-cod';
-import { errorMessage } from '@/lib/api-client';
+import { errorMessage, refusalMessage } from '@/lib/api-client';
 import { peso } from '@/lib/logic';
 import { manilaDateTime } from '@/lib/manila-date';
 import { cn } from '@/lib/utils';
-import type { CodHolder } from '@/types/cod';
+import type { CodHolder, CodUnrecorded } from '@/types/cod';
 import type { RiderRow } from '@/types/rider';
 import { Avatar, ICON, OSWALD, STATUS, plural } from '@/app/internal/delivery/riders/_components/own';
 
@@ -46,6 +47,7 @@ export function CodTab({ riders, canEdit, selectedId, onSelect }: {
   const settled = riders.filter((r) => !holding.has(r.id));
   const total = holders.reduce((t, h) => t + h.heldCents, 0);
   const handed = overview.data.remittedToday;
+  const unrecorded = overview.data.unrecorded;
   const handedTotal = handed.reduce((t, x) => t + x.amountCents, 0);
   const sel = holders.find((h) => h.riderId === selectedId) ?? holders[0];
 
@@ -134,12 +136,40 @@ export function CodTab({ riders, canEdit, selectedId, onSelect }: {
         ) : (
           <section className="rounded-2xl border border-[#eadfd6] bg-[#fffdfb] px-5 py-12 text-center">
             <CheckCircle2 className="w-8 h-8 mx-auto text-[#1f6b3f]" {...ICON} />
-            <p className="mt-3 text-lg font-semibold text-[#1d1716]">All cash collected</p>
-            <p className="mt-1 text-sm text-gray-500">No rider is holding COD cash.</p>
+            <p className="mt-3 text-lg font-semibold text-[#1d1716]">{unrecorded.length ? 'No recorded cash to collect' : 'All cash collected'}</p>
+            <p className="mt-1 text-sm text-gray-500">{unrecorded.length ? 'Check the deliveries under “Cash not recorded”.' : 'No rider is holding COD cash.'}</p>
           </section>
         )}
       </div>
+      {unrecorded.length > 0 && <CashNotRecorded orders={unrecorded} />}
     </div>
+  );
+}
+
+/** Read-only: there is no recorded amount to receive against these. */
+function CashNotRecorded({ orders }: { orders: CodUnrecorded[] }) {
+  return (
+    <section className="lg:col-span-2 rounded-2xl border border-[#f1dcc4] bg-[#fdf4ea] min-w-0">
+      <div className="px-4 sm:px-5 py-4">
+        <h2 className="text-base font-semibold text-[#1d1716]">Cash not recorded · {plural(orders.length, 'order')}</h2>
+        <p className="mt-1 text-sm text-[#8a5a37]">
+          Staff marked these COD orders delivered, so no cash was recorded and they cannot be remitted here. Confirm the cash was received.
+        </p>
+      </div>
+      <ul className="divide-y divide-[#f1dcc4] border-t border-[#f1dcc4] max-h-72 overflow-y-auto">
+        {orders.map((o) => (
+          <li key={o.orderId} className="flex items-center gap-3 px-4 sm:px-5 py-2.5 text-sm">
+            <span className="flex-1 min-w-0">
+              <span className="block font-bold text-[#1d1716]">{o.number}</span>
+              <span className="block text-xs text-gray-500 truncate">
+                {[o.riderName ?? 'No rider', o.deliveredAt && `delivered ${manilaDateTime(o.deliveredAt)}`].filter(Boolean).join(' · ')}
+              </span>
+            </span>
+            <span className="tabular-nums text-[#1d1716] shrink-0">{pesos(o.amountDueCents)} due</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -169,7 +199,7 @@ function CodDetail({ holder, canEdit, onDone }: { holder: Holder; canEdit: boole
         setLeft(new Set());
         onDone(r.id, chosen.length === orders.data?.length);
       },
-      onError: (err) => toast.error(errorMessage(err)),
+      onError: (err) => toast.error(refusalMessage(err)),
     },
   );
 
@@ -242,7 +272,7 @@ function CodDetail({ holder, canEdit, onDone }: { holder: Holder; canEdit: boole
           className="mt-3 w-full h-11 rounded-lg bg-[#d6202a] text-sm font-semibold text-white hover:bg-primary disabled:bg-[#efa4a8]">
           Confirm {chosen.length ? pesos(amountCents) : ''} received
         </button>
-        {!canEdit && <p className="mt-2 text-xs text-gray-500">You need the riders.edit permission to record remittances.</p>}
+        {!canEdit && <p className="mt-2 text-xs text-gray-500">You need the riders:update permission to record remittances.</p>}
       </form>
     </section>
   );

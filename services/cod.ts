@@ -12,11 +12,11 @@ import { HttpError } from '../lib/http';
 import { addDays, manilaDayRange, manilaToday } from '../lib/manila-date';
 import { branchWhere, canAccessBranch } from '../lib/rbac/branch';
 import {
-  findPayoutTrips, findReceivedRemittances, findRidersModuleId, findUnremittedCash, insertRemittance, lockOrders,
+  findPayoutTrips, findReceivedRemittances, findRidersModuleId, findUnrecordedCod, findUnremittedCash, insertRemittance, lockOrders,
 } from '../prisma/helper/cod';
 import { findRiderById } from '../prisma/helper/rider';
 import { codRemittanceSchema, type CodRemittanceInput, type PayoutWeek } from '../schema/cod';
-import type { CodHolder, CodOrder, CodOverview, PayoutRow, PayoutStatement } from '../types/cod';
+import type { CodHolder, CodOrder, CodOverview, CodUnrecorded, PayoutRow, PayoutStatement } from '../types/cod';
 import { invalid, notFound } from './access/shared';
 
 /** Another branch's rider looks the same as a missing one. */
@@ -32,13 +32,29 @@ export async function listRiderCod(actor: SessionUser, riderId: string): Promise
   return rows.map((r) => ({ orderId: r.orderId, number: r.order.number, cashCents: r.cashCollectedCents!, deliveredAt: r.deliveredAt.toISOString() }));
 }
 
-/** Who is holding cash, and what was handed over today. */
+/** The screen shows at most this many; older ones drop off the end. */
+const UNRECORDED_LIMIT = 100;
+
+/** Delivered COD orders with no cash on record, for one rider or (without riderId) all of them. */
+export async function listUnrecordedCod(actor: SessionUser, riderId?: string): Promise<CodUnrecorded[]> {
+  if (riderId) await ownBranchRider(actor, riderId);
+  const rows = await findUnrecordedCod({ riderId, branchId: branchWhere(actor).branchId }, UNRECORDED_LIMIT);
+  return rows.map(({ id, rider, completedAt, ...o }) => ({
+    ...o,
+    orderId: id,
+    riderName: rider?.user.name ?? null,
+    deliveredAt: completedAt?.toISOString() ?? null,
+  }));
+}
+
+/** Who is holding cash, what was handed over today, and which deliveries have no cash on record. */
 export async function getCodOverview(actor: SessionUser): Promise<CodOverview> {
   const { branchId } = branchWhere(actor);
   const today = manilaToday();
-  const [cash, received] = await Promise.all([
+  const [cash, received, unrecorded] = await Promise.all([
     findUnremittedCash({ branchId }),
     findReceivedRemittances(manilaDayRange(today, today), branchId),
+    listUnrecordedCod(actor),
   ]);
   const holders = new Map<string, CodHolder>();
   for (const c of cash) {
@@ -48,6 +64,7 @@ export async function getCodOverview(actor: SessionUser): Promise<CodOverview> {
     holders.set(c.riderId, { ...h, heldCents: h.heldCents + c.cashCollectedCents!, orderCount: h.orderCount + 1, since });
   }
   return {
+    unrecorded,
     holders: [...holders.values()],
     remittedToday: received.map(({ rider, _count, receivedAt, ...r }) => ({
       ...r,

@@ -34,7 +34,9 @@ export function RidersManager({ riders: initial, branches, perms }: Props) {
   // ?tab= and ?rider= are read only after hydration so the server render matches the first client render (same as Inventory).
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [picked, setPicked] = useState<TabKey | null>(null);
-  const tab: TabKey = picked ?? (hydrated ? (TAB_KEYS.find((k) => k === urlParam('tab')) ?? 'riders') : 'riders');
+  const wanted: TabKey = picked ?? (hydrated ? (TAB_KEYS.find((k) => k === urlParam('tab')) ?? 'riders') : 'riders');
+  // Payout figures need riders:update, so the tab is not offered without it.
+  const tab: TabKey = wanted === 'payouts' && !perms.update ? 'riders' : wanted;
   const [codPicked, setCodPicked] = useState<string | null | undefined>(undefined);
   const codSel = codPicked !== undefined ? codPicked : hydrated ? urlParam('rider') : null;
   const [openId, setOpenId] = useState<string | null>(null);
@@ -59,7 +61,7 @@ export function RidersManager({ riders: initial, branches, perms }: Props) {
   const tabs: { key: TabKey; label: string; icon: typeof Bike; badge?: ReactNode }[] = [
     { key: 'riders', label: 'Own riders', icon: Bike, badge: <span className="min-w-5 h-5 px-1.5 rounded-full bg-[#ece4dd] text-[#5b4f4b] text-[11px] font-semibold inline-flex items-center justify-center">{riders.length}</span> },
     { key: 'cod', label: 'COD remittance', icon: Banknote, badge: holders.length > 0 ? <span className="min-w-5 h-5 px-1.5 rounded-full bg-[#e08a2e] text-white text-[11px] font-semibold inline-flex items-center justify-center" aria-label={`${holders.length} riders holding COD`}>{holders.length}</span> : undefined },
-    { key: 'payouts', label: 'Payout statements', icon: ReceiptText },
+    ...(perms.update ? [{ key: 'payouts' as const, label: 'Payout statements', icon: ReceiptText }] : []),
   ];
 
   return (
