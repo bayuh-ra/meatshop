@@ -1,0 +1,483 @@
+'use client';
+
+// Dispatch board: map of the shop, riders and delivery orders, plus the Orders / Riders panel.
+// Times follow the cold-chain rule: the clock starts when the order is packed (marked ready) and the
+// limit is the order's maxDeliveryMins (or the "meatMaxDeliveryMins" setting). Ride times use ~25 km/h.
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import Link from 'next/link';
+import { AlertTriangle, Phone, Route, Search, Snowflake, Zap } from 'lucide-react';
+import { toast } from 'sonner';
+import { EmptyState } from '@/components/common';
+import { MapView, type MapLine, type MapMarker } from '@/components/map-view';
+import { BRAND } from '@/components/brand';
+import { AssignRiderDialog } from '@/components/delivery/assign-rider-dialog';
+import { activeJobs, riderCandidates } from '@/components/delivery/ranking';
+import { useNow } from '@/components/delivery/helpers';
+import { useAssignRider } from '@/hooks/use-dispatch';
+import { useOrders, useTransitionOrder, type OrderRow } from '@/hooks/use-orders';
+import { useRiders } from '@/hooks/use-riders';
+import { fmtTime, pesoShort } from '@/lib/logic';
+import type { RiderRow as Rider } from '@/types/rider';
+import { cn } from '@/lib/utils';
+import { buildBoard, type DispatchBranch, type Job, type RiderInfo } from './board';
+
+const ICON = { strokeWidth: 1.75 };
+const OSWALD = { fontFamily: 'var(--font-oswald)' } as const;
+const DIGOS = { lat: 6.7498, lng: 125.3572 };
+/** Map tooltips and popups are HTML, so names typed by people are escaped. */
+const escapeHtml = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const COLOR = { red: '#e10600', orange: '#e08a2e', orangeText: '#b8641a', green: '#1f6b3f', blue: '#2c4f9e', grey: '#9a8f8a', charcoal: '#1a1a1a' };
+
+type OrderFilter = 'waiting' | 'pickup' | 'road' | 'delayed' | 'all';
+type RiderFilter = 'can' | 'busy' | 'off';
+// ---------------- Helpers ----------------
+const shortCode = (number: string) => number.split('-').pop() ?? number;
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+/** "Mylene Torres" → "Mylene T." */
+const shortName = (name: string) => {
+  const p = name.trim().split(/\s+/);
+  return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0];
+};
+const customerName = (o: OrderRow) => `${o.customer.firstName} ${o.customer.lastName}`;
+const payText = (o: OrderRow) => {
+  const amount = pesoShort(o.amountDueCents / 100);
+  if (o.paymentStatus === 'paid') return 'Paid';
+  return o.paymentMethod === 'cod' ? `COD ${amount}` : `Unpaid ${amount}`;
+};
+const itemCount = (o: OrderRow) => o.orderItems.reduce((n, i) => n + (i.soldByWeight ? 1 : i.quantity), 0);
+const noSubscribe = () => () => {};
+
+// ---------------- Page ----------------
+export function DispatchBoard({ orders: initialOrders, riders: initialRiders, branches, canUpdate }: {
+  orders: OrderRow[];
+  riders: Rider[];
+  branches: DispatchBranch[];
+  canUpdate: boolean;
+}) {
+  // Times depend on the viewer's clock and time zone, so the board renders only in the browser.
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const [branchId, setBranchId] = useState(branches[0]?.id);
+  const branch = branches.find((b) => b.id === branchId);
+
+  if (!branch) return <EmptyState title="No branch yet" sub="Add a store branch to start dispatching." />;
+  if (!mounted) return <p className="text-sm text-gray-500 py-10 text-center">Loading dispatch…</p>;
+  return (
+    <Board key={branch.id} branch={branch} branches={branches} onBranch={setBranchId} canUpdate={canUpdate}
+      initialOrders={initialOrders} initialRiders={initialRiders} />
+  );
+}
+
+function Board({ branch, branches, onBranch, canUpdate, initialOrders, initialRiders }: {
+  branch: DispatchBranch;
+  branches: DispatchBranch[];
+  onBranch: (id: string) => void;
+  canUpdate: boolean;
+  initialOrders: OrderRow[];
+  initialRiders: Rider[];
+}) {
+  const now = useNow(15_000);
+  const orders = useOrders(undefined, initialOrders, 15_000).data ?? initialOrders;
+  const roster = useRiders(initialRiders).data ?? initialRiders;
+  const assign = useAssignRider();
+  const transition = useTransitionOrder();
+  const [tab, setTab] = useState<'orders' | 'riders'>('orders');
+  const [filter, setFilter] = useState<OrderFilter | null>(null);
+  const [riderFilter, setRiderFilter] = useState<RiderFilter>('can');
+  const [query, setQuery] = useState('');
+  const [pickFor, setPickFor] = useState<string | null>(null);
+  const [autoBusy, setAutoBusy] = useState(false);
+
+  const { max, limit: defLimit, rule } = branch;
+  const { shop, waiting, pickup, road, delayed, riders } = buildBoard(orders, roster, branch, now);
+  const online = riders.filter((x) => x.online);
+  const canTake = online.filter((x) => x.load < max);
+  const free = online.filter((x) => x.load === 0);
+  const busy = online.filter((x) => x.load > 0);
+  const offline = riders.filter((x) => !x.online);
+  const urgent = waiting.filter((j) => j.mins <= 5).length;
+  const all = [...waiting, ...pickup, ...road];
+  const counts: Record<OrderFilter, number> = { waiting: waiting.length, pickup: pickup.length, road: road.length, delayed: delayed.length, all: all.length };
+  const firstNonEmpty = (['waiting', 'pickup', 'road', 'delayed'] as OrderFilter[]).find((f) => counts[f] > 0) ?? 'all';
+  const active: OrderFilter = filter ?? firstNonEmpty;
+  const shown = active === 'waiting' ? waiting : active === 'pickup' ? pickup : active === 'road' ? road : active === 'delayed' ? delayed : all;
+  const pickOrder = pickFor ? orders.find((o) => o.id === pickFor) : undefined;
+  const busyNow = assign.isPending || transition.isPending || autoBusy;
+  const kmOf = (r: Rider) => riders.find((x) => x.r.id === r.id)?.km ?? 0;
+  const unassigned = waiting.filter((j) => !j.o.riderId);
+
+  // Only riders who are online are picked automatically; staff can still choose an offline one by hand.
+  const autoDispatch = async () => {
+    setAutoBusy(true);
+    let n = 0;
+    let working = orders;
+    for (const j of unassigned) {
+      const top = riderCandidates({ riders: roster, orders: working, order: j.o, rule, max, kmOf })
+        .find((c) => c.rider.status === 'online' && !c.full);
+      if (!top) continue;
+      try {
+        await assign.mutateAsync({ id: j.o.id, riderId: top.rider.id });
+        working = working.map((o) => (o.id === j.o.id ? { ...o, riderId: top.rider.id } : o));
+        n++;
+      } catch (e) {
+        toast.error(`${j.o.number}: ${e instanceof Error ? e.message : 'could not assign'}`);
+      }
+    }
+    setAutoBusy(false);
+    if (n) toast.success(`Auto-assigned ${n} order${n === 1 ? '' : 's'}`, { description: `Rule: ${rule}` });
+    else toast.info('Nothing assigned', { description: 'No online rider of this branch has room for another order.' });
+  };
+
+  const move = (o: OrderRow, to: 'out_for_delivery' | 'delivered') =>
+    transition.mutate(
+      { id: o.id, to },
+      {
+        onSuccess: () => toast.success(to === 'delivered' ? `${o.number} delivered` : `${o.number} is out for delivery`),
+        onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not update the order'),
+      },
+    );
+
+  // ---------------- Map ----------------
+  const tag = (bg: string, text: string) =>
+    `<div style="display:flex;align-items:center;justify-content:center;height:22px;padding:0 6px;border-radius:6px;background:${bg};color:#fff;font:600 11px/1 system-ui,sans-serif;border:1.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);white-space:nowrap">${text}</div>`;
+  const markers: MapMarker[] = [
+    ...all.flatMap((j): MapMarker[] => (j.pin ? [{
+      id: `o-${j.o.id}`, lat: j.pin.lat, lng: j.pin.lng, label: '', size: [50, 22], z: 100,
+      html: tag(j.kind === 'waiting' ? COLOR.orange : j.kind === 'pickup' ? COLOR.blue : j.late ? COLOR.red : COLOR.green, shortCode(j.o.number)),
+      title: escapeHtml(`${j.o.number} · ${shortName(customerName(j.o))} · ${j.area}`),
+    }] : [])),
+    // Only riders on the road have a position worth showing (estimated from their route).
+    ...riders.flatMap((x): MapMarker[] => (x.onRoad && x.pos ? [{
+      id: `r-${x.r.id}`, lat: x.pos.lat, lng: x.pos.lng, label: '', size: [32, 32], z: 200,
+      html: `<div style="width:32px;height:32px;border-radius:999px;background:${COLOR.charcoal};color:#fff;font:600 11px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px ${COLOR.orange},0 2px 6px rgba(0,0,0,.35)">${escapeHtml(initials(x.r.name))}</div>`,
+      title: `${escapeHtml(x.r.name)} · ${x.load}/${max} orders · estimated position`,
+    }] : [])),
+    ...(shop ? [{
+      id: `shop-${branch.id}`, lat: shop.lat, lng: shop.lng, label: '', size: [34, 34] as [number, number], z: 300,
+      html: `<div style="width:34px;height:34px;border-radius:9px;background:${COLOR.red};border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.4-4.4A2 2 0 0 1 7.8 2h8.4a2 2 0 0 1 1.4.6L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M2 7h20"/></svg></div>`,
+      popup: `<b>${BRAND.short} · ${escapeHtml(branch.name)}</b><br/>Pickup point`,
+    }] : []),
+  ];
+  const lines: MapLine[] = road.flatMap((j) => (shop && j.pin ? [{ points: [[shop.lat, shop.lng], [j.pin.lat, j.pin.lng]] as [number, number][], color: j.late ? COLOR.red : '#2f9e5b', weight: 2.5, opacity: 0.75 }] : []));
+  const center = shop ?? all.find((j) => j.pin)?.pin ?? DIGOS;
+
+  // ---------------- Riders list ----------------
+  const q = query.trim().toLowerCase().replace(/\s+/g, '');
+  const riderList = (riderFilter === 'can' ? [...canTake].sort((a, b) => a.load - b.load || a.km - b.km)
+    : riderFilter === 'busy' ? [...busy].sort((a, b) => a.load - b.load || a.backIn - b.backIn)
+      : [...offline].sort((a, b) => a.r.name.localeCompare(b.r.name)))
+    .filter((x) => !q || x.r.name.toLowerCase().replace(/\s+/g, '').includes(q) || x.r.plateNo.toLowerCase().replace(/\s+/g, '').includes(q));
+
+  const heading: Record<OrderFilter, string> = { waiting: 'Waiting for rider', pickup: 'Awaiting pickup', road: 'On the road', delayed: 'Delayed', all: 'All delivery orders' };
+  const pills: { v: OrderFilter; label: string; dot: string }[] = [
+    { v: 'waiting', label: 'Waiting', dot: COLOR.orange }, { v: 'pickup', label: 'Pickup', dot: COLOR.blue },
+    { v: 'road', label: 'On the road', dot: '#2f9e5b' }, { v: 'delayed', label: 'Delayed', dot: COLOR.red }, { v: 'all', label: 'All', dot: COLOR.grey },
+  ];
+
+  return (
+    <>
+      {/* Header */}
+      <div className="mb-5 md:mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.12em] text-primary">{branch.name} · Live · {fmtTime(new Date(now).toISOString())}</p>
+          <h1 className="mt-1 text-4xl md:text-5xl font-bold uppercase leading-none text-[#1d1716]" style={OSWALD}>Dispatch</h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {branches.length > 1 && (
+            <select value={branch.id} onChange={(e) => onBranch(e.target.value)} aria-label="Branch"
+              className="h-11 rounded-xl border border-[#eadfd6] bg-white px-3 text-sm font-semibold text-[#1d1716]">
+              {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          )}
+          {canUpdate && unassigned.length > 0 && (
+            <button type="button" onClick={autoDispatch} disabled={busyNow} title={`Rule: ${rule}`}
+              className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-[#d6202a] text-sm font-semibold text-white hover:bg-primary transition-colors disabled:opacity-50">
+              <Zap className="w-4 h-4" {...ICON} />Auto-assign {unassigned.length}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {!shop && (
+        <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          This branch has no map pin, so distances and routes cannot be shown.
+        </p>
+      )}
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5 md:mb-6">
+        <Stat title="Riders online" value={<>{online.length}<span className="text-[#b3a69f]">/{riders.length}</span></>} sub={`${canTake.length} can take an order · ${free.length} completely free`} />
+        <Stat title="On a job" value={busy.length} sub={`${road.length} on the road · ${pickup.length} awaiting pickup`} />
+        <Stat title="Waiting for rider" value={waiting.length} color={waiting.length ? COLOR.red : undefined}
+          sub={urgent ? `${urgent} must leave in 5 min or less` : waiting.length ? 'All within the cold-chain time' : 'Nothing waiting'} />
+        <Stat title="Delayed" value={delayed.length} solid={delayed.length > 0} sub={`Past the ${defLimit}-min cold-chain limit`} />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4 lg:gap-6 items-start">
+        {/* Map */}
+        <div className="relative rounded-2xl border border-[#eadfd6] bg-[#fffdfb] overflow-hidden lg:sticky lg:top-20">
+          <MapView center={[center.lat, center.lng]} zoom={13} fitToMarkers markers={markers} lines={lines} frameClass=""
+            className="h-[320px] sm:h-[440px] lg:h-[calc(100vh-7rem)] lg:min-h-[560px] lg:max-h-[760px]" />
+          <span className="absolute top-3 right-3 z-[500] inline-flex items-center gap-1.5 rounded-full bg-brand-ink/90 px-3 py-1.5 text-xs font-semibold text-white shadow">
+            <span className="relative flex w-2 h-2"><span className="absolute inset-0 rounded-full bg-green-400 animate-ping opacity-75" /><span className="relative w-2 h-2 rounded-full bg-green-400" /></span>Live
+          </span>
+          <div className="absolute left-3 bottom-3 right-16 sm:right-auto z-[500] flex flex-wrap gap-x-3 gap-y-1 rounded-xl bg-white/95 px-3 py-2 text-[11px] sm:text-xs text-[#3d3230] shadow">
+            <LegendItem shape="square" color={COLOR.red}>Shop</LegendItem>
+            <LegendItem color={COLOR.orange}>Waiting</LegendItem>
+            <LegendItem color={COLOR.blue}>Rider arriving</LegendItem>
+            <LegendItem color="#2f9e5b">Out for delivery</LegendItem>
+          </div>
+        </div>
+
+        {/* Orders / Riders panel */}
+        <div className="min-w-0 space-y-4">
+          <div role="tablist" aria-label="Dispatch panel" className="grid grid-cols-2 gap-1 rounded-xl bg-[#ebe4dd] p-1">
+            {([['orders', `Orders · ${all.length}`], ['riders', `Riders · ${free.length} free`]] as const).map(([v, label]) => (
+              <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)}
+                className={cn('h-11 rounded-lg text-sm transition-colors truncate px-2', tab === v ? 'bg-white font-semibold text-[#1d1716] shadow-sm' : 'font-medium text-[#5b4f4b] hover:text-[#1d1716]')}>{label}</button>
+            ))}
+          </div>
+
+          {tab === 'orders' ? (
+            <>
+              <div>
+                <h2 className="text-2xl leading-tight uppercase text-[#1d1716]" style={OSWALD}>{heading[active]}</h2>
+                <div role="tablist" aria-label="Order status" className="mt-2 flex flex-wrap gap-1">
+                  {pills.map((p) => {
+                    const on = active === p.v;
+                    return (
+                      <button key={p.v} type="button" role="tab" aria-selected={on} onClick={() => setFilter(p.v)}
+                        className={cn('inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-sm whitespace-nowrap transition-colors',
+                          on ? 'bg-white font-semibold text-[#1d1716] shadow-sm ring-1 ring-[#eadfd6]' : 'text-[#5b4f4b] hover:text-[#1d1716]')}>
+                        <span className="w-2 h-2 rounded-full" style={{ background: p.dot }} />{p.label} <span className="tabular-nums">{counts[p.v]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              {shown.length === 0 ? (
+                <p className="rounded-2xl border border-[#eadfd6] bg-[#fffdfb] px-5 py-10 text-center text-sm text-gray-500">No {heading[active].toLowerCase()} right now.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {shown.map((j) => (
+                    <li key={j.o.id}>
+                      <OrderCard j={j} max={max} riderLoad={j.rider ? activeJobs(orders, j.rider.id).length : 0} canUpdate={canUpdate} busy={busyNow}
+                        onAssign={() => setPickFor(j.o.id)} onDispatch={() => move(j.o, 'out_for_delivery')} onDelivered={() => move(j.o, 'delivered')} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : (
+            <section className="rounded-2xl border border-[#eadfd6] bg-[#fffdfb] min-w-0">
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-3 space-y-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="text-2xl leading-tight uppercase text-[#1d1716]" style={OSWALD}>Riders</h2>
+                  <span className="text-sm text-gray-500">{online.length} online</span>
+                </div>
+                <label className="relative block">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" {...ICON} />
+                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or plate" aria-label="Search riders by name or plate"
+                    className="h-11 w-full rounded-xl border border-[#eadfd6] bg-white pl-10 pr-3 text-sm placeholder:text-gray-400 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10" />
+                </label>
+                <div role="tablist" aria-label="Rider status" className="grid grid-cols-3 gap-1 rounded-xl bg-[#ebe4dd] p-1">
+                  {([['can', 'Can take', canTake.length, '#2f9e5b'], ['busy', 'On delivery', busy.length, COLOR.orange], ['off', 'Offline', offline.length, COLOR.grey]] as const).map(([v, label, n, dot]) => (
+                    <button key={v} type="button" role="tab" aria-selected={riderFilter === v} onClick={() => setRiderFilter(v)}
+                      className={cn('inline-flex items-center justify-center gap-1.5 h-10 rounded-lg px-1.5 text-[13px] sm:text-sm whitespace-nowrap transition-colors',
+                        riderFilter === v ? 'bg-white font-semibold text-[#1d1716] shadow-sm' : 'text-[#5b4f4b] hover:text-[#1d1716]')}>
+                      <span className="w-2 h-2 rounded-full shrink-0" style={{ background: dot }} /><span className="truncate">{label}</span> <span className="tabular-nums">{n}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {riderList.length === 0 ? (
+                <p className="px-5 py-8 text-center text-sm text-gray-500 border-t border-[#f0e7df]">{q ? 'No riders match your search.' : 'No riders here right now.'}</p>
+              ) : (
+                <ul className="divide-y divide-[#f0e7df] border-t border-[#f0e7df]">
+                  {riderList.map((x) => <RiderRow key={x.r.id} x={x} max={max} />)}
+                </ul>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+
+      {pickOrder && <AssignRiderDialog key={pickOrder.id} order={pickOrder} rule={rule} max={max} kmOf={kmOf} onClose={() => setPickFor(null)} />}
+    </>
+  );
+}
+
+// ---------------- Pieces ----------------
+function Stat({ title, value, sub, color, solid }: { title: string; value: ReactNode; sub: string; color?: string; solid?: boolean }) {
+  return (
+    <div className={cn('rounded-2xl border px-4 sm:px-5 py-4 min-w-0', solid ? 'border-primary bg-primary text-white' : 'border-[#eadfd6] bg-[#fffdfb]')}>
+      <p className={cn('text-xs sm:text-sm font-semibold', solid ? 'text-white' : 'text-[#1d1716]')}>{title}</p>
+      <p className="mt-1.5 text-3xl sm:text-4xl leading-none font-semibold tabular-nums" style={{ ...OSWALD, color: solid ? '#fff' : color ?? '#1d1716' }}>{value}</p>
+      <p className={cn('mt-2 text-xs leading-snug', solid ? 'text-white/85' : 'text-gray-500')}>{sub}</p>
+    </div>
+  );
+}
+
+function LegendItem({ children, color, shape = 'dot' }: { children: ReactNode; color: string; shape?: 'dot' | 'square' | 'ring' }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span className={cn('w-2.5 h-2.5 shrink-0', shape === 'square' ? 'rounded-[3px]' : 'rounded-full')}
+        style={shape === 'ring' ? { border: `2px solid ${color}` } : { background: color }} />
+      {children}
+    </span>
+  );
+}
+
+function Avatar({ name, dot, dim }: { name: string; dot?: string; dim?: boolean }) {
+  return (
+    <span className="relative shrink-0">
+      <span className={cn('w-10 h-10 rounded-full flex items-center justify-center text-sm', dim ? 'bg-[#efe8e2] text-gray-400' : 'bg-brand-ink text-white')} style={OSWALD}>{initials(name)}</span>
+      {dot && <span aria-hidden className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-[#fffdfb]" style={{ background: dot }} />}
+    </span>
+  );
+}
+
+const loadColor = (load: number, max: number) => (load === 0 ? COLOR.green : load < max ? COLOR.orange : COLOR.red);
+
+function ColdBar({ cold, limit }: { cold: number; limit: number }) {
+  const f = cold / limit;
+  const color = f >= 0.85 ? COLOR.red : f >= 0.5 ? COLOR.orange : '#2f9e5b';
+  return (
+    <div className="mt-3 flex items-center gap-2.5" title="Minutes since packed / cold-chain limit">
+      <Snowflake className="w-4 h-4 shrink-0" style={{ color }} {...ICON} />
+      <div className="flex-1 h-1.5 rounded-full bg-[#efe6de] overflow-hidden">
+        <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.round(f * 100))}%`, background: color }} />
+      </div>
+      <span className="text-xs font-medium tabular-nums text-[#5b4f4b] shrink-0">{Math.min(cold, limit)}/{limit} min</span>
+    </div>
+  );
+}
+
+function OrderCard({ j, max, riderLoad, canUpdate, busy, onAssign, onDispatch, onDelivered }: {
+  j: Job; max: number; riderLoad: number; canUpdate: boolean; busy: boolean; onAssign: () => void; onDispatch: () => void; onDelivered: () => void;
+}) {
+  const { o, kind } = j;
+  const isLate = kind === 'road' && j.late > 0;
+  const dot = kind === 'waiting' ? COLOR.orange : kind === 'pickup' ? COLOR.blue : isLate ? COLOR.red : '#2f9e5b';
+  const n = itemCount(o);
+  const failed = o.status === 'failed_delivery';
+
+  let big: string;
+  let bigColor: string;
+  let sub: string;
+  if (kind === 'waiting') {
+    big = j.mins <= 0 ? 'Leave now' : `Leave in ${j.mins}m`;
+    bigColor = j.mins <= 5 ? COLOR.red : j.mins <= 15 ? COLOR.orangeText : COLOR.green;
+    sub = `packed ${j.cold} min ago`;
+  } else if (kind === 'pickup') {
+    big = `Pickup ~${j.mins}m`;
+    bigColor = COLOR.green;
+    sub = `packed ${j.cold} min ago`;
+  } else {
+    big = `ETA ${j.mins}m`;
+    bigColor = isLate ? COLOR.red : j.cold + j.mins > j.limit - 5 ? COLOR.orangeText : COLOR.green;
+    sub = `out ${j.out} min`;
+  }
+
+  const r = j.rider;
+  const darkBtn = 'disabled:opacity-50 inline-flex items-center justify-center gap-2 min-h-11 py-2 px-4 rounded-xl leading-tight text-center bg-brand-ink text-sm font-semibold text-white hover:bg-[#1d1716] transition-colors min-w-0';
+
+  return (
+    <article className={cn('rounded-2xl border p-4 sm:p-5 min-w-0', isLate ? 'border-[#f3c9c9] bg-[#fff7f7]' : 'border-[#eadfd6] bg-[#fffdfb]')}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 pt-0.5">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-[#1d1716]">
+            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: dot }} />
+            <Link href="/internal/orders/live" className="font-bold hover:underline">{o.number}</Link>
+            <span className="text-[#5b4f4b]">{shortName(customerName(o))}</span>
+            {failed && <span className="rounded-full bg-[#fde3e3] px-2 py-0.5 text-xs font-semibold text-primary">Delivery failed</span>}
+            {isLate && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#fde3e3] px-2 py-0.5 text-xs font-semibold text-primary">
+                <AlertTriangle className="w-3 h-3" strokeWidth={2.25} />Delayed {j.late} min
+              </span>
+            )}
+          </p>
+          <p className="mt-1 text-[13px] text-gray-500 break-words">
+            {[j.area, j.km === null ? null : `${j.km} km`, `${n} item${n === 1 ? '' : 's'}`, payText(o)].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        <div className="text-right shrink-0">
+          <p className="text-xl sm:text-2xl leading-none font-semibold whitespace-nowrap" style={{ ...OSWALD, color: bigColor }}>{big}</p>
+          <p className="mt-1 text-xs text-gray-500 whitespace-nowrap">{sub}</p>
+        </div>
+      </div>
+
+      <ColdBar cold={j.cold} limit={j.limit} />
+
+      {kind === 'waiting' && j.pair && (
+        <p className="mt-3 flex items-start gap-2 rounded-xl bg-[#e6ecf8] px-3 py-2 text-[13px] font-medium text-[#2c4f9e]">
+          <Route className="w-4 h-4 shrink-0 mt-px" {...ICON} />
+          <span className="min-w-0">Can pair with {j.pair.o.number} · {j.pair.area}, same {j.pair.dir} route</span>
+        </p>
+      )}
+
+      {r && (kind !== 'waiting' || failed) && (
+        <div className="mt-3 flex items-center gap-3 border-t border-[#f0e7df] pt-3">
+          <Avatar name={r.name} dot={riderLoad >= max ? COLOR.red : COLOR.orange} />
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold text-[#1d1716] truncate">{r.name}</p>
+            <p className="text-xs text-gray-500 truncate">{r.plateNo} · {kind === 'pickup' ? 'coming to the shop' : kind === 'road' ? `on the way to ${j.area}` : 'last assigned'}</p>
+          </div>
+          {r.phone && (
+            <a href={`tel:${r.phone.replace(/\s+/g, '')}`} aria-label={`Call ${r.name}`}
+              className="w-11 h-11 rounded-full border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background shrink-0">
+              <Phone className="w-4 h-4" {...ICON} />
+            </a>
+          )}
+        </div>
+      )}
+
+      {canUpdate && (
+        <div className="mt-3 flex gap-2">
+          {kind === 'waiting' && (
+            <button type="button" onClick={onAssign} disabled={busy}
+              className={cn('h-11 rounded-xl bg-[#d6202a] text-sm font-semibold text-white hover:bg-primary transition-colors disabled:opacity-50', failed && o.riderId ? 'px-4' : 'w-full')}>
+              {o.riderId ? 'Reassign rider' : 'Assign rider'}
+            </button>
+          )}
+          {(kind === 'pickup' || (failed && o.riderId)) && (
+            <button type="button" onClick={onDispatch} disabled={busy} className={cn(darkBtn, 'flex-1')}>
+              Handed over · out for delivery
+            </button>
+          )}
+          {kind === 'road' && (
+            <button type="button" onClick={onDelivered} disabled={busy} className={cn(darkBtn, 'flex-1')}>Mark delivered</button>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+function RiderRow({ x, max }: { x: RiderInfo; max: number }) {
+  const { r } = x;
+  const color = x.online ? loadColor(x.load, max) : COLOR.grey;
+  const state = !x.online ? 'Offline' : x.load === 0 ? 'free' : null;
+  const sub = x.load
+    ? `${x.orders.map((o) => o.number).join(', ')}${x.backIn ? ` · back in ~${x.backIn} min` : ''}`
+    : `${r.plateNo} · ${state}`;
+  return (
+    <li className={cn('flex items-center gap-3 px-4 sm:px-5 py-3', !x.online && 'opacity-80')}>
+      <Avatar name={r.name} dim={!x.online} dot={x.online ? color : undefined} />
+      <div className="flex-1 min-w-0">
+        <p className="flex items-center gap-2 min-w-0">
+          <span className={cn('font-semibold truncate', x.online ? 'text-[#1d1716]' : 'text-gray-500')}>{r.name}</span>
+        </p>
+        <p className={cn('text-xs truncate', x.online ? 'text-gray-500' : 'text-gray-400')}>{sub}</p>
+      </div>
+      <div className="shrink-0 flex flex-col items-end gap-1">
+        <span className="text-sm font-semibold tabular-nums" style={{ color }}>{x.online ? `${x.load}/${max}` : 'Off'}</span>
+        <span className="flex gap-0.5" aria-hidden>
+          {Array.from({ length: max }, (_, i) => (
+            <span key={i} className="w-3 h-1.5 rounded-full" style={{ background: x.online && i < x.load ? color : '#e8dfd8' }} />
+          ))}
+        </span>
+      </div>
+    </li>
+  );
+}
+

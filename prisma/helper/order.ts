@@ -154,7 +154,7 @@ export function findDispatchRow(tx: Prisma.TransactionClient, id: string) {
 }
 
 export function findRiderLabel(id: string) {
-  return prisma.rider.findUnique({ where: { id }, select: { plateNo: true, user: { select: { name: true } } } });
+  return prisma.rider.findUnique({ where: { id }, select: { plateNo: true, status: true, user: { select: { name: true, status: true, branchId: true } } } });
 }
 
 /** Puts a rider on the order with a `rider` event (status unchanged), inside the caller's transaction. */

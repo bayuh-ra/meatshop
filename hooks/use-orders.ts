@@ -5,7 +5,7 @@ import { queryKeys } from '@/constants/query-keys';
 import { apiFetch } from '@/lib/api-client';
 import type { OrderRow } from '@/prisma/helper/order';
 import type { OrderStatus } from '@/prisma/generated/enums';
-import type { PlaceOrderInput } from '@/schema/orders';
+import type { OrderTransitionInput, PlaceOrderInput } from '@/schema/orders';
 
 // ---- Customer ----
 
@@ -37,11 +37,11 @@ export function useMyOrder(id: string) {
 }
 
 // ---- Admin (staff) ----
-export type OrderTransition = 'confirm' | 'out_for_delivery' | 'delivered' | 'cancel';
+export type OrderTransition = OrderTransitionInput['to'];
 export type { OrderRow, OrderStatus };
 
 /** Staff order list, optionally filtered by status/branch. */
-export function useOrders(filter?: { status?: OrderStatus; branchId?: string }, initialData?: OrderRow[]) {
+export function useOrders(filter?: { status?: OrderStatus; branchId?: string }, initialData?: OrderRow[], refetchInterval?: number) {
   const params = new URLSearchParams();
   if (filter?.status) params.set('status', filter.status);
   if (filter?.branchId) params.set('branchId', filter.branchId);
@@ -50,6 +50,7 @@ export function useOrders(filter?: { status?: OrderStatus; branchId?: string }, 
     queryKey: [...queryKeys.orders, filter ?? {}],
     queryFn: () => apiFetch<{ orders: OrderRow[] }>(`/api/admin/orders${qs ? `?${qs}` : ''}`).then((r) => r.orders),
     initialData,
+    refetchInterval,
   });
 }
 
@@ -62,12 +63,12 @@ export function useOrder(id: string) {
   });
 }
 
-/** Move an order along the lifecycle (confirm / out_for_delivery / delivered / cancel). */
+/** Move an order along the lifecycle. A refused move also refreshes, since someone else may have changed it. */
 export function useTransitionOrder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { id: string; to: OrderTransition; reason?: string }) =>
       apiFetch<{ order: OrderRow }>(`/api/admin/orders/${input.id}/transition`, { method: 'POST', body: { to: input.to, reason: input.reason } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.orders }),
+    onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.orders }),
   });
 }

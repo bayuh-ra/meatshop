@@ -46,6 +46,12 @@ describe('/api/admin/orders', () => {
     expect(listOrders).toHaveBeenCalled();
   });
 
+  it('GET keeps branch staff to their own branch whatever they ask for', async () => {
+    requirePermission.mockResolvedValue({ id: 'actor', userType: 'branch_staff', status: 'active', branchId: 'mine' });
+    await GET(new Request('http://localhost/api/admin/orders?branchId=theirs'), {});
+    expect(listOrders).toHaveBeenCalledWith(expect.anything(), { status: undefined, branchId: 'mine' });
+  });
+
   it('POST transition checks orders:update and confirms', async () => {
     const res = await transition(ID, { to: 'confirm' });
     expect(res.status).toBe(200);

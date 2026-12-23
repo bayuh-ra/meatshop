@@ -1,78 +1,75 @@
 'use client';
 
-import { Bike, Snowflake, Star, Zap } from 'lucide-react';
+import { Bike } from 'lucide-react';
 import { toast } from 'sonner';
-import type { Order } from '@/types';
-import { addAudit, currentUserName, mutate, useStore } from '@/contexts/store';
-import { assignRider, branchName, getSetting, num } from '@/lib/logic';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Pill } from '@/components/common';
-import { VEHICLE_LABEL, rankCandidates } from './helpers';
+import { useAssignRider } from '@/hooks/use-dispatch';
+import { useOrders } from '@/hooks/use-orders';
+import { useRiders } from '@/hooks/use-riders';
+import type { OrderRow } from '@/prisma/helper/order';
+import type { RiderRow } from '@/types/rider';
+import { DEFAULT_DISPATCH_RULE, DEFAULT_MAX_ACTIVE, riderCandidates } from './ranking';
+import { VEHICLE_LABEL } from './helpers';
 
-/** Assign or re-assign one of the shop's own riders. Candidates are ranked by the admin's dispatch rule. */
-export function AssignRiderDialog({ order, open, onOpenChange }: { order?: Order; open: boolean; onOpenChange: (v: boolean) => void }) {
-  const s = useStore();
-  const live = order ? s.orders.find((o) => o.id === order.id) : undefined;
-  if (!live) return null;
-  const { list, rule } = rankCandidates(s, live);
-  const current = s.riders.find((r) => r.id === live.riderId);
-  const maxMins = live.maxDeliveryMins ?? (num(getSetting(s, 'meatMaxDeliveryMins', live.branchId)) || 60);
+/** Assign (or, after a failed delivery, replace) the rider of one order. Mount it only while picking. */
+export function AssignRiderDialog({ order, onClose, rule = DEFAULT_DISPATCH_RULE, max = DEFAULT_MAX_ACTIVE, kmOf }: {
+  order: OrderRow;
+  onClose: () => void;
+  rule?: string;
+  max?: number;
+  kmOf?: (rider: RiderRow) => number;
+}) {
+  const riders = useRiders();
+  const orders = useOrders();
+  const assign = useAssignRider();
+  const list = riderCandidates({ riders: riders.data ?? [], orders: orders.data ?? [], order, rule, max, kmOf });
+  const current = riders.data?.find((r) => r.id === order.riderId);
 
-  const pick = (riderId: string) => {
-    const r = s.riders.find((x) => x.id === riderId)!;
-    const by = currentUserName();
-    assignRider(live.id, riderId, by);
-    mutate((d) => {
-      addAudit(d, {
-        module: 'Riders', action: current ? 'Rider re-assigned' : 'Rider assigned', branchId: live.branchId,
-        detail: `${live.number} → ${r.name}`, oldValue: current?.name, newValue: r.name,
-      });
-      if (current) {
-        const o = d.orders.find((x) => x.id === live.id);
-        o?.timeline.push({ status: 'note', at: new Date().toISOString(), by, note: `Re-assigned from ${current.name}; shopper notified of new ETA` });
-      }
-    });
-    toast.success(`${live.number} assigned to ${r.name}`, { description: 'Job offer sent to the Rider App' });
-    onOpenChange(false);
-  };
+  const pick = (r: RiderRow) =>
+    assign.mutate(
+      { id: order.id, riderId: r.id },
+      {
+        onSuccess: () => {
+          toast.success(`${order.number} assigned to ${r.name}`);
+          onClose();
+        },
+        onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not assign the rider'),
+      },
+    );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl w-[calc(100%-1.5rem)] p-4 sm:p-6">
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-xl w-[calc(100%-1.5rem)] max-h-[85vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>{current ? 'Re-assign rider' : 'Assign rider'} · {live.number}</DialogTitle>
-          <DialogDescription>
-            {branchName(s, live.branchId)} → {live.address?.line ?? 'Pickup'} · Own riders, sorted by dispatch rule: <b className="text-gray-700">{rule}</b>
-          </DialogDescription>
+          <DialogTitle>{order.riderId ? 'Reassign rider' : 'Assign rider'} · {order.number}</DialogTitle>
+          <DialogDescription>Own riders of {order.branch.name}. Suggestion order: {rule}.</DialogDescription>
         </DialogHeader>
-        {live.coldChain && (
-          <p className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
-            <Snowflake className="w-4 h-4 mt-0.5 shrink-0" strokeWidth={1.75} />
-            <span>❄️ Cold-chain order — deliver within <b>{maxMins} min</b> of pickup. The rider must confirm the insulated bag at pickup.</span>
-          </p>
-        )}
-        {current && <p className="text-xs text-gray-500 -mt-2">Currently assigned: <b>{current.name}</b></p>}
+        {current && <p className="text-xs text-gray-500">Currently assigned: <b>{current.name}</b></p>}
         <div className="space-y-2">
-          {list.length === 0 && <p className="text-sm text-gray-500 py-6 text-center">No own rider is available for this branch right now. Wait for a rider to come online or finish a job.</p>}
-          {list.map((c, i) => (
-            <div key={c.rider.id} className={`flex flex-wrap sm:flex-nowrap items-center gap-3 rounded-lg border p-3 ${i === 0 ? 'border-primary/40 bg-red-50/40' : 'border-gray-100'}`}>
-              <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-primary/10 text-primary">
-                <Bike className="w-4 h-4" strokeWidth={1.75} />
+          {riders.isLoading || orders.isLoading ? (
+            <p className="text-sm text-gray-500 py-6 text-center">Loading riders…</p>
+          ) : riders.isError ? (
+            <p className="text-sm text-gray-500 py-6 text-center">Could not load riders. You may not have access to the rider list.</p>
+          ) : list.length === 0 ? (
+            <p className="text-sm text-gray-500 py-6 text-center">No rider of this branch is available to assign.</p>
+          ) : (
+            list.map(({ rider: r, load, full }) => (
+              <div key={r.id} className="flex flex-wrap sm:flex-nowrap items-center gap-3 rounded-lg border border-gray-100 p-3">
+                <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-primary/10 text-primary">
+                  <Bike className="w-4 h-4" strokeWidth={1.75} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-gray-900">{r.name}</p>
+                  <p className="text-xs text-gray-500">
+                    {VEHICLE_LABEL[r.vehicle]} · {r.plateNo} · {r.status === 'online' ? 'Online' : 'Offline'} · {load} active job{load === 1 ? '' : 's'}
+                    {full ? ' · At capacity' : ''}
+                  </p>
+                </div>
+                <Button size="sm" variant="outline" className="max-sm:w-full" disabled={assign.isPending} onClick={() => pick(r)}>Assign</Button>
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-gray-900 flex flex-wrap items-center gap-2">
-                  {c.rider.name}
-                  {i === 0 && <Pill className="bg-primary text-white"><Zap className="w-3 h-3" /> Best match</Pill>}
-                </p>
-                <p className="text-xs text-gray-500">
-                  {VEHICLE_LABEL[c.rider.vehicle]} · {c.rider.plate} · {c.km} km from branch · {c.load} active job{c.load === 1 ? '' : 's'} ·{' '}
-                  <Star className="w-3 h-3 inline -mt-0.5 text-amber-500 fill-amber-500" /> {c.rider.rating.toFixed(1)}
-                </p>
-              </div>
-              <Button size="sm" variant={i === 0 ? 'default' : 'outline'} className="max-sm:w-full" onClick={() => pick(c.rider.id)}>Assign</Button>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </DialogContent>
     </Dialog>

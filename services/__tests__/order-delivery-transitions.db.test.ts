@@ -24,6 +24,10 @@ let customer: SessionUser;
 let staff: SessionUser;
 let riderA: string;
 let riderB: string;
+let otherBranchId: string;
+let suspendedRider: string;
+let lockedLoginRider: string;
+let otherBranchRider: string;
 const riderUserIds: string[] = [];
 const orderIds: string[] = [];
 
@@ -65,13 +69,13 @@ async function status(p: Promise<unknown>): Promise<number> {
 
 const riderEvents = (orderId: string) => prisma.orderEvent.findMany({ where: { orderId, type: 'rider' } });
 
-async function makeRider(suffix: string): Promise<string> {
+async function makeRider(suffix: string, at: { branchId?: string; status?: 'online' | 'suspended'; userStatus?: 'active' | 'suspended' } = {}): Promise<string> {
   const user = await prisma.user.create({
-    data: { email: `zz-od-${STAMP}-${suffix}@test.local`, name: `ZZ Rider ${suffix}`, emailVerified: false, userType: 'branch_staff', status: 'active', branchId },
+    data: { email: `zz-od-${STAMP}-${suffix}@test.local`, name: `ZZ Rider ${suffix}`, emailVerified: false, userType: 'branch_staff', status: at.userStatus ?? 'active', branchId: at.branchId ?? branchId },
     select: { id: true },
   });
   riderUserIds.push(user.id);
-  const rider = await prisma.rider.create({ data: { userId: user.id, vehicle: 'motorcycle', plateNo: `ZZ-${suffix}`, status: 'online' }, select: { id: true } });
+  const rider = await prisma.rider.create({ data: { userId: user.id, vehicle: 'motorcycle', plateNo: `ZZ-${suffix}`, status: at.status ?? 'online' }, select: { id: true } });
   return rider.id;
 }
 
@@ -100,6 +104,11 @@ beforeAll(async () => {
   await prisma.inventoryBatch.create({ data: { branchProductId: bpId, initialQuantity: 100, quantity: 100, expiryDate: new Date('2099-01-01T00:00:00Z'), receivedAt: new Date() } });
   riderA = await makeRider('A');
   riderB = await makeRider('B');
+  const other = await prisma.branch.create({ data: { code: `${CODE}C`, name: `${TAG} other branch`, phone: '09170000000', status: 'paused', deliveryEnabled: true, pickupEnabled: true }, select: { id: true } });
+  otherBranchId = other.id;
+  suspendedRider = await makeRider('S', { status: 'suspended' });
+  lockedLoginRider = await makeRider('L', { userStatus: 'suspended' });
+  otherBranchRider = await makeRider('O', { branchId: otherBranchId });
 });
 
 afterAll(async () => {
@@ -118,7 +127,7 @@ afterAll(async () => {
   await prisma.product.deleteMany({ where: { id: productId } });
   await prisma.category.deleteMany({ where: { id: catId } });
   await prisma.deliveryZone.deleteMany({ where: { branchId } });
-  await prisma.branch.deleteMany({ where: { id: branchId } });
+  await prisma.branch.deleteMany({ where: { id: { in: [branchId, otherBranchId] } } });
   await prisma.$disconnect();
 });
 
@@ -200,6 +209,42 @@ describe('rider assignment', () => {
     expect((lost[0].reason as HttpError).status).toBe(409);
     expect((await getOrder(staff, id)).riderId).toBe(won[0].value.riderId);
     expect(await riderEvents(id)).toHaveLength(1);
+  });
+});
+
+describe('who may be assigned', () => {
+  it('replaces the rider on a failed delivery so it can be re-dispatched', async () => {
+    const id = await outForDelivery();
+    await markFailedDelivery(staff, id, 'Rider had a flat tyre');
+
+    expect(await assignRider(staff, id, riderB)).toMatchObject({ status: 'failed_delivery', riderId: riderB });
+    const events = await riderEvents(id);
+    expect(events.map((e) => e.note)).toContain('Rider reassigned: ZZ Rider B (ZZ-B)');
+    const audit = await prisma.auditLog.findMany({ where: { entity: 'order', entityId: id, action: 'assign_rider' }, orderBy: { createdAt: 'desc' } });
+    expect(audit[0]).toMatchObject({ oldValues: { riderId: riderA }, newValues: { riderId: riderB } });
+    expect((await markOutForDelivery(staff, id)).status).toBe('out_for_delivery');
+  });
+
+  it('rejects a suspended rider, whether the rider or the login is suspended', async () => {
+    const id = await ready();
+    expect(await status(assignRider(staff, id, suspendedRider))).toBe(400);
+    expect(await status(assignRider(staff, id, lockedLoginRider))).toBe(400);
+    expect((await getOrder(staff, id)).riderId).toBeNull();
+    expect(await riderEvents(id)).toHaveLength(0);
+  });
+
+  it('rejects a rider from another branch', async () => {
+    const id = await ready();
+    expect(await status(assignRider(staff, id, otherBranchRider))).toBe(400);
+    expect((await getOrder(staff, id)).riderId).toBeNull();
+  });
+
+  it('keeps branch staff to their own branch', async () => {
+    const id = await ready();
+    const outsider: SessionUser = { ...staff, userType: 'branch_staff', branchId: otherBranchId };
+    expect(await status(assignRider(outsider, id, riderA))).toBe(404);
+    expect(await status(cancelOrder(outsider, id))).toBe(404);
+    expect((await getOrder(staff, id))).toMatchObject({ status: 'ready', riderId: null });
   });
 });
 
