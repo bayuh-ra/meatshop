@@ -11,6 +11,8 @@ export function PushToggle() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    // Browser-capability check: must run client-side after mount (touches navigator/window).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSupported(pushSupported());
     pushEnabled().then(setOn).catch(() => {});
   }, []);

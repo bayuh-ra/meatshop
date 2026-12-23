@@ -2,11 +2,12 @@
 // Rows belong to a User; every read and mutation is scoped by userId so a
 // customer can never see or change another user's notifications.
 import { Prisma } from '../generated/client';
+import type { Notification } from '../generated/client';
 import { prisma } from '../../lib/db';
 
 type Db = typeof prisma | Prisma.TransactionClient;
 
-export type NotificationRow = Prisma.NotificationGetPayload<{}>;
+export type NotificationRow = Notification;
 
 export function createNotification(
   db: Db,

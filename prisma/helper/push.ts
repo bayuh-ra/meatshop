@@ -2,9 +2,9 @@
 // same browser upserts in place (and re-homes it to the current user) rather
 // than creating a duplicate.
 import { prisma } from '../../lib/db';
-import type { Prisma } from '../generated/client';
+import type { PushSubscription } from '../generated/client';
 
-export type PushSubscriptionRow = Prisma.PushSubscriptionGetPayload<{}>;
+export type PushSubscriptionRow = PushSubscription;
 
 export async function upsertSubscription(userId: string, sub: { endpoint: string; p256dh: string; auth: string }): Promise<void> {
   await prisma.pushSubscription.upsert({
