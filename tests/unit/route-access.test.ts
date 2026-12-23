@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyPath } from "../../lib/route-access";
-import { HOME, LOGIN, landingFor, loginFor } from "../../constants/routes";
+import { HOME, LOGIN, homeFor, landingFor, loginFor } from "../../constants/routes";
 
 describe("classifyPath", () => {
   it.each([
@@ -49,4 +49,12 @@ describe("landingFor", () => {
     expect(landingFor("rider", "/rider/jobs/1")).toBe("/rider/jobs/1");
     expect(landingFor("rider", "/internal/dashboard")).toBe("/rider");
   });
+});
+
+describe("homeFor", () => {
+  it("sends the Rider role to the rider app", () => expect(homeFor("branch_staff", "Rider")).toBe("/rider"));
+  it("sends other branch staff to the dashboard", () => expect(homeFor("branch_staff", "Order Desk")).toBe("/internal/dashboard"));
+  it("sends shop admins to the dashboard", () => expect(homeFor("admin", "Admin")).toBe("/internal/dashboard"));
+  it("sends LAP IT accounts to the platform", () => expect(homeFor("super_admin", "Super Admin")).toBe("/platform"));
+  it("sends customers to the shop", () => expect(homeFor("customer", "")).toBe("/"));
 });

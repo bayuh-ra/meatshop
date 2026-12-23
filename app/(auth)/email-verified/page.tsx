@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/session';
-import { HOME, LOGIN } from '@/constants/routes';
+import { findIdentity } from '@/prisma/helper/user';
+import { HOME, LOGIN, homeFor } from '@/constants/routes';
 
 export const metadata: Metadata = { title: 'Email confirmation' };
 
@@ -10,7 +11,8 @@ export const metadata: Metadata = { title: 'Email confirmation' };
 export default async function EmailVerifiedPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const user = error ? null : await getCurrentUser();
-  const isStaff = user && user.userType !== 'customer';
+  const home = user ? homeFor(user.userType, (await findIdentity(user.id, user.email)).roleName) : LOGIN.customer;
+  const label = !user ? 'Login' : home === HOME.rider ? 'Go to rider app' : home === '/' ? 'Start shopping' : 'Go to dashboard';
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-8 bg-[#f5f1ec]">
@@ -31,10 +33,10 @@ export default async function EmailVerifiedPage({ searchParams }: { searchParams
             <h1 className="text-2xl font-bold uppercase tracking-wide text-brand-ink" style={{ fontFamily: 'var(--font-oswald)' }}>Email confirmed</h1>
             <p className="text-sm text-[#5b5150] mt-2 mb-5">Thank you. Your account is ready.</p>
             <Link
-              href={user ? (user.userType === 'super_admin' ? HOME.platform : isStaff ? HOME.staff : '/') : LOGIN.customer}
+              href={home}
               className="inline-flex items-center h-10 px-5 rounded-full bg-primary hover:bg-primary-hover text-white text-sm font-semibold"
             >
-              {user ? (isStaff ? 'Go to dashboard' : 'Start shopping') : 'Login'}
+              {label}
             </Link>
           </>
         )}
