@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { UserType } from "../../prisma/generated/client";
+import type { UserType, VehicleType } from "../../prisma/generated/client";
 import { normalizeEmail, normalizeUsername } from "../../schema/auth";
 import { prisma } from "../db";
 import { HttpError } from "../http";
@@ -18,6 +18,8 @@ export type CreateUserInput = {
   /** Only the seed sets this (the super admin has no inbox to verify). Everyone else verifies by email. */
   emailVerified?: boolean;
   customer?: { firstName: string; lastName: string; mobile: string };
+  /** Also adds the riders row (offline), so a rider login never exists without one. */
+  rider?: { vehicle: VehicleType; plateNo: string; navApp: string | null };
 };
 
 export async function createUserWithPassword(input: CreateUserInput): Promise<{ userId: string }> {
@@ -45,6 +47,9 @@ export async function createUserWithPassword(input: CreateUserInput): Promise<{ 
       });
       if (input.customer) {
         await tx.customer.create({ data: { userId, ...input.customer } });
+      }
+      if (input.rider) {
+        await tx.rider.create({ data: { userId, status: "offline", ...input.rider } });
       }
     });
   } catch (err) {
