@@ -16,5 +16,5 @@ export const viewport: Viewport = {
 };
 
 export default function RiderLayout({ children }: { children: React.ReactNode }) {
-  return <StaffGuard><RiderGuard>{children}</RiderGuard></StaffGuard>;
+  return <StaffGuard allowRiders><RiderGuard>{children}</RiderGuard></StaffGuard>;
 }

@@ -2,6 +2,7 @@
 import type { Prisma } from '../generated/client';
 import type { UserStatus } from '../generated/enums';
 import { prisma } from '../../lib/db';
+import { RIDER_ROLE } from '../../constants/routes';
 
 const ROW = {
   id: true,
@@ -44,7 +45,7 @@ export function findRiderIdByUserId(userId: string) {
 
 export function findRiderRole() {
   return prisma.role.findUnique({
-    where: { name: 'Rider' },
+    where: { name: RIDER_ROLE },
     select: { id: true, rolePermissions: { select: { permissionId: true } } },
   });
 }
