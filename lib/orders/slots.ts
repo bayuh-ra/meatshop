@@ -1,5 +1,5 @@
 // The times an order can be asked for, built from the branch's opening hours in Asia/Manila: ASAP while it
-// is open, and whole-hour slots from an hour ahead up to seven days ahead. `slotCapacity` orders fit in
+// is open (or has no schedule yet), and whole-hour slots from an hour ahead up to seven days ahead. `slotCapacity` orders fit in
 // each (0 = no limit); ASAP takes a seat in the current hour.
 import type { Prisma, PrismaClient } from '../../prisma/generated/client';
 import { countSlotOrders, findBranchHours } from '../../prisma/helper/opening-hours';
@@ -31,6 +31,9 @@ function isOpen(hours: Hours, now: Date): boolean {
   return !!today && minute >= today.openMinute && minute < today.closeMinute;
 }
 
+/** ASAP is taken while the branch is open, and also while it has no schedule yet. */
+const takesAsap = (hours: Hours, now: Date) => !hours.length || isOpen(hours, now);
+
 /** Every whole-hour slot that lies inside opening hours and can still be booked at `now`. */
 function scheduledStarts(hours: Hours, now: Date): Date[] {
   const today = inManila(now).toISOString().slice(0, 10);
@@ -57,14 +60,14 @@ function slotLabel(start: Date): string {
   return `${DATE.format(start)}, ${clock(hour)} – ${clock(hour + 1)}`;
 }
 
-/** The slots a shopper or staff member can pick. Empty when the branch does not take this order or has no schedule. */
+/** The slots a shopper or staff member can pick. Empty when the branch does not take this order or has nothing left to offer. */
 export async function listSlots(branchId: string, fulfillment: 'delivery' | 'pickup', now: Date): Promise<Slot[]> {
   if (await branchRefusal(prisma, branchId, fulfillment)) return [];
   const hours = await findBranchHours(prisma, branchId);
   const starts = scheduledStarts(hours, now);
-  const open = isOpen(hours, now);
+  const asap = takesAsap(hours, now);
   const capacity = Number(await effectiveSetting(prisma, 'slotCapacity', branchId));
-  const taken = await countSlotOrders(prisma, branchId, open ? [currentHour(now), ...starts] : starts);
+  const taken = await countSlotOrders(prisma, branchId, asap ? [currentHour(now), ...starts] : starts);
 
   const slot = (type: Slot['type'], start: Date): Slot => {
     const remaining = capacity > 0 ? Math.max(capacity - (taken.get(start.getTime()) ?? 0), 0) : null;
@@ -72,7 +75,7 @@ export async function listSlots(branchId: string, fulfillment: 'delivery' | 'pic
       ? { type, slotStart: null, label: 'ASAP', remaining, available: remaining !== 0 }
       : { type, slotStart: start.toISOString(), label: slotLabel(start), remaining, available: remaining !== 0 };
   };
-  return [...(open ? [slot('asap', currentHour(now))] : []), ...starts.map((start) => slot('scheduled', start))];
+  return [...(asap ? [slot('asap', currentHour(now))] : []), ...starts.map((start) => slot('scheduled', start))];
 }
 
 /**
@@ -82,7 +85,7 @@ export async function listSlots(branchId: string, fulfillment: 'delivery' | 'pic
 export async function resolveSlot(db: Db, branchId: string, slotStart: string | undefined, now: Date): Promise<ChosenSlot> {
   const hours = await findBranchHours(db, branchId);
   if (!slotStart) {
-    if (hours.length && !isOpen(hours, now)) throw invalid('slot', 'The branch is closed right now. Choose a time');
+    if (!takesAsap(hours, now)) throw invalid('slot', 'The branch is closed right now. Choose a time');
     return { slotStart: currentHour(now), label: 'ASAP' };
   }
   const wanted = new Date(slotStart);

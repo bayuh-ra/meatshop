@@ -128,15 +128,26 @@ describe('listSlots', () => {
     expect(list.some((s) => s.type === 'asap')).toBe(false);
   });
 
-  it('is empty without a schedule, or when the branch does not take the order', async () => {
+  it('is empty when the branch does not take the order, with or without a schedule', async () => {
     await prisma.setting.create({ data: { key: 'deliveryPaused', branchId, value: true } });
     expect(await listSlots(branchId, 'delivery', NOW)).toEqual([]);
     expect((await slots()).length).toBeGreaterThan(0);
     await prisma.branch.update({ where: { id: branchId }, data: { status: 'paused' } });
     expect(await slots()).toEqual([]);
-    await prisma.branch.update({ where: { id: branchId }, data: { status: 'active' } });
     await prisma.branchHours.deleteMany({ where: { branchId } });
     expect(await slots()).toEqual([]);
+    await prisma.branch.update({ where: { id: branchId }, data: { status: 'active' } });
+    expect(await listSlots(branchId, 'delivery', NOW)).toEqual([]);
+  });
+
+  it('offers only ASAP, with the seats left, while the branch has no schedule', async () => {
+    await capacity(2);
+    await prisma.branchHours.deleteMany({ where: { branchId } });
+    expect(await slots()).toEqual([{ type: 'asap', slotStart: null, label: 'ASAP', remaining: 2, available: true }]);
+    await placeOrder(ana.user, input());
+    expect(await asap()).toMatchObject({ remaining: 1, available: true });
+    await placeOrder(ben.user, input());
+    expect(await asap()).toMatchObject({ remaining: 0, available: false });
   });
 
   it('has no limit when the capacity is 0', async () => {
@@ -195,6 +206,12 @@ describe('placing into a slot', () => {
   it('lets staff take a scheduled slot', async () => {
     const order = await createStaffOrder(staff, input(at(12, 9), { customerId: ana.customerId, channel: 'phone' }));
     expect(order).toMatchObject({ slotStart: at(12, 9), slot: 'Fri, Mar 12, 9:00 AM – 10:00 AM' });
+    // The screen retries with the same key and time after a lost response, even once that time is full.
+    await capacity(1);
+    const body = input(at(12, 10), { customerId: ana.customerId, channel: 'phone' });
+    const first = await createStaffOrder(staff, body);
+    expect((await createStaffOrder(staff, body)).id).toBe(first.id);
+    expect(await orderCount()).toBe(2);
   });
 
   it.each([

@@ -57,7 +57,7 @@ function HoursFields({ branchId, saved, onClose }: { branchId: string; saved: Op
   return (
     <FormProvider {...form}>
       <form onSubmit={onSubmit} className="space-y-3" noValidate>
-        {!saved.length && <p className="text-sm text-brand-ink">No hours saved yet, so no order times are offered. Check the days below, then save.</p>}
+        {!saved.length && <p className="text-sm text-brand-ink">No hours saved yet, so only ASAP is offered. Check the days below, then save.</p>}
         {WEEKDAYS.map((name, i) => (
           <fieldset key={name} className="grid grid-cols-[6rem_1fr_1fr] items-start gap-2">
             <legend className="sr-only">{name}</legend>
