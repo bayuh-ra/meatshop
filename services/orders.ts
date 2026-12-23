@@ -13,6 +13,7 @@ import { forbidden, invalid, notFound } from './access/shared';
 import { assertOrderable, assertWithinShopLimits } from './order-guards';
 import { placeOrderSchema, type PlaceOrderInput } from '../schema/orders';
 import { priceOrder, type PricedOrder } from '../lib/orders/pricing';
+import { resolveSlot } from '../lib/orders/slots';
 import { canTransition } from '../lib/orders/transitions';
 import { can } from '../lib/rbac/can';
 import { canAccessBranch } from '../lib/rbac/branch';
@@ -76,7 +77,8 @@ export async function placeOrder(customer: SessionUser, input: unknown): Promise
   const priced = await priceOrder(prisma, parsed.data);
   await assertCanDeliver(parsed.data, priced);
   await assertWithinShopLimits(prisma, parsed.data, priced);
-  return createOrderRow(parsed.data, priced, { customerId, userId: customer.id });
+  const slot = await resolveSlot(prisma, parsed.data.branchId, parsed.data.slotStart, new Date());
+  return createOrderRow(parsed.data, priced, { customerId, userId: customer.id }, { channel: 'online', status: 'placed', slot });
 }
 
 /**
@@ -104,7 +106,8 @@ export async function createStaffOrder(actor: SessionUser, input: unknown): Prom
   await assertOrderable(prisma, order);
   const priced = await priceOrder(prisma, order);
   await assertCanDeliver(order, priced);
-  const created = await createOrderRow(order, priced, { customerId, userId: actor.id }, { channel, status: 'confirmed' });
+  const slot = await resolveSlot(prisma, order.branchId, order.slotStart, new Date());
+  const created = await createOrderRow(order, priced, { customerId, userId: actor.id }, { channel, status: 'confirmed', slot });
   await writeOrderAudit({
     userId: actor.id,
     action: 'create',

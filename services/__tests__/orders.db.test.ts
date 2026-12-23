@@ -112,6 +112,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   await prisma.setting.deleteMany({ where: { branchId } });
   await setSetting('minOrder', 0);
+  // Every order here is ASAP in the same hour; slot capacity has its own tests (slots.db.test.ts).
+  await setSetting('slotCapacity', 0);
   await setSetting('codLimit', 100000);
   await setSetting('maxItems', 60);
   await setSetting('deliveryPaused', false);

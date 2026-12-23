@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { branchColumns } from './columns';
 import { BranchForm } from './branch-form';
+import { HoursForm } from './hours-form';
 import { LocationForm } from './location-form';
 
 type Props = {
@@ -25,12 +26,14 @@ export function BranchesManager({ branches: initial, perms }: Props) {
   const { data: branches = [] } = useBranches(initial);
   const dialog = useFormDialog<BranchRow>();
   const locationDialog = useFormDialog<BranchRow>();
+  const hoursDialog = useFormDialog<BranchRow>();
 
   const { open: openBranch } = dialog;
   const { open: openLocation } = locationDialog;
+  const { open: openHours } = hoursDialog;
   const columns = useMemo(
-    () => branchColumns(perms.update ? (b) => (b.type === 'storage' ? openLocation(b) : openBranch(b)) : undefined),
-    [perms.update, openBranch, openLocation],
+    () => branchColumns(perms.update ? (b) => (b.type === 'storage' ? openLocation(b) : openBranch(b)) : undefined, perms.update ? openHours : undefined),
+    [perms.update, openBranch, openLocation, openHours],
   );
   const locations = branches.filter((b) => b.type === 'storage').length;
   const { table, globalFilter, setGlobalFilter } = useDataTableClient({ data: branches, columns });
@@ -62,6 +65,7 @@ export function BranchesManager({ branches: initial, perms }: Props) {
       />
 
       <BranchForm isOpen={dialog.isOpen} branch={dialog.record} onClose={dialog.close} />
+      <HoursForm isOpen={hoursDialog.isOpen} branch={hoursDialog.record} onClose={hoursDialog.close} />
       <LocationForm isOpen={locationDialog.isOpen} location={locationDialog.record} onClose={locationDialog.close} />
     </div>
   );

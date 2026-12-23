@@ -15,15 +15,22 @@ export async function assertOrderable(db: Db, input: PlaceOrderInput): Promise<v
   await assertLines(db, input);
 }
 
-async function assertBranchTakes(db: Db, { branchId, fulfillment, paymentMethod }: PlaceOrderInput): Promise<void> {
+/** Why the branch takes no order of this kind right now (the field and the message), or null when it does. */
+export async function branchRefusal(db: Db, branchId: string, fulfillment: PlaceOrderInput['fulfillment']): Promise<[string, string] | null> {
   const branch = await db.branch.findUnique({ where: { id: branchId }, select: { status: true, deliveryEnabled: true, pickupEnabled: true } });
-  if (branch?.status !== 'active') throw invalid('branchId', 'This branch is not taking orders right now');
+  if (branch?.status !== 'active') return ['branchId', 'This branch is not taking orders right now'];
   if (fulfillment === 'delivery') {
-    if (!branch.deliveryEnabled) throw invalid('fulfillment', 'This branch does not deliver');
-    if (await effectiveSetting(db, 'deliveryPaused', branchId)) throw invalid('fulfillment', 'Delivery is paused right now');
+    if (!branch.deliveryEnabled) return ['fulfillment', 'This branch does not deliver'];
+    if (await effectiveSetting(db, 'deliveryPaused', branchId)) return ['fulfillment', 'Delivery is paused right now'];
   } else if (!branch.pickupEnabled) {
-    throw invalid('fulfillment', 'This branch does not offer pickup');
+    return ['fulfillment', 'This branch does not offer pickup'];
   }
+  return null;
+}
+
+async function assertBranchTakes(db: Db, { branchId, fulfillment, paymentMethod }: PlaceOrderInput): Promise<void> {
+  const refusal = await branchRefusal(db, branchId, fulfillment);
+  if (refusal) throw invalid(...refusal);
   if (!(await effectiveSetting(db, `pay_${paymentMethod}`, branchId))) throw invalid('paymentMethod', 'This payment method is not available');
 }
 

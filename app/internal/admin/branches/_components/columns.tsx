@@ -1,7 +1,7 @@
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import { Pencil } from 'lucide-react';
+import { Clock, Pencil } from 'lucide-react';
 import type { BranchRow, BranchStatus } from '@/types/branch';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
 import { Button } from '@/components/ui/button';
@@ -14,8 +14,8 @@ const STATUS: Record<BranchStatus, { label: string; cls: string }> = {
 
 const yesNo = (b: BranchRow, v: boolean) => (b.type === 'storage' ? '—' : v ? 'Yes' : 'No');
 
-/** Table columns for the Branches list. `onEdit` is left out when the user may not edit. */
-export function branchColumns(onEdit?: (branch: BranchRow) => void): ColumnDef<BranchRow>[] {
+/** Table columns for the Branches list. `onEdit` and `onHours` are left out when the user may not edit. */
+export function branchColumns(onEdit?: (branch: BranchRow) => void, onHours?: (branch: BranchRow) => void): ColumnDef<BranchRow>[] {
   return [
     {
       accessorKey: 'code',
@@ -60,7 +60,12 @@ export function branchColumns(onEdit?: (branch: BranchRow) => void): ColumnDef<B
       enableSorting: false,
       cell: ({ row }) =>
         onEdit ? (
-          <div className="text-right">
+          <div className="flex justify-end gap-2">
+            {onHours && row.original.type !== 'storage' && (
+              <Button variant="outline" size="icon" aria-label={`Opening hours of ${row.original.name}`} onClick={() => onHours(row.original)}>
+                <Clock />
+              </Button>
+            )}
             <Button variant="outline" size="icon" aria-label={`Edit ${row.original.name}`} onClick={() => onEdit(row.original)}>
               <Pencil />
             </Button>

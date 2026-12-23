@@ -22,6 +22,8 @@ export const queryKeys = {
   banners: ['admin', 'banners'] as const,
   pages: ['admin', 'pages'] as const,
   orders: ['admin', 'orders'] as const,
+  openingHours: ['admin', 'opening-hours'] as const,
+  slots: ['shop', 'slots'] as const,
   myOrders: ['shop', 'my-orders'] as const,
   quote: ['shop', 'quote'] as const,
   riderApp: ['rider'] as const,

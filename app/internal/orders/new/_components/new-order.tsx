@@ -8,10 +8,12 @@ import { Bike, Phone, Search, Store, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ProductImage, isPhoto } from '@/components/product-image';
 import { useCreateOrder } from '@/hooks/use-create-order';
+import { useSlots } from '@/hooks/use-slots';
 import { ApiError, errorMessage } from '@/lib/api-client';
 import { peso } from '@/lib/ibs/plan-import';
 import { computeDeliveryFee, haversineKm } from '@/lib/orders/delivery-fee';
 import { cutFeeCents, lineSubtotalCents } from '@/lib/orders/line-amount';
+import type { Slot } from '@/lib/orders/slots';
 import { cn } from '@/lib/utils';
 import { staffOrderSchema, type StaffOrderInput } from '@/schema/staff-order';
 import type { OrderCustomer } from '@/types/customer';
@@ -19,7 +21,8 @@ import type { DeliveryZoneRow } from '@/types/delivery-zone';
 import { DeliveryAddress } from './delivery-address';
 import type { AddressDraft, OrderBranch, OrderCut, OrderProduct, TicketLine } from './types';
 
-const SLOTS = ['ASAP', 'Today 12:00–1:00 PM', 'Today 2:00–3:00 PM', 'Today 4:00–5:00 PM', 'Today 6:00–7:00 PM', 'Tomorrow 9:00–10:00 AM'];
+/** Offered while the branch has no saved opening hours. */
+const ASAP_ONLY: Slot[] = [{ type: 'asap', slotStart: null, label: 'ASAP', remaining: null, available: true }];
 const fieldCls = 'w-full h-11 rounded-lg border border-[#eadfd6] bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-ink';
 const toggleCls = (on: boolean) => cn('flex-1 h-11 rounded-lg border flex items-center justify-center gap-2 text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed',
   on ? 'border-primary text-primary ring-1 ring-primary bg-white' : 'border-[#eadfd6] bg-white text-[#5c5250]');
@@ -43,16 +46,21 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
   const [query, setQuery] = useState('');
   const [lines, setLines] = useState<TicketLine[]>([]);
   const [address, setAddress] = useState<AddressDraft>({ line: '' });
-  const [slot, setSlot] = useState('ASAP');
+  /** The picked slot's start; '' = ASAP. */
+  const [slotStart, setSlotStart] = useState('');
   const [saved, setSaved] = useState<{ number: string; totalCents: number }>();
   /** The key of the last attempt: an unchanged retry reuses it, so it cannot create a second order. */
   const attempt = useRef<{ body: string; key: string }>(undefined);
 
   const branch = branches.find((b) => b.id === branchId);
+  const fulfillment: StaffOrderInput['fulfillment'] =
+    wanted === 'delivery' && !branch?.deliveryEnabled ? 'pickup' : wanted === 'pickup' && !branch?.pickupEnabled ? 'delivery' : wanted;
+  const { data: offered } = useSlots(branch?.id, fulfillment);
   if (!branch) return <p className="p-8 text-sm text-[#5c5250]">No store branch yet. Add one in Branches first.</p>;
 
-  const fulfillment: StaffOrderInput['fulfillment'] =
-    wanted === 'delivery' && !branch.deliveryEnabled ? 'pickup' : wanted === 'pickup' && !branch.pickupEnabled ? 'delivery' : wanted;
+  const slots = offered?.length ? offered : ASAP_ONLY;
+  // A picked time that filled up or passed falls back to the first free one, which the list shows.
+  const slot = slots.find((s) => s.available && (s.slotStart ?? '') === slotStart) ?? slots.find((s) => s.available);
   const customer = customers.find((c) => c.id === customerId);
   const search = customerQuery.trim().toLowerCase();
   const matches = search ? customers.filter((c) => c.name.toLowerCase().includes(search) || c.mobile.includes(search)).slice(0, 8) : [];
@@ -86,6 +94,7 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
   const problem =
     !customer ? 'Choose a customer'
     : !ticket.length ? 'Add at least one item'
+    : !slot ? 'No time slot is free'
     : ticket.some((l) => l.n <= 0 || !Number.isInteger(l.n)) ? 'Check the quantities'
     : ticket.some((l) => l.product.soldByWeight && !l.weightG) ? 'An item has no pack weights yet. Add them in Catalog'
     : delivery && !address.line.trim() ? 'Enter the delivery address'
@@ -95,14 +104,14 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
     : undefined;
 
   const clear = () => {
-    setLines([]); setCustomerId(undefined); setCustomerQuery(''); setAddress({ line: '' }); setSlot('ASAP');
+    setLines([]); setCustomerId(undefined); setCustomerQuery(''); setAddress({ line: '' }); setSlotStart('');
     attempt.current = undefined;
   };
 
   const submit = () => {
-    if (problem) return;
+    if (problem || !slot) return;
     const order = {
-      branchId: branch.id, customerId, channel, fulfillment, slot,
+      branchId: branch.id, customerId, channel, fulfillment, slot: slot.label, slotStart: slot.slotStart ?? undefined,
       paymentMethod: fulfillment === 'delivery' ? 'cod' : 'pay_at_pickup',
       deliveryAddress: fulfillment === 'delivery' ? { line: address.line.trim(), ...address.pin } : null,
       lines: ticket.map((l) => ({ productId: l.productId, qty: l.qty, weightKg: l.weightKg, cutId: l.cutId || undefined, note: l.note.trim() || undefined })),
@@ -204,8 +213,8 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
             <button type="button" disabled={!branch.deliveryEnabled} onClick={() => setWanted('delivery')} className={toggleCls(fulfillment === 'delivery')}><Bike className="w-4 h-4" />Delivery</button>
             <button type="button" disabled={!branch.pickupEnabled} onClick={() => setWanted('pickup')} className={toggleCls(fulfillment === 'pickup')}><Store className="w-4 h-4" />Pickup</button>
           </div>
-          <select aria-label={fulfillment === 'delivery' ? 'Delivery time' : 'Pickup time'} className={fieldCls} value={slot} onChange={(e) => setSlot(e.target.value)}>
-            {SLOTS.map((s) => <option key={s}>{s}</option>)}
+          <select aria-label={fulfillment === 'delivery' ? 'Delivery time' : 'Pickup time'} className={fieldCls} value={slot?.slotStart ?? ''} onChange={(e) => setSlotStart(e.target.value)}>
+            {slots.map((s) => <option key={s.slotStart ?? ''} value={s.slotStart ?? ''} disabled={!s.available}>{s.label}{s.available ? '' : ' (full)'}</option>)}
           </select>
 
           {fulfillment === 'delivery' && (

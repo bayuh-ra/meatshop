@@ -85,7 +85,7 @@ beforeAll(async () => {
   const admin = await prisma.user.findFirstOrThrow({ where: { userType: 'super_admin' }, select: { id: true } });
   staff = session(admin.id, 'admin');
 
-  const b = await prisma.branch.create({ data: { code: `${CODE}B`, name: `${TAG} branch`, phone: '09170000000', status: 'active', deliveryEnabled: true, pickupEnabled: true, settings: { create: { key: 'minOrder', value: 0 } } }, select: { id: true } });
+  const b = await prisma.branch.create({ data: { code: `${CODE}B`, name: `${TAG} branch`, phone: '09170000000', status: 'active', deliveryEnabled: true, pickupEnabled: true, settings: { create: [{ key: 'minOrder', value: 0 }, { key: 'slotCapacity', value: 0 }] } }, select: { id: true } });
   branchId = b.id;
   const c = await prisma.category.create({ data: { name: `${TAG} cat`, slug: `zz-od-${STAMP}`, sortOrder: 9000, color: '#e10600' }, select: { id: true } });
   catId = c.id;

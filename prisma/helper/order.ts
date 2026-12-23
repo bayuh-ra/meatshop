@@ -9,6 +9,10 @@ import type { PlaceOrderInput } from '../../schema/orders';
 import type { PricedOrder } from '../../lib/orders/pricing';
 import { lineGrams } from '../../lib/orders/line-amount';
 import { invalid } from '../../services/access/shared';
+import type { ChosenSlot } from '../../lib/orders/slots';
+import { effectiveSetting } from '../../lib/settings/effective';
+import { HttpError } from '../../lib/http';
+import { countSlotOrders, lockSlot } from './opening-hours';
 
 const orderInclude = {
   orderItems: true,
@@ -35,13 +39,13 @@ export function assertOwnKey(order: { customerId: string }, customerId: string):
   if (order.customerId !== customerId) throw invalid('idempotencyKey', 'This order could not be saved. Please try again.');
 }
 
-/** Where a new order came from and where it starts. Customer checkout uses the default. */
-type NewOrderStart = { channel: OrderChannel; status: 'placed' | 'confirmed' };
+/** Where a new order came from, where it starts and which time slot it takes. Customer checkout is online and `placed`. */
+type NewOrderStart = { channel: OrderChannel; status: 'placed' | 'confirmed'; slot?: ChosenSlot };
 
 /**
  * Persists a placed order with its items, decrements branch stock (FEFO via takeStock), and
  * writes the initial status event — all in one transaction. Idempotent on idempotencyKey:
- * a repeat returns the existing order without touching stock.
+ * a repeat returns the existing order without touching stock. Throws 409 SLOT_FULL when the slot has no seat left.
  */
 export async function createOrderRow(
   input: PlaceOrderInput,
@@ -49,11 +53,24 @@ export async function createOrderRow(
   actor: { customerId: string; userId: string },
   start: NewOrderStart = { channel: 'online', status: 'placed' },
 ): Promise<OrderRow> {
+  const { slot } = start;
   return prisma.$transaction(async (tx) => {
+    const capacity = slot ? Number(await effectiveSetting(tx, 'slotCapacity', input.branchId)) : 0;
+    // Locked before anything is read or taken: the next placement into this slot then counts this order.
+    if (slot && capacity > 0) await lockSlot(tx, input.branchId, slot.slotStart);
+
     const existing = await tx.order.findUnique({ where: { idempotencyKey: input.idempotencyKey }, include: orderInclude });
     if (existing) {
       assertOwnKey(existing, actor.customerId);
       return existing;
+    }
+
+    if (slot && capacity > 0) {
+      const taken = (await countSlotOrders(tx, input.branchId, [slot.slotStart])).get(slot.slotStart.getTime()) ?? 0;
+      if (taken >= capacity) {
+        const message = 'That time slot is full. Choose another';
+        throw new HttpError(409, 'SLOT_FULL', message, { slot: [message] });
+      }
     }
 
     const number = newOrderNumber();
@@ -84,7 +101,8 @@ export async function createOrderRow(
         paymentMethod: input.paymentMethod,
         paymentStatus: 'unpaid',
         deliveryAddress: (input.deliveryAddress ?? undefined) as Prisma.InputJsonValue | undefined,
-        slot: input.slot,
+        slot: slot?.label ?? input.slot,
+        slotStart: slot?.slotStart,
         subtotalCents: priced.subtotalCents,
         storeDiscountCents: priced.storeDiscountCents,
         specialDiscountCents: priced.specialDiscountCents,
@@ -127,7 +145,8 @@ export async function createOrderRow(
       },
       include: orderInclude,
     });
-  });
+    // Orders for one slot queue on its lock, which takes longer than the 5 second default at busy times.
+  }, { maxWait: 10_000, timeout: 30_000 });
 }
 
 export function findOrderByKey(idempotencyKey: string): Promise<OrderRow | null> {
