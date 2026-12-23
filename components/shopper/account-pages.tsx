@@ -1,14 +1,13 @@
 'use client';
 
 // My account pages (customer website): shared layout with the left menu, Personal details,
-// Saved addresses, Payment methods, Notifications (+ stock alerts) and Sign-in & security.
+// Payment methods, Notifications (+ stock alerts) and Sign-in & security.
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  Bell, BriefcaseBusiness, ChevronRight, CreditCard, House, KeyRound, LogOut, MapPin, ReceiptText, ShieldCheck, Smartphone, User,
+  Bell, ChevronRight, CreditCard, KeyRound, LogOut, MapPin, ReceiptText, ShieldCheck, Smartphone, User,
 } from 'lucide-react';
-import type { Address } from '@/types';
 import { PasswordForm } from '@/components/auth/password-form';
 import { authClient } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
@@ -138,39 +137,6 @@ export function PersonalDetailsScreen() {
           ))}
         </dl>
         <NotAvailable>You cannot change these details online for now.</NotAvailable>
-      </AccountCard>
-    </AccountLayout>
-  );
-}
-
-// ====================== SAVED ADDRESSES ======================
-const addressIcon = (label: Address['label']) => (label === 'Home' ? House : label === 'Office' || label === 'Work' ? BriefcaseBusiness : MapPin);
-
-export function SavedAddressesScreen() {
-  const { addresses } = useMe();
-  return (
-    <AccountLayout active="addresses">
-      <AccountCard title="Saved addresses" sub="Where we deliver your orders." bodyClass="space-y-5">
-        {addresses.length === 0 ? (
-          <p className="text-[15px] text-muted-foreground">No saved addresses yet.</p>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {addresses.map((a, i) => {
-              const Icon = addressIcon(a.label);
-              return (
-                <article key={`${i}-${a.line}`} className="rounded-lg border border-border p-4 md:p-5 min-w-0">
-                  <div className="flex items-center gap-2.5">
-                    <Icon className="w-5 h-5 text-brand-ink shrink-0" strokeWidth={1.75} aria-hidden />
-                    <h3 className="text-[17px] font-semibold text-brand-ink">{a.label}</h3>
-                  </div>
-                  <p className="text-[15px] text-brand-ink mt-2.5 break-words">{a.line}</p>
-                  {a.landmark && <p className="text-[13px] text-muted-foreground mt-2 break-words">{a.landmark}</p>}
-                </article>
-              );
-            })}
-          </div>
-        )}
-        <NotAvailable>You cannot add or change addresses online for now.</NotAvailable>
       </AccountCard>
     </AccountLayout>
   );

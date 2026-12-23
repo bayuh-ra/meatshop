@@ -1,13 +1,11 @@
 // Customer accounts: view and suspend / reactivate. Only all-branch users (Admin, Super Admin) may use this.
+import { addressLine } from '../lib/address-line';
 import type { SessionUser } from '../lib/auth/session';
 import { HttpError } from '../lib/http';
 import { requireAllBranches } from '../lib/rbac/branch';
 import type { CustomerRow, CustomerStatus, MyAccount, OrderCustomer } from '../types/customer';
 import { changeCustomerStatus, findCustomerForUpdate, findCustomers, findCustomersForOrder, findMyAccount } from '../prisma/helper/customer';
 import { notFound } from './access/shared';
-
-type AddressParts = { streetAddress: string; barangayName: string; cityName: string; provinceName: string | null; postalCode: string };
-const addressLine = (a: AddressParts) => [a.streetAddress, a.barangayName, a.cityName, a.provinceName, a.postalCode].filter(Boolean).join(', ');
 
 export async function listCustomers(): Promise<CustomerRow[]> {
   const rows = await findCustomers();

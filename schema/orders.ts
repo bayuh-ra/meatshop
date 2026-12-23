@@ -31,6 +31,9 @@ export const placeOrderSchema = z.strictObject({
   slot: z.string().min(1, "Choose a slot"),
   // The start of a scheduled slot; left out for ASAP. The server checks it and writes its own `slot` label.
   slotStart: z.iso.datetime({ offset: true, error: "Choose a slot" }).optional(),
+  // One of the customer's saved addresses. The server copies it into the order's delivery address; a
+  // `deliveryAddress.landmark` sent with it replaces the saved landmark (rider instructions for this order).
+  addressId: z.string().uuid('Choose an address').optional(),
   deliveryAddress: deliveryAddressSchema.nullable().optional(),
   lines: z.array(orderLineSchema).min(1, "Your cart is empty"),
 });

@@ -10,6 +10,7 @@ import type { Prisma } from '../prisma/generated/client';
 import type { SessionUser } from '../lib/auth/session';
 import type { OrderStatus, RiderStatus, UserStatus } from '../prisma/generated/enums';
 import { forbidden, invalid, notFound } from './access/shared';
+import { snapshotAddress } from './addresses';
 import { assertOrderable, assertWithinShopLimits } from './order-guards';
 import { placeOrderSchema, type PlaceOrderInput } from '../schema/orders';
 import { priceOrder, type PricedOrder } from '../lib/orders/pricing';
@@ -60,6 +61,18 @@ async function assertCanDeliver(input: PlaceOrderInput, priced: PricedOrder): Pr
   if (priced.belowMinOrder) throw invalid('lines', 'Your order is below the minimum for delivery to this address');
 }
 
+/**
+ * A delivery to a saved address takes its delivery address from the address book, never from the client,
+ * apart from rider instructions typed for this order. Another customer's address answers 404.
+ */
+async function withSavedAddress(input: PlaceOrderInput, customerId: string): Promise<PlaceOrderInput> {
+  if (input.fulfillment !== 'delivery' || !input.addressId) return input;
+  const saved = await snapshotAddress(customerId, input.addressId);
+  const typed = input.deliveryAddress?.landmark;
+  const landmark = typeof typed === 'string' && typed.trim() ? typed.trim().slice(0, 200) : saved.landmark;
+  return { ...input, deliveryAddress: { ...saved, landmark } };
+}
+
 /** A customer places their own order. Totals are recomputed server-side; stock is decremented. */
 export async function placeOrder(customer: SessionUser, input: unknown): Promise<OrderRow> {
   if (customer.userType !== 'customer') throw forbidden('Only customers can place orders');
@@ -73,12 +86,13 @@ export async function placeOrder(customer: SessionUser, input: unknown): Promise
     assertOwnKey(existing, customerId);
     return existing;
   }
-  await assertOrderable(prisma, parsed.data);
-  const priced = await priceOrder(prisma, parsed.data);
-  await assertCanDeliver(parsed.data, priced);
-  await assertWithinShopLimits(prisma, parsed.data, priced);
-  const slot = await resolveSlot(prisma, parsed.data.branchId, parsed.data.slotStart, new Date());
-  return createOrderRow(parsed.data, priced, { customerId, userId: customer.id }, { channel: 'online', status: 'placed', slot });
+  const order = await withSavedAddress(parsed.data, customerId);
+  await assertOrderable(prisma, order);
+  const priced = await priceOrder(prisma, order);
+  await assertCanDeliver(order, priced);
+  await assertWithinShopLimits(prisma, order, priced);
+  const slot = await resolveSlot(prisma, order.branchId, order.slotStart, new Date());
+  return createOrderRow(order, priced, { customerId, userId: customer.id }, { channel: 'online', status: 'placed', slot });
 }
 
 /**
@@ -102,7 +116,7 @@ export async function createStaffOrder(actor: SessionUser, input: unknown): Prom
   if (!customer) throw invalid('customerId', 'Customer not found');
   if (customer.user.status !== 'active') throw invalid('customerId', 'This customer account is not active');
 
-  const order: PlaceOrderInput = { ...rest, deliveryAddress: rest.fulfillment === 'delivery' ? rest.deliveryAddress : null };
+  const order = await withSavedAddress({ ...rest, deliveryAddress: rest.fulfillment === 'delivery' ? rest.deliveryAddress : null }, customerId);
   await assertOrderable(prisma, order);
   const priced = await priceOrder(prisma, order);
   await assertCanDeliver(order, priced);

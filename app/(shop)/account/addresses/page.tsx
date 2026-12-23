@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { RequireAuth } from '@/components/shopper/require-auth';
-import { SavedAddressesScreen } from '@/components/shopper/account-pages';
+import { SavedAddressesScreen } from '@/components/shopper/saved-addresses-screen';
 
 export const metadata: Metadata = { title: 'Saved addresses' };
 
