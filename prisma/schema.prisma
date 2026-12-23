@@ -975,6 +975,7 @@ model Rider {
   userId     String      @unique @map("user_id") @db.Uuid
   vehicle    VehicleType
   plateNo    String      @map("plate_no")
+  phone      String?
   status     RiderStatus
   latitude   Decimal?    @db.Decimal(9, 6)
   longitude  Decimal?    @db.Decimal(9, 6)

@@ -8,7 +8,7 @@ vi.mock('../../lib/email/send', () => ({ sendEmail: vi.fn().mockRejectedValue(ne
 
 import { prisma } from '../../lib/db';
 import type { SessionUser } from '../../lib/auth/session';
-import { confirmOrder, markOutForDelivery, placeOrder } from '../../services/orders';
+import { assignRider, confirmOrder, markOutForDelivery, markReady, placeOrder } from '../../services/orders';
 
 const STAMP = Date.now().toString();
 const TAG = `ZZ order-notify ${STAMP}`;
@@ -22,6 +22,8 @@ let custUserId: string;
 let customer: SessionUser;
 let staff: SessionUser;
 let orderId: string;
+let riderUserId: string;
+let riderId: string;
 
 beforeAll(async () => {
   const cust = await prisma.customer.findFirstOrThrow({ select: { userId: true } });
@@ -46,7 +48,15 @@ beforeAll(async () => {
   productId = p.id; bpId = p.branchProducts[0].id;
   await prisma.inventoryBatch.create({ data: { branchProductId: bpId, initialQuantity: 100, quantity: 100, expiryDate: new Date('2099-01-01T00:00:00Z'), receivedAt: new Date() } });
 
-  const order = await placeOrder(customer, { idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'pickup', paymentMethod: 'pay_at_pickup', slot: 'Today 2:00-3:00 PM', lines: [{ productId, qty: 1 }] });
+  await prisma.deliveryZone.create({ data: { branchId, name: `${TAG} zone`, fromKm: 0, radiusKm: 5, feeModel: 'flat', flatFeeCents: 9000, minOrderCents: 0, etaMins: 45, isActive: true } });
+  const riderUser = await prisma.user.create({
+    data: { email: `zz-on-${STAMP}@test.local`, name: 'ZZ Rider', emailVerified: false, userType: 'branch_staff', status: 'active', branchId },
+    select: { id: true },
+  });
+  riderUserId = riderUser.id;
+  riderId = (await prisma.rider.create({ data: { userId: riderUserId, vehicle: 'motorcycle', plateNo: 'ZZ-1', status: 'online' }, select: { id: true } })).id;
+
+  const order = await placeOrder(customer, { idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'delivery', paymentMethod: 'cod', slot: 'Today 2:00-3:00 PM', lines: [{ productId, qty: 1 }] });
   orderId = order.id;
 });
 
@@ -58,7 +68,10 @@ afterAll(async () => {
   await prisma.orderItem.deleteMany({ where: { orderId } });
   await prisma.orderEvent.deleteMany({ where: { orderId } });
   await prisma.order.deleteMany({ where: { id: orderId } });
+  await prisma.rider.deleteMany({ where: { userId: riderUserId } });
+  await prisma.user.deleteMany({ where: { id: riderUserId } });
   await prisma.inventoryBatch.deleteMany({ where: { branchProductId: bpId } });
+  await prisma.deliveryZone.deleteMany({ where: { branchId } });
   await prisma.branchProduct.deleteMany({ where: { productId } });
   await prisma.productCategory.deleteMany({ where: { productId } });
   await prisma.product.deleteMany({ where: { id: productId } });
@@ -74,6 +87,10 @@ describe('order notification dispatch', () => {
     expect(afterConfirm).toHaveLength(1);
     expect(afterConfirm[0].userId).toBe(custUserId);
     expect(afterConfirm[0].readAt).toBeNull();
+
+    // Neither step notifies the customer.
+    await markReady(staff, orderId);
+    await assignRider(staff, orderId, riderId);
 
     const oofd = await markOutForDelivery(staff, orderId);
     expect(oofd.status).toBe('out_for_delivery');

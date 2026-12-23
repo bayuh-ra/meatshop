@@ -1,24 +1,35 @@
 // Orders: placement and the thin-spine status lifecycle. Access is enforced at the
 // API layer (requirePermission('orders', …) for staff; the customer session for
 // placement and customer reads); this service validates, prices, transacts and audits.
+// createStaffOrder also checks orders:create and the branch itself.
 // placeOrder persists the order with server-authoritative totals and decrements stock;
 // each transition validates the move, writes an OrderEvent + timestamp + one audit row.
+// Delivery orders need a rider before going out; assigning one is not a status change.
 import { prisma } from '../lib/db';
 import type { SessionUser } from '../lib/auth/session';
-import type { OrderStatus } from '../prisma/generated/enums';
+import type { OrderStatus, RiderStatus, UserStatus } from '../prisma/generated/enums';
 import { forbidden, invalid, notFound } from './access/shared';
 import { placeOrderSchema, type PlaceOrderInput } from '../schema/orders';
 import { priceOrder, type PricedOrder } from '../lib/orders/pricing';
 import { canTransition } from '../lib/orders/transitions';
+import { can } from '../lib/rbac/can';
+import { canAccessBranch } from '../lib/rbac/branch';
+import { staffOrderSchema } from '../schema/staff-order';
+import { HttpError } from '../lib/http';
 import { dispatchOrderNotification } from '../lib/notifications/dispatch';
 import {
   branchHasPin,
   createOrderRow,
+  findDispatchRow,
   findOrderById,
+  findOrderByKey,
+  findOrderCustomer,
+  findRiderLabel,
   listCustomerOrderRows,
   listOrderRows,
   lockOrderStatus,
   restoreStockRow,
+  setOrderRiderRow,
   setOrderStatusRow,
   writeOrderAudit,
   type OrderRow,
@@ -55,9 +66,54 @@ export async function placeOrder(customer: SessionUser, input: unknown): Promise
   return createOrderRow(parsed.data, priced, { customerId, userId: customer.id });
 }
 
-async function transition(actor: SessionUser, id: string, to: OrderStatus, reason?: string): Promise<OrderRow> {
+/**
+ * Staff take an order for an existing customer. Same server pricing, delivery rules and stock decrement as
+ * checkout, but it starts `confirmed`: staff have already agreed it with the customer.
+ */
+export async function createStaffOrder(actor: SessionUser, input: unknown): Promise<OrderRow> {
+  if (!(await can(actor, 'orders', 'create'))) throw forbidden();
+  const parsed = staffOrderSchema.safeParse(input);
+  if (!parsed.success) throw invalid('order', parsed.error.issues[0]?.message ?? 'Invalid order');
+  const { customerId, channel, ...rest } = parsed.data;
+  if (!canAccessBranch(actor, rest.branchId)) throw forbidden('Not your branch');
+  // A retried save returns the order already made, without a second audit row or notice.
+  const existing = await findOrderByKey(rest.idempotencyKey);
+  if (existing) return existing;
+  const customer = await findOrderCustomer(customerId);
+  if (!customer) throw invalid('customerId', 'Customer not found');
+  if (customer.user.status !== 'active') throw invalid('customerId', 'This customer account is not active');
+
+  const order: PlaceOrderInput = { ...rest, deliveryAddress: rest.fulfillment === 'delivery' ? rest.deliveryAddress : null };
+  const priced = await priceOrder(prisma, order);
+  await assertCanDeliver(order, priced);
+  const created = await createOrderRow(order, priced, { customerId, userId: actor.id }, { channel, status: 'confirmed' });
+  await writeOrderAudit({
+    userId: actor.id,
+    action: 'create',
+    entityId: created.id,
+    branchId: created.branchId,
+    detail: `Order ${created.number}: created by staff (${channel === 'phone' ? 'phone' : 'walk-in'})`,
+    oldValues: null,
+    newValues: { status: created.status, totalCents: created.totalCents, customerId },
+  });
+  await dispatchOrderNotification(created, 'confirmed');
+  return created;
+}
+
+type DispatchCheck = (order: Awaited<ReturnType<typeof findDispatchRow>>) => void;
+
+/** Why this rider cannot deliver for the branch, or null when they can. */
+function riderProblem(rider: { status: RiderStatus; user: { status: UserStatus; branchId: string | null } }, branchId: string): string | null {
+  // A login suspended on the Users screen is a suspended rider too.
+  if (rider.status === 'suspended' || rider.user.status !== 'active') return 'This rider is suspended';
+  if (rider.user.branchId !== branchId) return 'This rider belongs to another branch';
+  return null;
+}
+
+async function transition(actor: SessionUser, id: string, to: OrderStatus, reason?: string, check?: DispatchCheck): Promise<OrderRow> {
   const order = await findOrderById(id);
-  if (!order) throw notFound('Order');
+  // Another branch's order looks the same as a missing one.
+  if (!order || !canAccessBranch(actor, order.branchId)) throw notFound('Order');
   // Fast pre-check for a friendly error; the authoritative guard is inside the transaction below.
   if (!canTransition(order.status, to)) throw invalid('status', `Cannot move a ${order.status} order to ${to}`);
   let from: OrderStatus = order.status;
@@ -68,6 +124,7 @@ async function transition(actor: SessionUser, id: string, to: OrderStatus, reaso
     if (!locked) throw notFound('Order');
     if (!canTransition(locked, to)) throw invalid('status', `Cannot move a ${locked} order to ${to}`);
     from = locked;
+    if (check) check(await findDispatchRow(tx, id));
     if (to === 'cancelled') await restoreStockRow(tx, order, actor.id);
     return setOrderStatusRow(tx, { id, from: locked, to, userId: actor.id, reason });
   });
@@ -89,9 +146,66 @@ export async function confirmOrder(actor: SessionUser, id: string): Promise<Orde
   return order;
 }
 export async function markOutForDelivery(actor: SessionUser, id: string): Promise<OrderRow> {
-  const order = await transition(actor, id, 'out_for_delivery');
+  const order = await transition(actor, id, 'out_for_delivery', undefined, ({ fulfillment, rider, branchId }) => {
+    if (fulfillment !== 'delivery') throw invalid('status', 'Pickup orders do not go out for delivery');
+    if (!rider) throw invalid('riderId', 'Assign a rider first');
+    // They may have been suspended or moved since they were assigned.
+    const problem = riderProblem(rider, branchId);
+    if (problem) throw invalid('riderId', `${problem}. Assign another rider`);
+  });
   await dispatchOrderNotification(order, 'out_for_delivery');
   return order;
+}
+export const markReady = (actor: SessionUser, id: string) => transition(actor, id, 'ready');
+export const markCollected = (actor: SessionUser, id: string) =>
+  transition(actor, id, 'collected', undefined, ({ fulfillment }) => {
+    if (fulfillment !== 'pickup') throw invalid('status', 'Only pickup orders can be collected');
+  });
+/** The reason is kept on the status event. Stock stays out so the order can be re-dispatched. */
+export async function markFailedDelivery(actor: SessionUser, id: string, reason: string): Promise<OrderRow> {
+  const note = reason.trim();
+  if (!note) throw invalid('reason', 'Say why the delivery failed');
+  return transition(actor, id, 'failed_delivery', note);
+}
+
+/**
+ * Puts a rider on a delivery order. While `ready` the first rider wins, unless that rider can no longer
+ * deliver; after a failed delivery the rider can be replaced for the re-dispatch. Repeating the same
+ * rider changes nothing. The rider must belong to the order's branch and not be suspended. API gates with requirePermission('orders', 'update').
+ */
+export async function assignRider(actor: SessionUser, id: string, riderId: string): Promise<OrderRow> {
+  const order = await findOrderById(id);
+  if (!order || !canAccessBranch(actor, order.branchId)) throw notFound('Order');
+  const rider = await findRiderLabel(riderId);
+  if (!rider) throw invalid('riderId', 'Rider not found');
+  const problem = riderProblem(rider, order.branchId);
+  if (problem) throw invalid('riderId', problem);
+  let previous: string | null = null;
+  const assigned = await prisma.$transaction(async (tx) => {
+    const locked = await lockOrderStatus(tx, id);
+    if (!locked) throw notFound('Order');
+    if (locked !== 'ready' && locked !== 'failed_delivery') throw invalid('status', `Cannot assign a rider to a ${locked} order`);
+    const current = await findDispatchRow(tx, id);
+    if (current.fulfillment !== 'delivery') throw invalid('riderId', 'Pickup orders do not need a rider');
+    if (current.riderId === riderId) return false;
+    if (locked === 'ready' && current.rider && !riderProblem(current.rider, current.branchId)) throw new HttpError(409, 'CONFLICT', 'Another rider is already assigned to this order');
+    previous = current.riderId;
+    const verb = previous ? 'reassigned' : 'assigned';
+    await setOrderRiderRow(tx, { id, riderId, userId: actor.id, note: `Rider ${verb}: ${rider.user.name} (${rider.plateNo})` });
+    return true;
+  });
+  if (assigned) {
+    await writeOrderAudit({
+      userId: actor.id,
+      action: 'assign_rider',
+      entityId: id,
+      branchId: order.branchId,
+      detail: `Order ${order.number}: ${previous ? 'reassigned to' : 'assigned'} ${rider.user.name}`,
+      oldValues: { riderId: previous },
+      newValues: { riderId },
+    });
+  }
+  return getOrder(actor, id);
 }
 export const markDelivered = (actor: SessionUser, id: string) => transition(actor, id, 'delivered');
 export const cancelOrder = (actor: SessionUser, id: string, reason?: string) => transition(actor, id, 'cancelled', reason);
@@ -100,9 +214,9 @@ export const cancelOrder = (actor: SessionUser, id: string, reason?: string) => 
 export function listOrders(_actor: SessionUser, filter?: { branchId?: string; status?: OrderStatus }): Promise<OrderRow[]> {
   return listOrderRows(filter ?? {});
 }
-export async function getOrder(_actor: SessionUser, id: string): Promise<OrderRow> {
+export async function getOrder(actor: SessionUser, id: string): Promise<OrderRow> {
   const order = await findOrderById(id);
-  if (!order) throw notFound('Order');
+  if (!order || !canAccessBranch(actor, order.branchId)) throw notFound('Order');
   return order;
 }
 

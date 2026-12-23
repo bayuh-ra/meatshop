@@ -22,6 +22,21 @@ export function findCustomers() {
   return prisma.customer.findMany({ select: ROW, orderBy: [{ createdAt: 'desc' }] });
 }
 
+/** Active customers for the staff new-order picker, newest first. */
+export function findCustomersForOrder() {
+  return prisma.customer.findMany({
+    where: { user: { status: 'active' } },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      mobile: true,
+      addresses: { select: { ...ROW.addresses.select, latitude: true, longitude: true }, orderBy: ROW.addresses.orderBy },
+    },
+    orderBy: [{ createdAt: 'desc' }],
+  });
+}
+
 /** One customer's own details, found by their login (user id). */
 export function findMyAccount(userId: string) {
   return prisma.customer.findUnique({

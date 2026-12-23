@@ -1,0 +1,20 @@
+import type { CutFeeType } from '@/prisma/generated/enums';
+import type { ZoneBranch } from '@/types/delivery-zone';
+
+export type OrderBranch = ZoneBranch & { pickupEnabled: boolean };
+
+/** A product as the new-order screen needs it; `branches` lists only where it can be sold. */
+export type OrderProduct = {
+  id: string; name: string; sku: string; barcode: string | null; category: string | null; soldByWeight: boolean; photo?: string;
+  cutOptionIds: string[];
+  /** `onHand` is base units: grams for weighed goods. */
+  branches: { branchId: string; priceCents: number; onHand: number }[];
+};
+
+export type OrderCut = { id: string; name: string; feeType: CutFeeType; feeCents: number };
+
+/** One ticket line. `amount` is kept as typed: kg for weighed goods, otherwise a count. */
+export type TicketLine = { productId: string; amount: string; cutId: string; note: string };
+
+/** The delivery address being entered; the pin is set by clicking the map or picking a saved address. */
+export type AddressDraft = { line: string; pin?: { lat: number; lng: number } };

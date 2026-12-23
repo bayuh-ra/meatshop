@@ -34,3 +34,11 @@ export type CustomerRow = {
   ordersCount: number;
   addresses: CustomerAddress[];
 };
+
+/** A customer as the staff new-order screen needs them. */
+export type OrderCustomer = {
+  id: string;
+  name: string;
+  mobile: string;
+  addresses: { id: string; label: string | null; line: string; lat: number; lng: number }[];
+};

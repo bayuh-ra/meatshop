@@ -2,8 +2,8 @@
 import type { SessionUser } from '../lib/auth/session';
 import { HttpError } from '../lib/http';
 import { requireAllBranches } from '../lib/rbac/branch';
-import type { CustomerRow, CustomerStatus, MyAccount } from '../types/customer';
-import { changeCustomerStatus, findCustomerForUpdate, findCustomers, findMyAccount } from '../prisma/helper/customer';
+import type { CustomerRow, CustomerStatus, MyAccount, OrderCustomer } from '../types/customer';
+import { changeCustomerStatus, findCustomerForUpdate, findCustomers, findCustomersForOrder, findMyAccount } from '../prisma/helper/customer';
 import { notFound } from './access/shared';
 
 type AddressParts = { streetAddress: string; barangayName: string; cityName: string; provinceName: string | null; postalCode: string };
@@ -27,6 +27,16 @@ export async function listCustomers(): Promise<CustomerRow[]> {
       line: addressLine(a),
       isDefault: a.isDefault,
     })),
+  }));
+}
+
+/** Active customers with only what taking an order needs: name, mobile and saved addresses. */
+export async function listOrderCustomers(): Promise<OrderCustomer[]> {
+  return (await findCustomersForOrder()).map(({ id, firstName, lastName, mobile, addresses }) => ({
+    id,
+    name: `${firstName} ${lastName}`.trim(),
+    mobile,
+    addresses: addresses.map((a) => ({ id: a.id, label: a.label, line: addressLine(a), lat: Number(a.latitude), lng: Number(a.longitude) })),
   }));
 }
 

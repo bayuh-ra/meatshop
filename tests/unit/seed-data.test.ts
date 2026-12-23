@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import { ACTIONS, DEFAULT_ROLES, MODULES, actionAppliesTo, expandGrants } from "../../prisma/seed-data";
 
 const role = (name: string) => DEFAULT_ROLES.find((r) => r.name === name)!;
+
+describe("dispatching roles", () => {
+  // Assigning a rider needs the rider list as well as orders:update.
+  it.each(["Branch Manager", "Order Desk"])("%s can read riders and update orders", (name) => {
+    const grants = expandGrants(role(name).grants, MODULES, ACTIONS).map(([m, a]) => `${m}:${a}`);
+    expect(grants).toEqual(expect.arrayContaining(["riders:read", "orders:update"]));
+  });
+});
 const pairs = (name: string) => expandGrants(role(name).grants, MODULES, ACTIONS).map(([m, a]) => `${m}:${a}`);
 
 describe("seed data", () => {
@@ -83,9 +91,9 @@ describe("expandGrants", () => {
     expect(p.some((x) => x.startsWith("theme:"))).toBe(false);
   });
 
-  it("expands Order Desk to exactly four pairs", () => {
+  it("expands Order Desk to exactly five pairs", () => {
     expect([...pairs("Order Desk")].sort()).toEqual([
-      "branch_products:read", "inventory:read", "orders:read", "orders:update",
+      "branch_products:read", "inventory:read", "orders:read", "orders:update", "riders:read",
     ]);
   });
 

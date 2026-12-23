@@ -36,10 +36,13 @@ export const placeOrderSchema = z.strictObject({
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 export type OrderLineInput = z.infer<typeof orderLineSchema>;
 
-// Staff status actions in the thin spine. Each maps to one service transition.
-export const ORDER_TRANSITIONS = ['confirm', 'out_for_delivery', 'delivered', 'cancel'] as const;
+// Staff status actions. Each maps to one service transition.
+export const ORDER_TRANSITIONS = ['confirm', 'ready', 'out_for_delivery', 'delivered', 'failed', 'collected', 'cancel'] as const;
 export const orderTransitionSchema = z.strictObject({
   to: z.enum(ORDER_TRANSITIONS),
   reason: z.string().max(500).optional(),
 });
 export type OrderTransitionInput = z.infer<typeof orderTransitionSchema>;
+
+export const assignRiderSchema = z.strictObject({ riderId: z.string().uuid('Choose a rider') });
+export type AssignRiderInput = z.infer<typeof assignRiderSchema>;
