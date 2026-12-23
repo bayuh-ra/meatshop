@@ -17,7 +17,7 @@ export function BrowseHeader({ branch, branches, q = '' }: { branch: ShopBranch;
           <BranchChip current={branch} branches={branches} />
         </div>
         <div className="order-3 ml-auto hidden md:block xl:order-5 xl:ml-0">
-          <HeaderNav />
+          <HeaderNav branchId={branch.id} />
         </div>
         {/* starts the second row on tablets */}
         <div className="order-4 hidden basis-full md:block xl:hidden" aria-hidden />

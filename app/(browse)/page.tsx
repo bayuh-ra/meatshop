@@ -8,6 +8,7 @@ import { BannerCarousel } from './_components/banner-carousel';
 import { CategoryGrid } from './_components/category-tile';
 import { SoonTile } from './_components/soon-tile';
 import { ProductGrid } from './_components/product-card';
+import { CategoryPills } from './_components/category-pills';
 
 export const metadata: Metadata = { title: { absolute: 'Jovanne’s Meat Shop — Premium Quality Meats, Digos City' } };
 
@@ -42,6 +43,7 @@ export default async function HomePage() {
               See all products
             </Link>
           </div>
+          <CategoryPills categories={categories} />
           <ProductGrid products={popular} />
         </section>
       )}

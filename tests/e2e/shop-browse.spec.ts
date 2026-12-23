@@ -93,7 +93,9 @@ test("phone home, category, product, branch switch and search", async ({ page })
 
   await card.click();
   await expect(page.getByRole("heading", { name: BELLY.name })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Online ordering opens soon" })).toBeDisabled();
+  // Weighed goods with no pack sizes can't be ordered online.
+  await expect(page.getByText("Not available to order online yet")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Add to cart/ })).toHaveCount(0);
 
   await page.getByRole("button", { name: `Prices for ${X.name}` }).click();
   await page.getByRole("button", { name: Y.name }).click();
