@@ -3,6 +3,7 @@
 // placement prices and checks again. v1 ignores safetyBuffer, matching what placement enforces.
 import { prisma } from '../lib/db';
 import type { SessionUser } from '../lib/auth/session';
+import { lineGrams } from '../lib/orders/line-amount';
 import { priceOrder } from '../lib/orders/pricing';
 import { effectiveSettingCents } from '../lib/settings/effective';
 import { findOnHand, findSellableProducts } from '../prisma/helper/quote';
@@ -49,11 +50,10 @@ export async function quoteOrder(_customer: SessionUser | null, input: QuoteInpu
   });
 
   // Stock is checked on the total per product: grams for weighed goods, pieces otherwise.
-  const grams = (l: QuoteInput['lines'][number]) => Math.round((l.weightKg ?? 1) * 1000) * l.qty;
   const wanted = new Map<string, number>();
   lines.forEach((l, i) => {
     if (problems[i]) return;
-    const units = sellable.get(l.productId)!.soldByWeight ? grams(l) : l.qty;
+    const units = sellable.get(l.productId)!.soldByWeight ? lineGrams(l) : l.qty;
     wanted.set(l.productId, (wanted.get(l.productId) ?? 0) + units);
   });
   lines.forEach((l, i) => {
@@ -75,7 +75,7 @@ export async function quoteOrder(_customer: SessionUser | null, input: QuoteInpu
       available: true,
       unitCents: item.unitPriceCents,
       lineCents: item.lineSubtotalCents,
-      estWeightG: item.soldByWeight ? grams(l) : item.estWeightG,
+      estWeightG: item.soldByWeight ? lineGrams(l) : item.estWeightG,
     };
   });
 

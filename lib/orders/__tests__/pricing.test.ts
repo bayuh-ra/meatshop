@@ -124,3 +124,30 @@ describe('free-above of zero', () => {
     expect(computeDeliveryFee([zone({ freeAboveCents: 0 })], { distanceKm: 1, subtotalCents: 100 }).deliveryFeeCents).toBe(9000);
   });
 });
+
+describe('priceOrder lines with a quantity', () => {
+  const fakeDb = (soldByWeight: boolean) =>
+    ({
+      branchProduct: {
+        findUnique: async () => ({
+          id: 'bp1', priceCents: 40000, isAvailable: true,
+          product: { id: 'p1', name: 'Item', sku: 'S1', soldByWeight, estWeightG: null, specialDiscountEligible: false, productCategories: [] },
+        }),
+      },
+      cutOption: { findUnique: async () => ({ id: 'c1', name: 'Cubes', isActive: true, feeType: 'per_kg', feeCents: 2000, prepMins: 0 }) },
+    }) as unknown as Parameters<typeof priceOrder>[0];
+  const price = (soldByWeight: boolean) =>
+    priceOrder(fakeDb(soldByWeight), { branchId: 'b1', fulfillment: 'pickup', lines: [{ productId: 'p1', qty: 3, weightKg: 0.5, cutId: 'c1' }] });
+
+  it('charges a weighed line, and its per-kg cut, for every pack', async () => {
+    const p = await price(true);
+    expect(p).toMatchObject({ subtotalCents: 60000, cutFeesCents: 3000, totalCents: 63000 });
+    expect(p.items[0].quantity).toBe(3);
+  });
+
+  it('ignores a weight sent for goods that are not sold by weight', async () => {
+    // Otherwise a tiny weight would shrink a per-kg cut fee; each piece counts as 1 kg.
+    const p = await price(false);
+    expect(p).toMatchObject({ subtotalCents: 120000, cutFeesCents: 6000 });
+  });
+});

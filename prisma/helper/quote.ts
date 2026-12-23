@@ -10,7 +10,9 @@ export function findSellableProducts(branchId: string, productIds: string[]) {
     where: { AND: [sellableAt(branchId), { id: { in: productIds } }] },
     select: {
       id: true,
+      name: true,
       soldByWeight: true,
+      weightChoicesG: true,
       productCutOptions: { where: { cutOption: { isActive: true } }, select: { cutOptionId: true } },
     },
   });

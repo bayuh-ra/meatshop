@@ -10,6 +10,7 @@ import type { Prisma } from '../prisma/generated/client';
 import type { SessionUser } from '../lib/auth/session';
 import type { OrderStatus, RiderStatus, UserStatus } from '../prisma/generated/enums';
 import { forbidden, invalid, notFound } from './access/shared';
+import { assertOrderable, assertWithinShopLimits } from './order-guards';
 import { placeOrderSchema, type PlaceOrderInput } from '../schema/orders';
 import { priceOrder, type PricedOrder } from '../lib/orders/pricing';
 import { canTransition } from '../lib/orders/transitions';
@@ -19,6 +20,7 @@ import { staffOrderSchema } from '../schema/staff-order';
 import { HttpError } from '../lib/http';
 import { dispatchOrderNotification } from '../lib/notifications/dispatch';
 import {
+  assertOwnKey,
   branchHasPin,
   createOrderRow,
   findDispatchRow,
@@ -64,14 +66,23 @@ export async function placeOrder(customer: SessionUser, input: unknown): Promise
   if (!parsed.success) throw invalid('order', parsed.error.issues[0]?.message ?? 'Invalid order');
   const customerId = await resolveCustomerId(customer.id);
   if (!customerId) throw forbidden('No customer profile for this account');
+  // Before any check: a retried save gets its order back even if the shop has changed since.
+  const existing = await findOrderByKey(parsed.data.idempotencyKey);
+  if (existing) {
+    assertOwnKey(existing, customerId);
+    return existing;
+  }
+  await assertOrderable(prisma, parsed.data);
   const priced = await priceOrder(prisma, parsed.data);
   await assertCanDeliver(parsed.data, priced);
+  await assertWithinShopLimits(prisma, parsed.data, priced);
   return createOrderRow(parsed.data, priced, { customerId, userId: customer.id });
 }
 
 /**
- * Staff take an order for an existing customer. Same server pricing, delivery rules and stock decrement as
- * checkout, but it starts `confirmed`: staff have already agreed it with the customer.
+ * Staff take an order for an existing customer. Same server pricing, checks, delivery rules and stock decrement
+ * as checkout, without the shop's minimum order and COD limit. It starts `confirmed`: staff have already agreed
+ * it with the customer.
  */
 export async function createStaffOrder(actor: SessionUser, input: unknown): Promise<OrderRow> {
   if (!(await can(actor, 'orders', 'create'))) throw forbidden();
@@ -81,12 +92,16 @@ export async function createStaffOrder(actor: SessionUser, input: unknown): Prom
   if (!canAccessBranch(actor, rest.branchId)) throw forbidden('Not your branch');
   // A retried save returns the order already made, without a second audit row or notice.
   const existing = await findOrderByKey(rest.idempotencyKey);
-  if (existing) return existing;
+  if (existing) {
+    assertOwnKey(existing, customerId);
+    return existing;
+  }
   const customer = await findOrderCustomer(customerId);
   if (!customer) throw invalid('customerId', 'Customer not found');
   if (customer.user.status !== 'active') throw invalid('customerId', 'This customer account is not active');
 
   const order: PlaceOrderInput = { ...rest, deliveryAddress: rest.fulfillment === 'delivery' ? rest.deliveryAddress : null };
+  await assertOrderable(prisma, order);
   const priced = await priceOrder(prisma, order);
   await assertCanDeliver(order, priced);
   const created = await createOrderRow(order, priced, { customerId, userId: actor.id }, { channel, status: 'confirmed' });

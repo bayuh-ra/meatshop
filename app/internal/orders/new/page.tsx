@@ -32,7 +32,7 @@ export default async function NewOrderPage() {
         zones={zones}
         products={products.filter((p) => p.isActive).map((p) => ({
           id: p.id, name: p.name, sku: p.sku, barcode: p.barcode, category: p.categoryName,
-          soldByWeight: p.soldByWeight, photo: p.photos[0]?.url, cutOptionIds: p.cutOptionIds,
+          soldByWeight: p.soldByWeight, photo: p.photos[0]?.url, cutOptionIds: p.cutOptionIds, weightChoicesG: p.weightChoicesG,
           branches: p.branches.filter((b) => b.isAvailable).map((b) => ({ branchId: b.branchId, priceCents: b.priceCents, onHand: b.onHand })),
         }))}
         cuts={cuts.filter((c) => c.isActive).map((c) => ({ id: c.id, name: c.name, feeType: c.feeType, feeCents: c.feeCents }))}

@@ -48,7 +48,7 @@ beforeAll(async () => {
   const admin = await prisma.user.findFirstOrThrow({ where: { userType: 'super_admin' }, select: { id: true } });
   staff = session(admin.id, 'admin');
 
-  const b = await prisma.branch.create({ data: { code: `${CODE}B`, name: `${TAG} branch`, phone: '09170000000', status: 'paused', deliveryEnabled: true, pickupEnabled: true }, select: { id: true } });
+  const b = await prisma.branch.create({ data: { code: `${CODE}B`, name: `${TAG} branch`, phone: '09170000000', status: 'active', deliveryEnabled: true, pickupEnabled: true, settings: { create: { key: 'minOrder', value: 0 } } }, select: { id: true } });
   branchId = b.id;
   const c = await prisma.category.create({ data: { name: `${TAG} cat`, slug: `zz-os-${STAMP}`, sortOrder: 9000, color: '#e10600' }, select: { id: true } });
   catId = c.id;
@@ -77,6 +77,7 @@ afterAll(async () => {
   await prisma.productCategory.deleteMany({ where: { productId } });
   await prisma.product.deleteMany({ where: { id: productId } });
   await prisma.category.deleteMany({ where: { id: catId } });
+  await prisma.setting.deleteMany({ where: { branchId: branchId } });
   await prisma.branch.deleteMany({ where: { id: branchId } });
 });
 

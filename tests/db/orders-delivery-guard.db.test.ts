@@ -58,7 +58,7 @@ beforeAll(async () => {
 
   const branch = async (suffix: string, extra: { addressId?: string } = {}) =>
     (await prisma.branch.create({
-      data: { code: `${CODE}${suffix}`, name: `${TAG} ${suffix}`, phone: '09170000000', status: 'paused', deliveryEnabled: true, pickupEnabled: true, ...extra },
+      data: { code: `${CODE}${suffix}`, name: `${TAG} ${suffix}`, phone: '09170000000', status: 'active', deliveryEnabled: true, pickupEnabled: true, settings: { create: { key: 'minOrder', value: 0 } }, ...extra },
       select: { id: true },
     })).id;
   pinned = await branch('P', { addressId });
@@ -99,6 +99,7 @@ afterAll(async () => {
   await prisma.product.deleteMany({ where: { id: productId } });
   await prisma.category.deleteMany({ where: { id: catId } });
   await prisma.deliveryZone.deleteMany({ where: { branchId: { in: branches } } });
+  await prisma.setting.deleteMany({ where: { branchId: { in: branches } } });
   await prisma.branch.deleteMany({ where: { id: { in: branches } } });
   await prisma.address.deleteMany({ where: { id: addressId } });
 });

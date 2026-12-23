@@ -7,6 +7,8 @@ import { prisma } from '../../lib/db';
 import { addStock, takeStock, topUpLatestBatch } from '../../services/inventory/stock';
 import type { PlaceOrderInput } from '../../schema/orders';
 import type { PricedOrder } from '../../lib/orders/pricing';
+import { lineGrams } from '../../lib/orders/line-amount';
+import { invalid } from '../../services/access/shared';
 
 const orderInclude = {
   orderItems: true,
@@ -25,7 +27,12 @@ function newPickupPin(): string {
 
 /** Stock units to take for a line: grams for weighted products, whole units otherwise. */
 function stockUnits(line: PlaceOrderInput['lines'][number], soldByWeight: boolean): number {
-  return soldByWeight ? Math.round((line.weightKg ?? 1) * 1000) : line.qty;
+  return soldByWeight ? lineGrams(line) : line.qty;
+}
+
+/** An idempotency key only ever gives back the order of the customer it was used for. */
+export function assertOwnKey(order: { customerId: string }, customerId: string): void {
+  if (order.customerId !== customerId) throw invalid('idempotencyKey', 'This order could not be saved. Please try again.');
 }
 
 /** Where a new order came from and where it starts. Customer checkout uses the default. */
@@ -44,7 +51,10 @@ export async function createOrderRow(
 ): Promise<OrderRow> {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.order.findUnique({ where: { idempotencyKey: input.idempotencyKey }, include: orderInclude });
-    if (existing) return existing;
+    if (existing) {
+      assertOwnKey(existing, actor.customerId);
+      return existing;
+    }
 
     const number = newOrderNumber();
 

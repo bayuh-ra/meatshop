@@ -65,7 +65,7 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
   const ticket = lines.map((l) => {
     const product = products.find((p) => p.id === l.productId)!;
     const n = Number(l.amount) || 0;
-    const amount = product.soldByWeight ? { qty: 1, weightKg: n } : { qty: n };
+    const amount = { qty: n, weightKg: l.weightG ? l.weightG / 1000 : undefined };
     const cut = cuts.find((c) => c.id === l.cutId);
     return {
       ...l, product, n, ...amount,
@@ -86,7 +86,8 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
   const problem =
     !customer ? 'Choose a customer'
     : !ticket.length ? 'Add at least one item'
-    : ticket.some((l) => l.n <= 0 || (!l.product.soldByWeight && !Number.isInteger(l.n))) ? 'Check the quantities'
+    : ticket.some((l) => l.n <= 0 || !Number.isInteger(l.n)) ? 'Check the quantities'
+    : ticket.some((l) => l.product.soldByWeight && !l.weightG) ? 'An item has no pack weights yet. Add them in Catalog'
     : delivery && !address.line.trim() ? 'Enter the delivery address'
     : needsPin ? 'Set a map pin on the delivery address'
     : delivery && !delivery.deliverable ? 'This address is outside our delivery area'
@@ -119,7 +120,7 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
 
   const add = (p: OrderProduct) => {
     setSaved(undefined);
-    setLines((cur) => (cur.some((l) => l.productId === p.id) ? cur : [...cur, { productId: p.id, amount: '1', cutId: '', note: '' }]));
+    setLines((cur) => (cur.some((l) => l.productId === p.id) ? cur : [...cur, { productId: p.id, amount: '1', weightG: p.weightChoicesG[0], cutId: '', note: '' }]));
   };
   const change = (productId: string, patch: Partial<TicketLine>) => setLines((cur) => cur.map((l) => (l.productId === productId ? { ...l, ...patch } : l)));
 
@@ -226,10 +227,15 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
                   <button type="button" aria-label={`Remove ${l.product.name}`} onClick={() => setLines((cur) => cur.filter((x) => x.productId !== l.productId))} className="text-gray-400 hover:text-primary"><X className="w-4 h-4" /></button>
                 </div>
                 <div className="flex gap-2">
+                  {l.product.soldByWeight && (
+                    <select aria-label={`Weight of ${l.product.name}`} className={cn(fieldCls, 'w-28')} value={l.weightG ?? ''} onChange={(e) => change(l.productId, { weightG: Number(e.target.value) })}>
+                      {l.product.weightChoicesG.map((g) => <option key={g} value={g}>{g / 1000} kg</option>)}
+                    </select>
+                  )}
                   <label className="flex items-center gap-1 text-sm text-[#5c5250]">
-                    <input type="number" aria-label={`Quantity of ${l.product.name}`} min={l.product.soldByWeight ? 0.05 : 1} step={l.product.soldByWeight ? 0.05 : 1}
+                    <input type="number" aria-label={`Quantity of ${l.product.name}`} min={1} step={1}
                       className={cn(fieldCls, 'w-24')} value={l.amount} onChange={(e) => change(l.productId, { amount: e.target.value })} />
-                    {l.product.soldByWeight ? 'kg' : 'pc'}
+                    {l.product.soldByWeight ? 'packs' : 'pc'}
                   </label>
                   {offered.length > 0 && (
                     <select aria-label={`Cut for ${l.product.name}`} className={fieldCls} value={l.cutId} onChange={(e) => change(l.productId, { cutId: e.target.value })}>

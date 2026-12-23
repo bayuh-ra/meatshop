@@ -4,9 +4,9 @@
 // v1 (thin spine) scope — see docs/superpowers/specs/2026-12-23-orders-thin-spine-design.md:
 //   * Unit price is BranchProduct.priceCents for the (branch, product). A product
 //     not sold at the branch, or marked unavailable, is rejected.
-//   * Weighted products are priced priceCents x weightKg (kg); OrderItem.quantity
-//     is 1 for a weighted line. Non-weight products are priceCents x qty.
-//   * Cut fee from the chosen CutOption: per_piece x qty, per_kg x weightKg, free = 0.
+//   * Weighted products are priced priceCents x weightKg x qty (qty packs of that
+//     weight). Non-weight products are priceCents x qty.
+//   * Cut fee from the chosen CutOption: per_piece x qty, per_kg x weightKg x qty, free = 0.
 //   * The Discount table and special-discount programs are NOT applied in v1
 //     (store/special/line discounts = 0); deferred to a later slice.
 //   * Delivery fee follows the innermost active DeliveryZone containing the distance
@@ -111,7 +111,9 @@ export async function priceOrder(db: Db, input: PricingInput): Promise<PricedOrd
 
     const prod = bp.product;
     coldChain ||= prod.productCategories.some(({ category }) => category.coldChainRequired || !!category.parent?.coldChainRequired);
-    const lineSubtotalCents = subtotalFor(bp.priceCents, prod.soldByWeight, line);
+    // A weight on goods not sold by weight is ignored, or it could shrink a per-kg cut fee.
+    const amount = { qty: line.qty, weightKg: prod.soldByWeight ? line.weightKg : undefined };
+    const lineSubtotalCents = subtotalFor(bp.priceCents, prod.soldByWeight, amount);
 
     let cutOptionId: string | null = null;
     let cutName: string | null = null;
@@ -121,7 +123,7 @@ export async function priceOrder(db: Db, input: PricingInput): Promise<PricedOrd
       if (!cut || !cut.isActive) throw invalid('cut', 'Cut option is not available');
       cutOptionId = cut.id;
       cutName = cut.name;
-      cutFeeCents = cutFeeFor(cut, line);
+      cutFeeCents = cutFeeFor(cut, amount);
       prepMinutes += cut.prepMins;
     }
 
@@ -133,7 +135,7 @@ export async function priceOrder(db: Db, input: PricingInput): Promise<PricedOrd
       branchProductId: bp.id,
       productName: prod.name,
       sku: prod.sku,
-      quantity: prod.soldByWeight ? 1 : line.qty,
+      quantity: line.qty,
       soldByWeight: prod.soldByWeight,
       estWeightG: prod.estWeightG ?? null,
       unitPriceCents: bp.priceCents,
