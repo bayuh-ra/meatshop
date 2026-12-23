@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import type { AppState, Order, Rider } from '@/types';
+import { RIDER_PAY } from '@/lib/delivery/pay';
 import { distanceKm, getSetting, riderPosition } from '@/lib/logic';
 
 // Only 'own' riders are used in Phase 1; the other keys exist because the data type still allows them.
@@ -18,7 +19,7 @@ export const RIDER_STATUS_CLASS: Record<Rider['status'], string> = {
 
 /** Pay rule for the shop's own riders (base per trip + per km). Editable by admin in production. */
 export const PAY_RULES: Record<Rider['type'], { base: number; perKm: number }> = {
-  own: { base: 60, perKm: 8 },
+  own: { base: RIDER_PAY.baseCents / 100, perKm: RIDER_PAY.perKmCents / 100 },
   freelance: { base: 60, perKm: 8 },
   courier: { base: 60, perKm: 8 },
 };

@@ -1,8 +1,6 @@
-import type { Metadata } from 'next';
-import { RiderLogin } from '@/app/rider/_components/rider-login';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Switch rider' };
-
-export default function RiderSignInPage() {
-  return <RiderLogin />;
+// The old demo "switch rider" page: each rider now logs in with their own account.
+export default function RiderSwitchPage() {
+  redirect('/rider');
 }

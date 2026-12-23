@@ -22,5 +22,6 @@ export const queryKeys = {
   pages: ['admin', 'pages'] as const,
   orders: ['admin', 'orders'] as const,
   myOrders: ['shop', 'my-orders'] as const,
+  riderApp: ['rider'] as const,
   notifications: ['shop', 'notifications'] as const,
 };

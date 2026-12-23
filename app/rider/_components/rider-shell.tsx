@@ -1,41 +1,30 @@
 'use client';
 
-// Rider website shell: module gate, demo login state, the shared offer timer,
-// sticky charcoal top bar (centre tabs on tablet/desktop) and the phone bottom tab bar.
+// Rider website shell: the logged-in rider, the job list, the online toggle, location pings,
+// the sticky charcoal top bar (centre tabs on tablet/desktop) and the phone bottom tab bar.
 
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { Briefcase, Star, User, Wallet } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { Briefcase, User, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
-import type { Order, Rider } from '@/types';
-import { getState, mutate, useStore } from '@/contexts/store';
-import { getSetting, num, playAlert } from '@/lib/logic';
-import { moduleOn } from '@/lib/platform';
-import { ModuleOff } from '@/components/platform-gates';
-import { BrandIcon, BrandLogo } from '@/components/brand';
-import { ownRiders } from '@/components/delivery/helpers';
-import { activeJobs, availableJobs, declineOffer, offers, sendSos, setOnline } from './flow';
-import { Confirm, initials } from './ui';
+import { BrandLogo } from '@/components/brand';
+import { riderErrorMessage, useRiderJobs, useRiderMe, useUpdateRiderMe } from '@/hooks/use-rider-app';
+import { apiFetch } from '@/lib/api-client';
+import type { RiderJob, RiderMe } from '@/types/rider-app';
+import { initials } from './ui';
 import { cn } from '@/lib/utils';
-import { authClient } from '@/lib/auth-client';
-import { LOGIN } from '@/constants/routes';
-
-/** Offer timers. `seen` = when the rider first saw each offer (-1 = expired and sent back to dispatch). */
-export type OfferClock = { now: number; seen: Record<string, number> };
 
 type RiderCtx = {
-  rider: Rider;
+  rider: RiderMe;
   online: boolean;
-  active: Order[];
-  myOffers: Order[];
-  clock: OfferClock;
-  timeout: number;
-  max: number;
-  shiftStart: number | null;
-  startShift: () => void;
-  endShift: () => void;
-  signOut: () => void;
+  /** Accepted jobs, waiting for pickup or out for delivery. */
+  active: RiderJob[];
+  /** Jobs dispatch assigned that still need Accept / Decline. */
+  offers: RiderJob[];
+  loading: boolean;
+  failed: boolean;
+  toggleOnline: () => void;
 };
 
 const Ctx = createContext<RiderCtx | null>(null);
@@ -45,19 +34,24 @@ export function useRider() {
   return c;
 }
 
-// Demo login state: per browser tab. A real site would use a server session.
-const SIGNED_OUT_KEY = 'jovannes-rider-signed-out';
-const LoginCtx = createContext<{ logIn: (riderId: string) => void } | null>(null);
-export function useRiderLogin() {
-  const c = useContext(LoginCtx);
-  if (!c) throw new Error('useRiderLogin must be used inside RiderShell');
-  return c;
-}
-function readSignedOut() {
-  try { return sessionStorage.getItem(SIGNED_OUT_KEY) === '1'; } catch { return false; }
-}
-function writeSignedOut(v: boolean) {
-  try { if (v) sessionStorage.setItem(SIGNED_OUT_KEY, '1'); else sessionStorage.removeItem(SIGNED_OUT_KEY); } catch { /* ignore */ }
+const PING_MS = 60_000;
+
+/** While online, sends the phone's position every minute (the server keeps the last one only). */
+function useLocationPing(online: boolean) {
+  useEffect(() => {
+    if (!online || !navigator.geolocation) return;
+    const ping = () => navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        // A missed ping is replaced by the next one.
+        void apiFetch('/api/rider/location', { method: 'POST', body: { lat: coords.latitude, lng: coords.longitude } }).catch(() => {});
+      },
+      () => {},
+      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 30_000 },
+    );
+    ping();
+    const t = setInterval(ping, PING_MS);
+    return () => clearInterval(t);
+  }, [online]);
 }
 
 const TABS = [
@@ -70,124 +64,36 @@ function isTabActive(path: string, href: string) {
   return href === '/rider' ? path === '/rider' || path.startsWith('/rider/jobs') : path.startsWith(href);
 }
 
-export function RiderShell({ children }: { children: React.ReactNode }) {
-  const s = useStore();
+export function RiderShell({ initial, children }: { initial: RiderMe; children: React.ReactNode }) {
   const path = usePathname() ?? '/rider';
-  const router = useRouter();
-  const [signedOut, setSignedOut] = useState(readSignedOut);
-  const [default7am] = useState(() => { const d = new Date(); d.setHours(7, 0, 0, 0); return d.getTime(); });
-  const [shifts, setShifts] = useState<Record<string, number | null>>({});
-  const [clock, setClock] = useState<OfferClock>(() => ({ now: Date.now(), seen: {} }));
-  const [sosOpen, setSosOpen] = useState(false);
-  const seenRef = useRef<Record<string, number>>({});
-
-  // Phase 1: the shop's own riders only.
-  const riders = ownRiders(s);
-  const riderId = riders.some((r) => r.id === s.session.riderId) ? s.session.riderId : riders[0]?.id;
-  const r = s.riders.find((x) => x.id === riderId);
-  const isLogin = path.startsWith('/rider/switch');
-  const deliveryOn = moduleOn(s, 'delivery');
-  const live = !!r && !signedOut && deliveryOn;
-
-  const myOffers = r ? offers(s, r) : [];
-  const offerKey = myOffers.map((o) => o.id).join(',');
-
-  // One timer drives the clock, new-offer alerts and offer expiry on every rider page
-  // (it reads the store inside the timer, not during render).
-  useEffect(() => {
-    if (!live || !riderId) return;
-    const tick = () => {
-      const st = getState();
-      const rider = st.riders.find((x) => x.id === riderId);
-      const now = Date.now();
-      if (rider) {
-        const timeoutSecs = num(getSetting(st, 'offerTimeoutSecs', rider.branchIds[0])) || 45;
-        const online = rider.status === 'online';
-        let fresh = false;
-        for (const o of offers(st, rider)) {
-          const seenAt = seenRef.current[o.id];
-          if (!seenAt) { seenRef.current[o.id] = now; fresh = true; continue; }
-          // Auto-decline expired offers (back to the dispatch queue for the next rider).
-          if (online && seenAt > 0 && now - seenAt >= timeoutSecs * 1000) {
-            seenRef.current[o.id] = -1;
-            declineOffer(o, rider, 'timed out');
-            toast.warning(`Offer ${o.number} expired`, { description: 'Sent back to dispatch for the next rider.' });
-          }
-        }
-        if (fresh && online) {
-          if (rider.offerSound !== false) playAlert();
-          toast.info('New job offer', { description: 'Accept before the timer runs out.' });
-        }
-      }
-      setClock({ now, seen: { ...seenRef.current } });
-    };
-    const first = setTimeout(tick, 0);
-    const t = setInterval(tick, 1000);
-    return () => { clearTimeout(first); clearInterval(t); };
-  }, [live, riderId, offerKey]);
-
-  // Logged out: send every rider page to the login page.
-  useEffect(() => {
-    if (deliveryOn && (signedOut || !r) && !isLogin) router.replace('/rider/switch');
-  }, [deliveryOn, signedOut, r, isLogin, router]);
-
-  const logIn = (id: string) => {
-    mutate((d) => { d.session.riderId = id; });
-    seenRef.current = {};
-    writeSignedOut(false);
-    setSignedOut(false);
-  };
-
-  if (!deliveryOn) {
-    return (
-      <div className="flex min-h-dvh flex-1 flex-col items-center justify-center gap-4 bg-[#f5f1ec] p-4">
-        <BrandIcon className="h-14 w-14" />
-        <ModuleOff moduleKey="delivery" />
-      </div>
-    );
-  }
-
-  if (isLogin) {
-    return <LoginCtx.Provider value={{ logIn }}><div className="flex min-h-dvh flex-1 flex-col bg-[#f5f1ec]">{children}</div></LoginCtx.Provider>;
-  }
-  if (!r || signedOut) return <div className="min-h-dvh flex-1 bg-[#f5f1ec]" />;
-
+  const { data: r } = useRiderMe(initial);
+  const jobs = useRiderJobs();
+  const update = useUpdateRiderMe();
   const online = r.status === 'online';
-  const active = activeJobs(s, r);
-  const max = num(getSetting(s, 'maxActiveOrders', r.branchIds[0])) || 2;
-  const timeout = num(getSetting(s, 'offerTimeoutSecs', r.branchIds[0])) || 45;
-  const shiftStart = r.id in shifts ? shifts[r.id] : default7am;
-  const onJobPage = path.startsWith('/rider/jobs/');
-  // Jobs badge: pending offers from dispatch, else the open jobs anyone can take (only while online).
-  const badge = online ? (myOffers.length || availableJobs(s, r).length) : myOffers.length;
+  useLocationPing(online);
 
-  const value: RiderCtx = {
-    rider: r, online, active, myOffers, clock, timeout, max, shiftStart,
-    startShift: () => {
-      setShifts((m) => ({ ...m, [r.id]: Date.now() }));
-      if (!online) setOnline(r, true);
-      toast.success('Shift started');
-    },
-    endShift: () => {
-      if (active.length) { toast.error('Finish your current job before ending your shift'); return; }
-      setShifts((m) => ({ ...m, [r.id]: null }));
-      if (online) setOnline(r, false);
-      toast.success('Shift ended', { description: r.codHeld > 0 ? 'Remember to hand your COD cash to the branch cashier.' : 'See you next shift!' });
-    },
-    // Ends the real account session (shared phones). The demo rider picker stays at /rider/switch.
-    signOut: () => {
-      void authClient.signOut().then(() => { router.replace(LOGIN.rider); router.refresh(); });
-    },
-  };
+  const active = (jobs.data ?? []).filter((j) => j.accepted);
+  const offers = (jobs.data ?? []).filter((j) => !j.accepted);
+  const onJobPage = path.startsWith('/rider/jobs/');
+  const badge = offers.length;
+
+  // Tell the rider about offers that arrived since the last refresh.
+  const known = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!jobs.data) return;
+    const ids = jobs.data.filter((j) => !j.accepted).map((j) => j.id);
+    if (known.current && ids.some((id) => !known.current!.has(id))) toast.info('New job offer', { description: 'Open Jobs to answer it.' });
+    known.current = new Set(ids);
+  }, [jobs.data]);
 
   const toggleOnline = () => {
-    if (online && active.length) { toast.error('Finish your current job before going offline'); return; }
-    setOnline(r, !online);
-    if (!online && !shiftStart) setShifts((m) => ({ ...m, [r.id]: Date.now() }));
-    toast.success(online ? 'You are offline' : 'You are online — waiting for jobs');
+    update.mutate({ online: !online }, {
+      onSuccess: () => toast.success(online ? 'You are offline' : 'You are online — waiting for jobs'),
+      onError: (err) => toast.error(riderErrorMessage(err)),
+    });
   };
-  const blocked = r.status === 'pending' || r.status === 'suspended';
-  const statusText = online ? 'Online' : r.status === 'pending' ? 'Pending' : r.status === 'suspended' ? 'Suspended' : 'Offline';
+
+  const value: RiderCtx = { rider: r, online, active, offers, loading: jobs.isPending, failed: jobs.isError, toggleOnline };
 
   return (
     <Ctx.Provider value={value}>
@@ -208,7 +114,7 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
               <div className="min-w-0">
                 <p className="truncate text-[15px] font-semibold leading-tight">{r.name}</p>
                 <p className="flex items-center gap-1 truncate text-xs text-stone-300">
-                  <Star className="h-3 w-3 shrink-0 fill-stone-300 text-stone-300" /> {r.rating ? r.rating.toFixed(1) : 'New'} · {r.plate}
+                  {r.plateNo}
                 </p>
               </div>
             </div>
@@ -230,20 +136,16 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
               })}
             </nav>
 
-            {/* Right: online toggle and SOS */}
+            {/* Right: online toggle */}
             <div className="flex shrink-0 items-center justify-end gap-2 md:flex-1 md:basis-0">
-              <button type="button" onClick={toggleOnline} disabled={blocked} aria-pressed={online}
+              <button type="button" onClick={toggleOnline} disabled={update.isPending} aria-pressed={online}
                 title={online ? 'Tap to go offline' : 'Tap to go online'}
                 className={cn('flex h-11 shrink-0 items-center gap-2 rounded-full p-1 text-sm font-semibold transition-colors disabled:opacity-70',
                   online ? 'bg-[#1f6b3f] pr-3.5 text-white hover:bg-[#195a35]' : 'flex-row-reverse bg-white/15 pl-3.5 text-stone-100 hover:bg-white/20')}>
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white">
                   <span className={cn('h-3 w-3 rounded-full', online ? 'bg-[#1f6b3f]' : 'bg-stone-400')} />
                 </span>
-                <span>{statusText}</span>
-              </button>
-              <button type="button" title="Send SOS to the dispatcher" onClick={() => setSosOpen(true)}
-                className="flex h-11 shrink-0 items-center rounded-full border-2 border-primary px-3 text-sm font-bold tracking-wide text-[#ff5a5f] hover:bg-primary/15 sm:px-4">
-                SOS
+                <span>{online ? 'Online' : 'Offline'}</span>
               </button>
             </div>
           </div>
@@ -275,12 +177,6 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
           </nav>
         )}
 
-        <Confirm open={sosOpen} onOpenChange={setSosOpen} title="Send SOS?"
-          body={<>Dispatch at Jovanne’s will get an emergency alert with your location{active[0] ? ` and job ${active[0].number}` : ''}, and the branch will call you right away.</>}
-          confirm="Send SOS" onConfirm={() => {
-            sendSos(r, active[0]);
-            toast.error('SOS sent to dispatch', { description: 'Your location was shared. Stay safe — the branch will call you now.' });
-          }} />
       </div>
     </Ctx.Provider>
   );

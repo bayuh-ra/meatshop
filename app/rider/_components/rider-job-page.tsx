@@ -2,11 +2,9 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, Info, Undo2 } from 'lucide-react';
-import { useStore } from '@/contexts/store';
+import { AlertOctagon, ArrowRight, CheckCircle2, Info } from 'lucide-react';
+import { riderErrorMessage, useRiderJob } from '@/hooks/use-rider-app';
 import { pesoShort } from '@/lib/logic';
-import { tripEarnings } from '@/components/delivery/helpers';
-import { NOTE, hasStep, isAccepted } from './flow';
 import { useRider } from './rider-shell';
 import { ActiveJob } from './active-job';
 import { HEADING, btn, card } from './ui';
@@ -28,31 +26,31 @@ function Notice({ icon, tone, title, body, nextId }: { icon: React.ReactNode; to
 
 /** /rider/jobs/[orderId] — the active job, or a clear message when it is finished or not yours. */
 export function RiderJobPage({ orderId }: { orderId: string }) {
-  const s = useStore();
-  const { rider: r, active } = useRider();
-  const o = s.orders.find((x) => x.id === orderId);
+  const { active } = useRider();
+  const { data: job, isPending, error } = useRiderJob(orderId);
   const nextId = active.find((x) => x.id !== orderId)?.id;
 
-  // Put the order number in the browser tab title (the order lives in the browser, not on the server).
-  const orderNumber = o?.number;
+  const orderNumber = job?.number;
   useEffect(() => {
     if (orderNumber) document.title = `${orderNumber} · Current job – Rider | Jovanne’s Meat Shop`;
   }, [orderNumber]);
 
-  if (!o || o.riderId !== r.id) {
-    return <Notice tone="info" icon={<Info className="h-8 w-8" />} title="Job not available" body="This job isn’t assigned to you. It may have been re-assigned by dispatch." nextId={nextId} />;
+  if (isPending) return <p className="py-10 text-center text-sm text-stone-600">Loading job…</p>;
+  // A refresh that fails keeps showing the job; a job that is no longer yours does not.
+  if (!job || (error && (error as { status?: number }).status === 404)) {
+    return <Notice tone="info" icon={<Info className="h-8 w-8" />} title="Job not available" body={(error as { status?: number })?.status === 404 ? 'This job isn’t assigned to you. It may have been re-assigned by dispatch.' : riderErrorMessage(error)} nextId={nextId} />;
   }
-  if (o.status === 'delivered') {
-    return <Notice tone="ok" icon={<CheckCircle2 className="h-8 w-8" />} title={`${o.number} delivered`} body={`Great work! +${pesoShort(tripEarnings(s, o, r))} added to today’s earnings.`} nextId={nextId} />;
+  if (job.status === 'delivered') {
+    return <Notice tone="ok" icon={<CheckCircle2 className="h-8 w-8" />} title={`${job.number} delivered`} body={`Great work! +${pesoShort(job.payCents / 100)} added to today’s earnings.`} nextId={nextId} />;
   }
-  if (o.status === 'failed_delivery' && hasStep(o, NOTE.returned)) {
-    return <Notice tone="info" icon={<Undo2 className="h-8 w-8" />} title="Items returned" body={`${o.number} was returned to the branch. The branch will take it from here.`} nextId={nextId} />;
+  if (job.status === 'failed_delivery') {
+    return <Notice tone="info" icon={<AlertOctagon className="h-8 w-8" />} title="Delivery failed" body={`${job.failReason ?? 'Reported'}. Bring the items back to ${job.branch.name}; the branch will take it from here.`} nextId={nextId} />;
   }
-  if (o.status === 'ready' && !isAccepted(o, r)) {
-    return <Notice tone="info" icon={<Info className="h-8 w-8" />} title="Job offer" body={`Accept ${o.number} from the job offer on the Jobs page first.`} />;
+  if (job.status === 'ready' && !job.accepted) {
+    return <Notice tone="info" icon={<Info className="h-8 w-8" />} title="Job offer" body={`Accept ${job.number} from the job offer on the Jobs page first.`} />;
   }
-  if (o.status !== 'ready' && o.status !== 'out_for_delivery' && o.status !== 'failed_delivery') {
-    return <Notice tone="info" icon={<Info className="h-8 w-8" />} title="Job no longer active" body={`${o.number} is no longer out for delivery.`} nextId={nextId} />;
+  if (job.status !== 'ready' && job.status !== 'out_for_delivery') {
+    return <Notice tone="info" icon={<Info className="h-8 w-8" />} title="Job no longer active" body={`${job.number} is no longer out for delivery.`} nextId={nextId} />;
   }
-  return <ActiveJob key={o.id} order={o} rider={r} />;
+  return <ActiveJob key={job.id} job={job} />;
 }

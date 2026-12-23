@@ -75,6 +75,10 @@ describe("seed data", () => {
     }
   });
 
+  it("gives Rider no permissions, so riders cannot call the admin APIs", () => {
+    expect(role("Rider").grants).toEqual({});
+  });
+
   it("gives Order Desk orders read+update but no delete", () => {
     expect((role("Order Desk").grants as Record<string, string[]>).orders).toEqual(["read", "update"]);
   });
