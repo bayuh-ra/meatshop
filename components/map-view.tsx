@@ -44,12 +44,14 @@ function ring(lat: number, lng: number, km: number, steps = 72): [number, number
 }
 export interface MapLine { points: [number, number][]; color?: string; dashed?: boolean; weight?: number; opacity?: number }
 
-export function MapView({ center, zoom = 13, markers = [], circles = [], lines = [], className = 'h-80', fitToMarkers = false, frameClass = 'rounded-xl border border-gray-200', zoomPosition = 'topleft' }: {
+export function MapView({ center, zoom = 13, markers = [], circles = [], lines = [], className = 'h-80', fitToMarkers = false, frameClass = 'rounded-xl border border-gray-200', zoomPosition = 'topleft', onMapClick }: {
   center: [number, number]; zoom?: number; markers?: MapMarker[]; circles?: MapCircle[]; lines?: MapLine[]; className?: string; fitToMarkers?: boolean;
   /** Border/radius classes of the map box (pass '' when the map sits inside a card). */
   frameClass?: string;
   /** Corner of the + / − zoom buttons (default top-left). */
   zoomPosition?: 'topleft' | 'topright' | 'bottomleft' | 'bottomright';
+  /** Called with the point clicked on the map (not on a marker), e.g. to drop a pin. */
+  onMapClick?: (lat: number, lng: number) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<Leaflet.Map | null>(null);
@@ -60,6 +62,8 @@ export function MapView({ center, zoom = 13, markers = [], circles = [], lines =
   const drawn = useRef('');
   /** Latest fit() (the resize observer is created once, so it calls through this ref). */
   const fitLatest = useRef<() => void>(() => {});
+  /** Latest onMapClick (the map's click handler is also bound once). */
+  const clickLatest = useRef(onMapClick);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,6 +76,7 @@ export function MapView({ center, zoom = 13, markers = [], circles = [], lines =
       lf.control.zoom({ position: zoomPosition }).addTo(map.current);
       lf.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map.current);
       layer.current = lf.layerGroup().addTo(map.current);
+      map.current.on('click', (e: Leaflet.LeafletMouseEvent) => clickLatest.current?.(e.latlng.lat, e.latlng.lng));
       // The box can get its size after the map is created (e.g. a grid column laid out later):
       // re-measure on resize, and fit the markers once the box has a size.
       ro = new ResizeObserver(() => {
@@ -128,6 +133,7 @@ export function MapView({ center, zoom = 13, markers = [], circles = [], lines =
 
   useEffect(() => {
     fitLatest.current = fit;
+    clickLatest.current = onMapClick;
     draw();
   });
 

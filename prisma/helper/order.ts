@@ -2,7 +2,7 @@
 // Status transitions, listing and audit live alongside this in services/orders.ts
 // and later helpers. Every multi-write path runs inside one transaction.
 import { Prisma } from '../generated/client';
-import type { OrderStatus } from '../generated/enums';
+import type { OrderChannel, OrderStatus } from '../generated/enums';
 import { prisma } from '../../lib/db';
 import { addStock, takeStock, topUpLatestBatch } from '../../services/inventory/stock';
 import type { PlaceOrderInput } from '../../schema/orders';
@@ -28,15 +28,19 @@ function stockUnits(line: PlaceOrderInput['lines'][number], soldByWeight: boolea
   return soldByWeight ? Math.round((line.weightKg ?? 1) * 1000) : line.qty;
 }
 
+/** Where a new order came from and where it starts. Customer checkout uses the default. */
+type NewOrderStart = { channel: OrderChannel; status: 'placed' | 'confirmed' };
+
 /**
  * Persists a placed order with its items, decrements branch stock (FEFO via takeStock), and
- * writes the initial `placed` event — all in one transaction. Idempotent on idempotencyKey:
+ * writes the initial status event — all in one transaction. Idempotent on idempotencyKey:
  * a repeat returns the existing order without touching stock.
  */
 export async function createOrderRow(
   input: PlaceOrderInput,
   priced: PricedOrder,
   actor: { customerId: string; userId: string },
+  start: NewOrderStart = { channel: 'online', status: 'placed' },
 ): Promise<OrderRow> {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.order.findUnique({ where: { idempotencyKey: input.idempotencyKey }, include: orderInclude });
@@ -63,9 +67,10 @@ export async function createOrderRow(
         branchId: input.branchId,
         customerId: actor.customerId,
         deliveryZoneId: priced.deliveryZoneId ?? undefined,
-        channel: 'online',
+        channel: start.channel,
         fulfillment: input.fulfillment,
-        status: 'placed',
+        status: start.status,
+        confirmedAt: start.status === 'confirmed' ? new Date() : undefined,
         paymentMethod: input.paymentMethod,
         paymentStatus: 'unpaid',
         deliveryAddress: (input.deliveryAddress ?? undefined) as Prisma.InputJsonValue | undefined,
@@ -106,12 +111,20 @@ export async function createOrderRow(
           })),
         },
         orderEvents: {
-          create: { type: 'status_change', toStatus: 'placed', userId: actor.userId },
+          create: { type: 'status_change', toStatus: start.status, userId: actor.userId },
         },
       },
       include: orderInclude,
     });
   });
+}
+
+export function findOrderByKey(idempotencyKey: string): Promise<OrderRow | null> {
+  return prisma.order.findUnique({ where: { idempotencyKey }, include: orderInclude });
+}
+
+export function findOrderCustomer(id: string) {
+  return prisma.customer.findUnique({ where: { id }, select: { id: true, user: { select: { status: true } } } });
 }
 
 export function findOrderById(id: string): Promise<OrderRow | null> {

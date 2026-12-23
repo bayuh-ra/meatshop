@@ -1,6 +1,7 @@
 // Orders: placement and the thin-spine status lifecycle. Access is enforced at the
 // API layer (requirePermission('orders', …) for staff; the customer session for
 // placement and customer reads); this service validates, prices, transacts and audits.
+// createStaffOrder also checks orders:create and the branch itself.
 // placeOrder persists the order with server-authoritative totals and decrements stock;
 // each transition validates the move, writes an OrderEvent + timestamp + one audit row.
 // Delivery orders need a rider before going out; assigning one is not a status change.
@@ -11,6 +12,9 @@ import { forbidden, invalid, notFound } from './access/shared';
 import { placeOrderSchema, type PlaceOrderInput } from '../schema/orders';
 import { priceOrder, type PricedOrder } from '../lib/orders/pricing';
 import { canTransition } from '../lib/orders/transitions';
+import { can } from '../lib/rbac/can';
+import { canAccessBranch } from '../lib/rbac/branch';
+import { staffOrderSchema } from '../schema/staff-order';
 import { HttpError } from '../lib/http';
 import { dispatchOrderNotification } from '../lib/notifications/dispatch';
 import {
@@ -18,6 +22,8 @@ import {
   createOrderRow,
   findDispatchRow,
   findOrderById,
+  findOrderByKey,
+  findOrderCustomer,
   findRiderLabel,
   listCustomerOrderRows,
   listOrderRows,
@@ -58,6 +64,40 @@ export async function placeOrder(customer: SessionUser, input: unknown): Promise
   const priced = await priceOrder(prisma, parsed.data);
   await assertCanDeliver(parsed.data, priced);
   return createOrderRow(parsed.data, priced, { customerId, userId: customer.id });
+}
+
+/**
+ * Staff take an order for an existing customer. Same server pricing, delivery rules and stock decrement as
+ * checkout, but it starts `confirmed`: staff have already agreed it with the customer.
+ */
+export async function createStaffOrder(actor: SessionUser, input: unknown): Promise<OrderRow> {
+  if (!(await can(actor, 'orders', 'create'))) throw forbidden();
+  const parsed = staffOrderSchema.safeParse(input);
+  if (!parsed.success) throw invalid('order', parsed.error.issues[0]?.message ?? 'Invalid order');
+  const { customerId, channel, ...rest } = parsed.data;
+  if (!canAccessBranch(actor, rest.branchId)) throw forbidden('Not your branch');
+  // A retried save returns the order already made, without a second audit row or notice.
+  const existing = await findOrderByKey(rest.idempotencyKey);
+  if (existing) return existing;
+  const customer = await findOrderCustomer(customerId);
+  if (!customer) throw invalid('customerId', 'Customer not found');
+  if (customer.user.status !== 'active') throw invalid('customerId', 'This customer account is not active');
+
+  const order: PlaceOrderInput = { ...rest, deliveryAddress: rest.fulfillment === 'delivery' ? rest.deliveryAddress : null };
+  const priced = await priceOrder(prisma, order);
+  await assertCanDeliver(order, priced);
+  const created = await createOrderRow(order, priced, { customerId, userId: actor.id }, { channel, status: 'confirmed' });
+  await writeOrderAudit({
+    userId: actor.id,
+    action: 'create',
+    entityId: created.id,
+    branchId: created.branchId,
+    detail: `Order ${created.number}: created by staff (${channel === 'phone' ? 'phone' : 'walk-in'})`,
+    oldValues: null,
+    newValues: { status: created.status, totalCents: created.totalCents, customerId },
+  });
+  await dispatchOrderNotification(created, 'confirmed');
+  return created;
 }
 
 type DispatchCheck = (order: Awaited<ReturnType<typeof findDispatchRow>>) => void;

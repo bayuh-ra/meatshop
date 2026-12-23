@@ -16,6 +16,7 @@ import type { Prisma, PrismaClient } from '../../prisma/generated/client';
 import { invalid, notFound } from '../../services/access/shared';
 import type { PlaceOrderInput } from '../../schema/orders';
 import { computeDeliveryFee, haversineKm, type DeliveryFee } from './delivery-fee';
+import { cutFeeCents as cutFeeFor, lineSubtotalCents as subtotalFor } from './line-amount';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -81,8 +82,7 @@ export async function priceOrder(db: Db, input: PlaceOrderInput): Promise<Priced
     if (!bp.isAvailable) throw invalid('product', `${bp.product.name} is not available at this branch`);
 
     const prod = bp.product;
-    const units = prod.soldByWeight ? (line.weightKg ?? 1) : line.qty;
-    const lineSubtotalCents = Math.round(bp.priceCents * units);
+    const lineSubtotalCents = subtotalFor(bp.priceCents, prod.soldByWeight, line);
 
     let cutOptionId: string | null = null;
     let cutName: string | null = null;
@@ -92,9 +92,7 @@ export async function priceOrder(db: Db, input: PlaceOrderInput): Promise<Priced
       if (!cut || !cut.isActive) throw invalid('cut', 'Cut option is not available');
       cutOptionId = cut.id;
       cutName = cut.name;
-      if (cut.feeType === 'per_piece') cutFeeCents = cut.feeCents * line.qty;
-      else if (cut.feeType === 'per_kg') cutFeeCents = Math.round(cut.feeCents * (line.weightKg ?? 1));
-      else cutFeeCents = 0; // free
+      cutFeeCents = cutFeeFor(cut, line);
       prepMinutes += cut.prepMins;
     }
 
