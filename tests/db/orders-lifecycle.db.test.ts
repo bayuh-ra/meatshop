@@ -1,10 +1,10 @@
 // Full thin-spine lifecycle against a real Postgres (Neon "test" branch):
 // a customer places an order, then staff move it placed -> confirmed ->
-// out_for_delivery -> delivered, with an OrderEvent recorded at each step.
+// ready -> out_for_delivery -> delivered, with an OrderEvent recorded at each step.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '../../lib/db';
 import type { SessionUser } from '../../lib/auth/session';
-import { confirmOrder, getOrder, markDelivered, markOutForDelivery, placeOrder } from '../../services/orders';
+import { assignRider, confirmOrder, getOrder, markDelivered, markOutForDelivery, markReady, placeOrder } from '../../services/orders';
 import type { PlaceOrderInput } from '../../schema/orders';
 
 const STAMP = Date.now().toString();
@@ -15,6 +15,8 @@ let branchId: string;
 let catId: string;
 let productId: string;
 let branchProductId: string;
+let riderUserId: string;
+let riderId: string;
 let customer: SessionUser;
 let staff: SessionUser;
 const createdOrderIds: string[] = [];
@@ -49,6 +51,12 @@ beforeAll(async () => {
   branchProductId = p.branchProducts[0].id;
   await prisma.deliveryZone.create({ data: { branchId, name: `${TAG} zone`, fromKm: 0, radiusKm: 5, feeModel: 'flat', flatFeeCents: 9000, minOrderCents: 0, etaMins: 45, isActive: true } });
   await prisma.inventoryBatch.create({ data: { branchProductId, initialQuantity: 100, quantity: 100, expiryDate: new Date('2099-01-01T00:00:00Z'), receivedAt: new Date() } });
+  const riderUser = await prisma.user.create({
+    data: { email: `zz-ol-${STAMP}@test.local`, name: 'ZZ Rider', emailVerified: false, userType: 'branch_staff', status: 'active', branchId },
+    select: { id: true },
+  });
+  riderUserId = riderUser.id;
+  riderId = (await prisma.rider.create({ data: { userId: riderUserId, vehicle: 'motorcycle', plateNo: 'ZZ-1', status: 'online' }, select: { id: true } })).id;
 });
 
 afterAll(async () => {
@@ -57,6 +65,8 @@ afterAll(async () => {
   await prisma.orderItem.deleteMany({ where: { orderId: { in: createdOrderIds } } });
   await prisma.orderEvent.deleteMany({ where: { orderId: { in: createdOrderIds } } });
   await prisma.order.deleteMany({ where: { id: { in: createdOrderIds } } });
+  await prisma.rider.deleteMany({ where: { userId: riderUserId } });
+  await prisma.user.deleteMany({ where: { id: riderUserId } });
   await prisma.inventoryBatch.deleteMany({ where: { branchProductId } });
   await prisma.branchProduct.deleteMany({ where: { productId } });
   await prisma.productCategory.deleteMany({ where: { productId } });
@@ -67,12 +77,14 @@ afterAll(async () => {
 });
 
 describe('order lifecycle', () => {
-  it('runs placed -> confirmed -> out_for_delivery -> delivered with an event each step', async () => {
+  it('runs placed -> confirmed -> ready -> out_for_delivery -> delivered with an event each step', async () => {
     const placed = await placeOrder(customer, input());
     createdOrderIds.push(placed.id);
     expect(placed.status).toBe('placed');
 
     expect((await confirmOrder(staff, placed.id)).status).toBe('confirmed');
+    expect((await markReady(staff, placed.id)).status).toBe('ready');
+    await assignRider(staff, placed.id, riderId);
     expect((await markOutForDelivery(staff, placed.id)).status).toBe('out_for_delivery');
     const delivered = await markDelivered(staff, placed.id);
     expect(delivered.status).toBe('delivered');
@@ -80,6 +92,6 @@ describe('order lifecycle', () => {
 
     const full = await getOrder(staff, placed.id);
     const trail = full.orderEvents.filter((e) => e.type === 'status_change').map((e) => e.toStatus);
-    expect(trail).toEqual(['placed', 'confirmed', 'out_for_delivery', 'delivered']);
+    expect(trail).toEqual(['placed', 'confirmed', 'ready', 'out_for_delivery', 'delivered']);
   });
 });

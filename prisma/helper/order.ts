@@ -135,6 +135,24 @@ export async function lockOrderStatus(tx: Prisma.TransactionClient, id: string):
   return rows[0]?.status ?? null;
 }
 
+/** The fields that decide dispatch rules. Read after lockOrderStatus so they cannot change underneath. */
+export function findDispatchRow(tx: Prisma.TransactionClient, id: string) {
+  return tx.order.findUniqueOrThrow({ where: { id }, select: { fulfillment: true, riderId: true } });
+}
+
+export function findRiderLabel(id: string) {
+  return prisma.rider.findUnique({ where: { id }, select: { plateNo: true, user: { select: { name: true } } } });
+}
+
+/** Puts a rider on the order with a `rider` event (status unchanged), inside the caller's transaction. */
+export async function setOrderRiderRow(
+  tx: Prisma.TransactionClient,
+  args: { id: string; riderId: string; userId: string; note: string },
+): Promise<void> {
+  await tx.order.update({ where: { id: args.id }, data: { riderId: args.riderId } });
+  await tx.orderEvent.create({ data: { orderId: args.id, type: 'rider', userId: args.userId, note: args.note } });
+}
+
 /** Writes the status change + timestamp + a status_change event, inside the caller's transaction. */
 export async function setOrderStatusRow(
   tx: Prisma.TransactionClient,

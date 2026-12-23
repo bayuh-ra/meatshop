@@ -3,6 +3,7 @@
 // placement and customer reads); this service validates, prices, transacts and audits.
 // placeOrder persists the order with server-authoritative totals and decrements stock;
 // each transition validates the move, writes an OrderEvent + timestamp + one audit row.
+// Delivery orders need a rider before going out; assigning one is not a status change.
 import { prisma } from '../lib/db';
 import type { SessionUser } from '../lib/auth/session';
 import type { OrderStatus } from '../prisma/generated/enums';
@@ -10,15 +11,19 @@ import { forbidden, invalid, notFound } from './access/shared';
 import { placeOrderSchema, type PlaceOrderInput } from '../schema/orders';
 import { priceOrder, type PricedOrder } from '../lib/orders/pricing';
 import { canTransition } from '../lib/orders/transitions';
+import { HttpError } from '../lib/http';
 import { dispatchOrderNotification } from '../lib/notifications/dispatch';
 import {
   branchHasPin,
   createOrderRow,
+  findDispatchRow,
   findOrderById,
+  findRiderLabel,
   listCustomerOrderRows,
   listOrderRows,
   lockOrderStatus,
   restoreStockRow,
+  setOrderRiderRow,
   setOrderStatusRow,
   writeOrderAudit,
   type OrderRow,
@@ -55,7 +60,9 @@ export async function placeOrder(customer: SessionUser, input: unknown): Promise
   return createOrderRow(parsed.data, priced, { customerId, userId: customer.id });
 }
 
-async function transition(actor: SessionUser, id: string, to: OrderStatus, reason?: string): Promise<OrderRow> {
+type DispatchCheck = (order: Awaited<ReturnType<typeof findDispatchRow>>) => void;
+
+async function transition(actor: SessionUser, id: string, to: OrderStatus, reason?: string, check?: DispatchCheck): Promise<OrderRow> {
   const order = await findOrderById(id);
   if (!order) throw notFound('Order');
   // Fast pre-check for a friendly error; the authoritative guard is inside the transaction below.
@@ -68,6 +75,7 @@ async function transition(actor: SessionUser, id: string, to: OrderStatus, reaso
     if (!locked) throw notFound('Order');
     if (!canTransition(locked, to)) throw invalid('status', `Cannot move a ${locked} order to ${to}`);
     from = locked;
+    if (check) check(await findDispatchRow(tx, id));
     if (to === 'cancelled') await restoreStockRow(tx, order, actor.id);
     return setOrderStatusRow(tx, { id, from: locked, to, userId: actor.id, reason });
   });
@@ -89,9 +97,57 @@ export async function confirmOrder(actor: SessionUser, id: string): Promise<Orde
   return order;
 }
 export async function markOutForDelivery(actor: SessionUser, id: string): Promise<OrderRow> {
-  const order = await transition(actor, id, 'out_for_delivery');
+  const order = await transition(actor, id, 'out_for_delivery', undefined, ({ fulfillment, riderId }) => {
+    if (fulfillment !== 'delivery') throw invalid('status', 'Pickup orders do not go out for delivery');
+    if (!riderId) throw invalid('riderId', 'Assign a rider first');
+  });
   await dispatchOrderNotification(order, 'out_for_delivery');
   return order;
+}
+export const markReady = (actor: SessionUser, id: string) => transition(actor, id, 'ready');
+export const markCollected = (actor: SessionUser, id: string) =>
+  transition(actor, id, 'collected', undefined, ({ fulfillment }) => {
+    if (fulfillment !== 'pickup') throw invalid('status', 'Only pickup orders can be collected');
+  });
+/** The reason is kept on the status event. Stock stays out so the order can be re-dispatched. */
+export async function markFailedDelivery(actor: SessionUser, id: string, reason: string): Promise<OrderRow> {
+  const note = reason.trim();
+  if (!note) throw invalid('reason', 'Say why the delivery failed');
+  return transition(actor, id, 'failed_delivery', note);
+}
+
+/**
+ * Puts a rider on a ready (or failed, before re-dispatch) delivery order. The first rider wins;
+ * repeating the same rider changes nothing. API gates with requirePermission('orders', 'update').
+ */
+export async function assignRider(actor: SessionUser, id: string, riderId: string): Promise<OrderRow> {
+  const order = await findOrderById(id);
+  if (!order) throw notFound('Order');
+  const rider = await findRiderLabel(riderId);
+  if (!rider) throw invalid('riderId', 'Rider not found');
+  const assigned = await prisma.$transaction(async (tx) => {
+    const locked = await lockOrderStatus(tx, id);
+    if (!locked) throw notFound('Order');
+    if (locked !== 'ready' && locked !== 'failed_delivery') throw invalid('status', `Cannot assign a rider to a ${locked} order`);
+    const current = await findDispatchRow(tx, id);
+    if (current.fulfillment !== 'delivery') throw invalid('riderId', 'Pickup orders do not need a rider');
+    if (current.riderId === riderId) return false;
+    if (current.riderId) throw new HttpError(409, 'CONFLICT', 'Another rider is already assigned to this order');
+    await setOrderRiderRow(tx, { id, riderId, userId: actor.id, note: `Rider assigned: ${rider.user.name} (${rider.plateNo})` });
+    return true;
+  });
+  if (assigned) {
+    await writeOrderAudit({
+      userId: actor.id,
+      action: 'assign_rider',
+      entityId: id,
+      branchId: order.branchId,
+      detail: `Order ${order.number}: assigned ${rider.user.name}`,
+      oldValues: { riderId: null },
+      newValues: { riderId },
+    });
+  }
+  return getOrder(actor, id);
 }
 export const markDelivered = (actor: SessionUser, id: string) => transition(actor, id, 'delivered');
 export const cancelOrder = (actor: SessionUser, id: string, reason?: string) => transition(actor, id, 'cancelled', reason);

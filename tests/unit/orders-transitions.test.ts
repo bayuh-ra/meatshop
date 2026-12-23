@@ -26,4 +26,21 @@ describe('order status transitions (thin spine)', () => {
     expect(ALLOWED_TRANSITIONS.delivered).toEqual([]);
     expect(ALLOWED_TRANSITIONS.cancelled).toEqual([]);
   });
+
+  it('allows the delivery and pickup edges', () => {
+    expect(canTransition('confirmed', 'ready')).toBe(true);
+    expect(canTransition('ready', 'out_for_delivery')).toBe(true);
+    expect(canTransition('ready', 'collected')).toBe(true);
+    expect(canTransition('ready', 'cancelled')).toBe(true);
+    expect(canTransition('out_for_delivery', 'failed_delivery')).toBe(true);
+    expect(canTransition('failed_delivery', 'out_for_delivery')).toBe(true);
+    expect(canTransition('failed_delivery', 'cancelled')).toBe(true);
+  });
+
+  it('rejects shortcuts around the delivery states', () => {
+    expect(canTransition('placed', 'ready')).toBe(false);
+    expect(canTransition('ready', 'delivered')).toBe(false);
+    expect(canTransition('failed_delivery', 'delivered')).toBe(false);
+    expect(ALLOWED_TRANSITIONS.collected).toEqual([]);
+  });
 });
