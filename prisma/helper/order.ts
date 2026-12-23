@@ -1,0 +1,192 @@
+// Order row access: create (persist + stock decrement, idempotent) and read.
+// Status transitions, listing and audit live alongside this in services/orders.ts
+// and later helpers. Every multi-write path runs inside one transaction.
+import { Prisma } from '../generated/client';
+import type { OrderStatus } from '../generated/enums';
+import { prisma } from '../../lib/db';
+import { addStock, takeStock, topUpLatestBatch } from '../../services/inventory/stock';
+import type { PlaceOrderInput } from '../../schema/orders';
+import type { PricedOrder } from '../../lib/orders/pricing';
+
+const orderInclude = {
+  orderItems: true,
+  orderEvents: { orderBy: { createdAt: 'asc' } },
+  customer: { select: { firstName: true, lastName: true, mobile: true } },
+  branch: { select: { name: true } },
+} satisfies Prisma.OrderInclude;
+export type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
+
+function newOrderNumber(): string {
+  return `ORD-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+}
+function newPickupPin(): string {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+/** Stock units to take for a line: grams for weighted products, whole units otherwise. */
+function stockUnits(line: PlaceOrderInput['lines'][number], soldByWeight: boolean): number {
+  return soldByWeight ? Math.round((line.weightKg ?? 1) * 1000) : line.qty;
+}
+
+/**
+ * Persists a placed order with its items, decrements branch stock (FEFO via takeStock), and
+ * writes the initial `placed` event — all in one transaction. Idempotent on idempotencyKey:
+ * a repeat returns the existing order without touching stock.
+ */
+export async function createOrderRow(
+  input: PlaceOrderInput,
+  priced: PricedOrder,
+  actor: { customerId: string; userId: string },
+): Promise<OrderRow> {
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.order.findUnique({ where: { idempotencyKey: input.idempotencyKey }, include: orderInclude });
+    if (existing) return existing;
+
+    const number = newOrderNumber();
+
+    // Decrement stock first; takeStock throws 409 if short, rolling back the whole transaction.
+    for (let i = 0; i < input.lines.length; i++) {
+      const item = priced.items[i];
+      await takeStock(tx, {
+        branchProductId: item.branchProductId,
+        quantity: stockUnits(input.lines[i], item.soldByWeight),
+        type: 'sale',
+        reason: `Order ${number}`,
+        userId: actor.userId,
+      });
+    }
+
+    return tx.order.create({
+      data: {
+        number,
+        idempotencyKey: input.idempotencyKey,
+        branchId: input.branchId,
+        customerId: actor.customerId,
+        deliveryZoneId: priced.deliveryZoneId ?? undefined,
+        channel: 'online',
+        fulfillment: input.fulfillment,
+        status: 'placed',
+        paymentMethod: input.paymentMethod,
+        paymentStatus: 'unpaid',
+        deliveryAddress: (input.deliveryAddress ?? undefined) as Prisma.InputJsonValue | undefined,
+        slot: input.slot,
+        subtotalCents: priced.subtotalCents,
+        storeDiscountCents: priced.storeDiscountCents,
+        specialDiscountCents: priced.specialDiscountCents,
+        cutFeesCents: priced.cutFeesCents,
+        deliveryFeeCents: priced.deliveryFeeCents,
+        totalCents: priced.totalCents,
+        walletAppliedCents: 0,
+        amountDueCents: priced.totalCents,
+        refundedCents: 0,
+        pickupPin: newPickupPin(),
+        prepMinutes: priced.prepMinutes,
+        coldChain: false,
+        placedAt: new Date(),
+        orderItems: {
+          create: priced.items.map((it, i) => ({
+            branchProductId: it.branchProductId,
+            productId: it.productId,
+            productName: it.productName,
+            sku: it.sku,
+            quantity: it.quantity,
+            soldByWeight: it.soldByWeight,
+            // For weighted lines store the grams actually taken, so cancel can restore stock exactly.
+            estWeightG: it.soldByWeight ? stockUnits(input.lines[i], true) : (it.estWeightG ?? undefined),
+            unitPriceCents: it.unitPriceCents,
+            lineSubtotalCents: it.lineSubtotalCents,
+            totalDiscountCents: it.totalDiscountCents,
+            finalPriceCents: it.finalPriceCents,
+            cutOptionId: it.cutOptionId ?? undefined,
+            cutName: it.cutName ?? undefined,
+            cutFeeCents: it.cutFeeCents,
+            specialEligible: it.specialEligible,
+            pickStatus: 'pending',
+            note: it.note ?? undefined,
+          })),
+        },
+        orderEvents: {
+          create: { type: 'status_change', toStatus: 'placed', userId: actor.userId },
+        },
+      },
+      include: orderInclude,
+    });
+  });
+}
+
+export function findOrderById(id: string): Promise<OrderRow | null> {
+  return prisma.order.findUnique({ where: { id }, include: orderInclude });
+}
+
+export function listOrderRows(filter: { branchId?: string; status?: OrderStatus } = {}): Promise<OrderRow[]> {
+  return prisma.order.findMany({ where: { branchId: filter.branchId, status: filter.status }, include: orderInclude, orderBy: { placedAt: 'desc' } });
+}
+
+export function listCustomerOrderRows(customerId: string): Promise<OrderRow[]> {
+  return prisma.order.findMany({ where: { customerId }, include: orderInclude, orderBy: { placedAt: 'desc' } });
+}
+
+/**
+ * Locks the order row (FOR UPDATE) and returns its current status, or null when it does not exist.
+ * Serializes concurrent transitions so two staff cannot both pass the transition check on a stale read.
+ */
+export async function lockOrderStatus(tx: Prisma.TransactionClient, id: string): Promise<OrderStatus | null> {
+  const rows = await tx.$queryRaw<{ status: OrderStatus }[]>(Prisma.sql`SELECT status FROM orders WHERE id = ${id}::uuid FOR UPDATE`);
+  return rows[0]?.status ?? null;
+}
+
+/** Writes the status change + timestamp + a status_change event, inside the caller's transaction. */
+export async function setOrderStatusRow(
+  tx: Prisma.TransactionClient,
+  args: { id: string; from: OrderStatus; to: OrderStatus; userId: string; reason?: string | null },
+): Promise<OrderRow> {
+  const data: Prisma.OrderUpdateInput = { status: args.to };
+  if (args.to === 'confirmed') data.confirmedAt = new Date();
+  if (args.to === 'delivered' || args.to === 'collected') data.completedAt = new Date();
+  if (args.to === 'cancelled') {
+    data.cancelledAt = new Date();
+    if (args.reason) data.cancelReason = args.reason;
+  }
+  await tx.order.update({ where: { id: args.id }, data });
+  await tx.orderEvent.create({
+    data: { orderId: args.id, type: 'status_change', fromStatus: args.from, toStatus: args.to, userId: args.userId, note: args.reason ?? null },
+  });
+  return tx.order.findUniqueOrThrow({ where: { id: args.id }, include: orderInclude });
+}
+
+/** Puts an order's stock back (refund_restock) when it is cancelled. Weighted lines use the grams stored on estWeightG. */
+export async function restoreStockRow(tx: Prisma.TransactionClient, order: OrderRow, userId: string): Promise<void> {
+  const far = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  for (const it of order.orderItems) {
+    const qty = it.soldByWeight ? (it.estWeightG ?? 0) : it.quantity;
+    if (qty <= 0) continue;
+    const back = await topUpLatestBatch(tx, { branchProductId: it.branchProductId, quantity: qty, type: 'refund_restock', reason: `Cancel order ${order.number}`, userId });
+    if (!back) await addStock(tx, { branchProductId: it.branchProductId, quantity: qty, expiryDate: far, type: 'refund_restock', reason: `Cancel order ${order.number}`, userId });
+  }
+}
+
+/** One audit_logs row under the Orders module (entity 'order'). */
+export async function writeOrderAudit(data: {
+  userId: string;
+  action: string;
+  entityId: string;
+  branchId: string | null;
+  detail: string;
+  oldValues: Prisma.InputJsonValue | null;
+  newValues: Prisma.InputJsonValue | null;
+}): Promise<void> {
+  const moduleId = (await prisma.module.findUnique({ where: { key: 'orders' }, select: { id: true } }))?.id ?? null;
+  await prisma.auditLog.create({
+    data: {
+      userId: data.userId,
+      moduleId,
+      action: data.action,
+      entity: 'order',
+      entityId: data.entityId,
+      branchId: data.branchId,
+      detail: data.detail,
+      oldValues: data.oldValues ?? undefined,
+      newValues: data.newValues ?? undefined,
+    },
+  });
+}

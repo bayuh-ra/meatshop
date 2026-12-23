@@ -13,6 +13,7 @@ import { PasswordForm } from '@/components/auth/password-form';
 import { authClient } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
 import { Container, Sheet, useMe, useShop } from './shared';
+import { PushToggle } from './push-toggle';
 import { googleSignInEnabled } from '@/constants/flags';
 import { customerInitials, customerSinceLabel, fmtPhonePH } from './account-helpers';
 
@@ -191,6 +192,9 @@ export function NotificationSettingsScreen() {
   return (
     <AccountLayout active="notifications">
       <AccountCard title="Notifications">
+        <PushToggle />
+      </AccountCard>
+      <AccountCard title="More settings">
         <NotAvailable>Message settings and stock alerts will open with online ordering.</NotAvailable>
       </AccountCard>
     </AccountLayout>

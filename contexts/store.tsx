@@ -134,6 +134,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     init();
+    // Client-only mount flag: localStorage-backed store initializes after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setReady(true);
   }, []);
   if (!ready) {

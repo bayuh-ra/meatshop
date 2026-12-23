@@ -22,6 +22,7 @@ import { ShopNotReady } from '@/components/shopper/shop-not-ready';
 import { useMyAccount } from '@/hooks/use-my-account';
 import { shopperFromAccount } from './account-helpers';
 import { AccountMenu } from './account-menu';
+import { NotificationBell } from './notification-bell';
 
 const ANIMATIONS = `
   @keyframes fm-slide-down{from{transform:translateY(-130%);opacity:0}to{transform:none;opacity:1}}
@@ -324,7 +325,10 @@ function SiteHeader({ ctx, pathname, cartCount }: { ctx: ShopCtx; pathname: stri
             <LocationPill ctx={ctx} />
             <HeaderSearch />
             {shopper ? (
-              <AccountMenu shopper={shopper} pathname={pathname} onSignOut={ctx.signOut} />
+              <>
+                <NotificationBell />
+                <AccountMenu shopper={shopper} pathname={pathname} onSignOut={ctx.signOut} />
+              </>
             ) : (
               <div className="shrink-0 flex items-center gap-2 px-1">
                 <CircleUser className="w-6 h-6 shrink-0" strokeWidth={1.75} aria-hidden />

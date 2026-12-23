@@ -1,0 +1,62 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HttpError } from '../../lib/http';
+
+const requirePermission = vi.fn();
+const listOrders = vi.fn();
+const confirmOrder = vi.fn();
+const markOutForDelivery = vi.fn();
+const markDelivered = vi.fn();
+const cancelOrder = vi.fn();
+vi.mock('../../lib/rbac/can', () => ({ requirePermission: (...a: unknown[]) => requirePermission(...a) }));
+vi.mock('../../services/orders', () => ({
+  listOrders: (...a: unknown[]) => listOrders(...a),
+  getOrder: vi.fn(),
+  confirmOrder: (...a: unknown[]) => confirmOrder(...a),
+  markOutForDelivery: (...a: unknown[]) => markOutForDelivery(...a),
+  markDelivered: (...a: unknown[]) => markDelivered(...a),
+  cancelOrder: (...a: unknown[]) => cancelOrder(...a),
+}));
+
+import { GET } from '../../app/api/admin/orders/route';
+import { POST } from '../../app/api/admin/orders/[id]/transition/route';
+
+const ADMIN = { id: 'actor', userType: 'admin', status: 'active', branchId: null };
+const ID = '0192f0a0-0000-7000-8000-000000000009';
+const transition = (id: string, body: unknown) =>
+  POST(new Request('http://localhost/x', { method: 'POST', body: JSON.stringify(body) }), { params: Promise.resolve({ id }) });
+
+describe('/api/admin/orders', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    requirePermission.mockResolvedValue(ADMIN);
+    listOrders.mockResolvedValue([]);
+    confirmOrder.mockResolvedValue({ id: ID, status: 'confirmed' });
+  });
+
+  it('GET checks orders:read and lists', async () => {
+    const res = await GET(new Request('http://localhost/api/admin/orders'), {});
+    expect(res.status).toBe(200);
+    expect(requirePermission).toHaveBeenCalledWith('orders', 'read');
+    expect(listOrders).toHaveBeenCalled();
+  });
+
+  it('POST transition checks orders:update and confirms', async () => {
+    const res = await transition(ID, { to: 'confirm' });
+    expect(res.status).toBe(200);
+    expect(requirePermission).toHaveBeenCalledWith('orders', 'update');
+    expect(confirmOrder).toHaveBeenCalledWith(ADMIN, ID);
+  });
+
+  it('POST transition rejects an unknown action (400) and calls no service', async () => {
+    const res = await transition(ID, { to: 'ship' });
+    expect(res.status).toBe(400);
+    expect(confirmOrder).not.toHaveBeenCalled();
+  });
+
+  it('POST transition refuses a non-orders actor (403)', async () => {
+    requirePermission.mockRejectedValue(new HttpError(403, 'FORBIDDEN'));
+    const res = await transition(ID, { to: 'confirm' });
+    expect(res.status).toBe(403);
+    expect(confirmOrder).not.toHaveBeenCalled();
+  });
+});
