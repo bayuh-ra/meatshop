@@ -8,10 +8,13 @@ import { Bike, Phone, Search, Store, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ProductImage, isPhoto } from '@/components/product-image';
 import { useCreateOrder } from '@/hooks/use-create-order';
+import { useSlots } from '@/hooks/use-slots';
 import { ApiError, errorMessage } from '@/lib/api-client';
 import { peso } from '@/lib/ibs/plan-import';
 import { computeDeliveryFee, haversineKm } from '@/lib/orders/delivery-fee';
 import { cutFeeCents, lineSubtotalCents } from '@/lib/orders/line-amount';
+import type { Slot } from '@/lib/orders/slots';
+import { nextAttempt, pickSlot, type Attempt } from '@/lib/orders/staff-slot';
 import { cn } from '@/lib/utils';
 import { staffOrderSchema, type StaffOrderInput } from '@/schema/staff-order';
 import type { OrderCustomer } from '@/types/customer';
@@ -19,7 +22,6 @@ import type { DeliveryZoneRow } from '@/types/delivery-zone';
 import { DeliveryAddress } from './delivery-address';
 import type { AddressDraft, OrderBranch, OrderCut, OrderProduct, TicketLine } from './types';
 
-const SLOTS = ['ASAP', 'Today 12:00–1:00 PM', 'Today 2:00–3:00 PM', 'Today 4:00–5:00 PM', 'Today 6:00–7:00 PM', 'Tomorrow 9:00–10:00 AM'];
 const fieldCls = 'w-full h-11 rounded-lg border border-[#eadfd6] bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-ink';
 const toggleCls = (on: boolean) => cn('flex-1 h-11 rounded-lg border flex items-center justify-center gap-2 text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed',
   on ? 'border-primary text-primary ring-1 ring-primary bg-white' : 'border-[#eadfd6] bg-white text-[#5c5250]');
@@ -43,16 +45,21 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
   const [query, setQuery] = useState('');
   const [lines, setLines] = useState<TicketLine[]>([]);
   const [address, setAddress] = useState<AddressDraft>({ line: '' });
-  const [slot, setSlot] = useState('ASAP');
+  /** Null until a time is picked or an order is sent with it. */
+  const [picked, setPicked] = useState<Slot | null>(null);
   const [saved, setSaved] = useState<{ number: string; totalCents: number }>();
   /** The key of the last attempt: an unchanged retry reuses it, so it cannot create a second order. */
-  const attempt = useRef<{ body: string; key: string }>(undefined);
+  const attempt = useRef<Attempt>(undefined);
 
   const branch = branches.find((b) => b.id === branchId);
+  const fulfillment: StaffOrderInput['fulfillment'] =
+    wanted === 'delivery' && !branch?.deliveryEnabled ? 'pickup' : wanted === 'pickup' && !branch?.pickupEnabled ? 'delivery' : wanted;
+  const { data: offered } = useSlots(branch?.id, fulfillment);
   if (!branch) return <p className="p-8 text-sm text-[#5c5250]">No store branch yet. Add one in Branches first.</p>;
 
-  const fulfillment: StaffOrderInput['fulfillment'] =
-    wanted === 'delivery' && !branch.deliveryEnabled ? 'pickup' : wanted === 'pickup' && !branch.pickupEnabled ? 'delivery' : wanted;
+  const slot = pickSlot(offered ?? [], picked);
+  // A kept time that is no longer offered still needs its own line in the list.
+  const slots = slot && !offered?.some((s) => s.slotStart === slot.slotStart) ? [slot, ...(offered ?? [])] : (offered ?? []);
   const customer = customers.find((c) => c.id === customerId);
   const search = customerQuery.trim().toLowerCase();
   const matches = search ? customers.filter((c) => c.name.toLowerCase().includes(search) || c.mobile.includes(search)).slice(0, 8) : [];
@@ -65,7 +72,7 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
   const ticket = lines.map((l) => {
     const product = products.find((p) => p.id === l.productId)!;
     const n = Number(l.amount) || 0;
-    const amount = product.soldByWeight ? { qty: 1, weightKg: n } : { qty: n };
+    const amount = { qty: n, weightKg: l.weightG ? l.weightG / 1000 : undefined };
     const cut = cuts.find((c) => c.id === l.cutId);
     return {
       ...l, product, n, ...amount,
@@ -86,7 +93,9 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
   const problem =
     !customer ? 'Choose a customer'
     : !ticket.length ? 'Add at least one item'
-    : ticket.some((l) => l.n <= 0 || (!l.product.soldByWeight && !Number.isInteger(l.n))) ? 'Check the quantities'
+    : !slot ? (offered ? 'No time slot is free' : 'Waiting for the times')
+    : ticket.some((l) => l.n <= 0 || !Number.isInteger(l.n)) ? 'Check the quantities'
+    : ticket.some((l) => l.product.soldByWeight && !l.weightG) ? 'An item has no pack weights yet. Add them in Catalog'
     : delivery && !address.line.trim() ? 'Enter the delivery address'
     : needsPin ? 'Set a map pin on the delivery address'
     : delivery && !delivery.deliverable ? 'This address is outside our delivery area'
@@ -94,20 +103,21 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
     : undefined;
 
   const clear = () => {
-    setLines([]); setCustomerId(undefined); setCustomerQuery(''); setAddress({ line: '' }); setSlot('ASAP');
+    setLines([]); setCustomerId(undefined); setCustomerQuery(''); setAddress({ line: '' }); setPicked(null);
     attempt.current = undefined;
   };
 
   const submit = () => {
-    if (problem) return;
+    if (problem || !slot) return;
     const order = {
-      branchId: branch.id, customerId, channel, fulfillment, slot,
+      branchId: branch.id, customerId, channel, fulfillment, slot: slot.label, slotStart: slot.slotStart ?? undefined,
       paymentMethod: fulfillment === 'delivery' ? 'cod' : 'pay_at_pickup',
       deliveryAddress: fulfillment === 'delivery' ? { line: address.line.trim(), ...address.pin } : null,
       lines: ticket.map((l) => ({ productId: l.productId, qty: l.qty, weightKg: l.weightKg, cutId: l.cutId || undefined, note: l.note.trim() || undefined })),
     };
-    const body = JSON.stringify(order);
-    if (attempt.current?.body !== body) attempt.current = { body, key: crypto.randomUUID() };
+    // Pinned from here on, so a refreshed list cannot move a retry to another time.
+    setPicked(slot);
+    attempt.current = nextAttempt(attempt.current, order);
     const parsed = staffOrderSchema.safeParse({ ...order, idempotencyKey: attempt.current.key });
     if (!parsed.success) { toast.error(parsed.error.issues[0]?.message ?? 'Check the order'); return; }
     create.mutate(parsed.data, {
@@ -119,7 +129,7 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
 
   const add = (p: OrderProduct) => {
     setSaved(undefined);
-    setLines((cur) => (cur.some((l) => l.productId === p.id) ? cur : [...cur, { productId: p.id, amount: '1', cutId: '', note: '' }]));
+    setLines((cur) => (cur.some((l) => l.productId === p.id) ? cur : [...cur, { productId: p.id, amount: '1', weightG: p.weightChoicesG[0], cutId: '', note: '' }]));
   };
   const change = (productId: string, patch: Partial<TicketLine>) => setLines((cur) => cur.map((l) => (l.productId === productId ? { ...l, ...patch } : l)));
 
@@ -130,7 +140,7 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
         <div className="shrink-0 flex flex-wrap gap-2 border-b border-[#eadfd6] px-4 py-3">
           {branches.length > 1 && (
             <select aria-label="Branch" className={cn(fieldCls, 'w-auto')} value={branch.id}
-              onChange={(e) => { setBranchId(e.target.value); setLines([]); setAddress({ line: '' }); }}>
+              onChange={(e) => { setBranchId(e.target.value); setLines([]); setAddress({ line: '' }); setPicked(null); }}>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           )}
@@ -203,8 +213,8 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
             <button type="button" disabled={!branch.deliveryEnabled} onClick={() => setWanted('delivery')} className={toggleCls(fulfillment === 'delivery')}><Bike className="w-4 h-4" />Delivery</button>
             <button type="button" disabled={!branch.pickupEnabled} onClick={() => setWanted('pickup')} className={toggleCls(fulfillment === 'pickup')}><Store className="w-4 h-4" />Pickup</button>
           </div>
-          <select aria-label={fulfillment === 'delivery' ? 'Delivery time' : 'Pickup time'} className={fieldCls} value={slot} onChange={(e) => setSlot(e.target.value)}>
-            {SLOTS.map((s) => <option key={s}>{s}</option>)}
+          <select aria-label={fulfillment === 'delivery' ? 'Delivery time' : 'Pickup time'} className={fieldCls} value={slot?.slotStart ?? ''} onChange={(e) => setPicked(slots.find((s) => (s.slotStart ?? '') === e.target.value) ?? null)}>
+            {slots.map((s) => <option key={s.slotStart ?? ''} value={s.slotStart ?? ''} disabled={!s.available}>{s.label}{s.available ? '' : s.remaining === 0 ? ' (full)' : ' (not available)'}</option>)}
           </select>
 
           {fulfillment === 'delivery' && (
@@ -226,10 +236,15 @@ export function NewOrder({ branches, defaultBranchId, zones, products, cuts, cus
                   <button type="button" aria-label={`Remove ${l.product.name}`} onClick={() => setLines((cur) => cur.filter((x) => x.productId !== l.productId))} className="text-gray-400 hover:text-primary"><X className="w-4 h-4" /></button>
                 </div>
                 <div className="flex gap-2">
+                  {l.product.soldByWeight && (
+                    <select aria-label={`Weight of ${l.product.name}`} className={cn(fieldCls, 'w-28')} value={l.weightG ?? ''} onChange={(e) => change(l.productId, { weightG: Number(e.target.value) })}>
+                      {l.product.weightChoicesG.map((g) => <option key={g} value={g}>{g / 1000} kg</option>)}
+                    </select>
+                  )}
                   <label className="flex items-center gap-1 text-sm text-[#5c5250]">
-                    <input type="number" aria-label={`Quantity of ${l.product.name}`} min={l.product.soldByWeight ? 0.05 : 1} step={l.product.soldByWeight ? 0.05 : 1}
+                    <input type="number" aria-label={`Quantity of ${l.product.name}`} min={1} step={1}
                       className={cn(fieldCls, 'w-24')} value={l.amount} onChange={(e) => change(l.productId, { amount: e.target.value })} />
-                    {l.product.soldByWeight ? 'kg' : 'pc'}
+                    {l.product.soldByWeight ? 'packs' : 'pc'}
                   </label>
                   {offered.length > 0 && (
                     <select aria-label={`Cut for ${l.product.name}`} className={fieldCls} value={l.cutId} onChange={(e) => change(l.productId, { cutId: e.target.value })}>

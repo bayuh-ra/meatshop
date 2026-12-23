@@ -29,6 +29,8 @@ export const placeOrderSchema = z.strictObject({
   fulfillment: z.enum(ORDER_FULFILLMENTS),
   paymentMethod: z.enum(ORDER_PAYMENT_METHODS),
   slot: z.string().min(1, "Choose a slot"),
+  // The start of a scheduled slot; left out for ASAP. The server checks it and writes its own `slot` label.
+  slotStart: z.iso.datetime({ offset: true, error: "Choose a slot" }).optional(),
   deliveryAddress: deliveryAddressSchema.nullable().optional(),
   lines: z.array(orderLineSchema).min(1, "Your cart is empty"),
 });

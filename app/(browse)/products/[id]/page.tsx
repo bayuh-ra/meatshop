@@ -2,9 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
-import { peso } from '@/lib/logic';
 import { loadProduct } from '../../_lib/load';
-import { gramsText, priceText } from '../../_components/format';
+import { OrderBox } from './_components/order-box';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -29,29 +28,14 @@ export default async function ProductPage({ params }: Props) {
       <div className="flex flex-col gap-3">
         <Link href={`/category/${p.category.slug}`} className="text-xs font-medium text-primary">{p.category.name}</Link>
         <h1 className="break-words text-2xl font-semibold text-brand-ink">{p.name}</h1>
-        <p className="text-xl font-bold text-primary">{priceText(p.priceCents, p.unit)}</p>
+        <OrderBox
+          product={{ id: p.id, name: p.name, priceCents: p.priceCents, unit: p.unit, soldByWeight: p.soldByWeight, weightChoicesG: p.weightChoicesG, cutOptions: p.cutOptions }}
+        />
         {p.size && <p className="text-sm text-muted-foreground">Size: {p.size}</p>}
         {p.description && <p className="whitespace-pre-line text-sm text-brand-ink/80">{p.description}</p>}
-        {p.soldByWeight && p.weightChoicesG.length > 0 && (
-          <section>
-            <h2 className="mb-1.5 text-sm font-semibold text-brand-ink">Weights</h2>
-            <ul className="flex flex-wrap gap-2">{p.weightChoicesG.map((g) => <li key={g} className="rounded-full bg-card px-3 py-1 text-xs ring-1 ring-border">{gramsText(g)}</li>)}</ul>
-          </section>
-        )}
-        {p.cutOptions.length > 0 && (
-          <section>
-            <h2 className="mb-1.5 text-sm font-semibold text-brand-ink">Cut options</h2>
-            <ul className="flex flex-col gap-1 text-sm text-brand-ink/80">
-              {p.cutOptions.map((c) => <li key={c.id}>{c.name}{c.feeCents > 0 ? ` · +${peso(c.feeCents / 100)}` : ' · free'}</li>)}
-            </ul>
-          </section>
-        )}
         {p.specialDiscountEligible && (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-primary" aria-hidden />Senior Citizen / PWD discount eligible</p>
         )}
-        <button type="button" disabled className="mt-2 h-12 rounded-full bg-primary text-sm font-semibold text-white opacity-60">
-          Online ordering opens soon
-        </button>
       </div>
     </article>
   );

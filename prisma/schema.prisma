@@ -366,8 +366,24 @@ model Branch {
   banners        Banner[]        @relation("Banner_branch")
   auditLogs      AuditLog[]      @relation("AuditLog_branch")
   supportTickets SupportTicket[] @relation("SupportTicket_branch")
+  hours          BranchHours[]
 
   @@map("branches")
+}
+
+// One row per weekday (0 = Sunday) of a branch's opening hours, in minutes after Manila midnight.
+model BranchHours {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  branchId    String  @map("branch_id") @db.Uuid
+  weekday     Int
+  openMinute  Int     @map("open_minute")
+  closeMinute Int     @map("close_minute")
+  isClosed    Boolean @map("is_closed")
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, weekday])
+  @@map("branch_hours")
 }
 
 // ===================== Full ERD: remaining tables =====================
@@ -750,6 +766,8 @@ model Order {
   paymentStatus        PaymentStatus @map("payment_status")
   deliveryAddress      Json?         @map("delivery_address")
   slot                 String
+  // Start of the hour slot the order takes a seat in (ASAP takes the current hour). Null on older orders.
+  slotStart            DateTime?     @map("slot_start") @db.Timestamptz
   subtotalCents        Int           @map("subtotal_cents")
   storeDiscountCents   Int           @map("store_discount_cents")
   specialDiscountCents Int           @map("special_discount_cents")
@@ -796,6 +814,7 @@ model Order {
   @@index([codRemittanceId])
   @@index([specialProgramId])
   @@index([branchId, status, placedAt])
+  @@index([branchId, slotStart])
   @@index([customerId, placedAt])
   @@map("orders")
 }

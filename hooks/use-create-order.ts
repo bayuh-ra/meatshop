@@ -11,6 +11,7 @@ export function useCreateOrder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: StaffOrderInput) => apiFetch<{ order: OrderRow }>('/api/admin/orders/create', { method: 'POST', body: input }),
-    onSuccess: () => Promise.all([queryKeys.orders, queryKeys.products, queryKeys.inventory].map((queryKey) => qc.invalidateQueries({ queryKey }))),
+    // Settled, not just success: a refused order may mean the slot has just filled up.
+    onSettled: () => Promise.all([queryKeys.orders, queryKeys.products, queryKeys.inventory, queryKeys.slots].map((queryKey) => qc.invalidateQueries({ queryKey }))),
   });
 }

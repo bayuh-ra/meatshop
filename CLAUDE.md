@@ -173,6 +173,7 @@ Every list/add/edit screen needs the same plumbing. It lives in these helpers; a
 | `<PageHeader eyebrow title action description>` | [components/page-header.tsx](components/page-header.tsx) | the eyebrow + Oswald title + Add button block |
 | `useDataTableClient` + `DataTable` + `DataTableSearch` | `hooks/`, `components/data-table/` | table state and markup |
 | `InputField`, `SelectField`, `CheckboxField`, `TextareaField`, `LoadingButton` | [components/forms/](components/forms/) | raw inputs, `<Controller>`, error text |
+| `<AddressFields>` + `<PinField>` with `addressFormSchema` | [components/forms/address-fields.tsx](components/forms/address-fields.tsx), [components/forms/pin-field.tsx](components/forms/pin-field.tsx) | region → barangay dropdowns, street, postal code and map pin |
 | `<PasswordForm onDone?>` | [components/auth/password-form.tsx](components/auth/password-form.tsx) | change-password forms for a logged-in user |
 | `<ProductThumb url>` | [components/product-thumb.tsx](components/product-thumb.tsx) | small product photo with a "no photo" box |
 | `<FilterChips label options value onChange>` | [components/filter-chips.tsx](components/filter-chips.tsx) | a row of rounded filter buttons, one picked |

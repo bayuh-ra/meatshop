@@ -9,12 +9,15 @@ import { shopBranchSchema, type ShopUnit } from '../schema/shop';
 
 export type ShopBranch = { id: string; code: string; name: string };
 export type ShopCategory = { id: string; slug: string; name: string };
-export type ShopProductCard = { id: string; name: string; priceCents: number; unit: ShopUnit; imageUrl: string | null };
-export type ShopProductDetail = ShopProductCard & {
+export type ShopProductCard = {
+  id: string; name: string; priceCents: number; unit: ShopUnit; imageUrl: string | null;
   description: string | null;
   size: string | null;
   soldByWeight: boolean;
   weightChoicesG: number[];
+  categoryName: string | null;
+};
+export type ShopProductDetail = ShopProductCard & {
   specialDiscountEligible: boolean;
   images: { url: string; alt: string | null }[];
   cutOptions: { id: string; name: string; feeCents: number; feeType: string }[];
@@ -31,6 +34,11 @@ function toCard(p: CardRow): ShopProductCard {
     priceCents: p.branchProducts[0]?.priceCents ?? 0,
     unit: p.unit,
     imageUrl: p.productImages[0]?.url ?? null,
+    description: p.description,
+    size: p.size,
+    soldByWeight: p.soldByWeight,
+    weightChoicesG: p.weightChoicesG,
+    categoryName: p.productCategories[0]?.category.name ?? null,
   };
 }
 
@@ -99,10 +107,6 @@ export async function getShopProduct(branchId: string, id: string): Promise<Shop
   if (!cat) return null;
   return {
     ...toCard(p),
-    description: p.description,
-    size: p.size,
-    soldByWeight: p.soldByWeight,
-    weightChoicesG: p.weightChoicesG,
     specialDiscountEligible: p.specialDiscountEligible,
     images: p.productImages.map((i) => ({ url: i.url, alt: i.altText })),
     cutOptions: p.productCutOptions.map((c) => c.cutOption),
