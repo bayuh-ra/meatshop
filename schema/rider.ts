@@ -10,6 +10,9 @@ export const vehicleSchema = z.enum(['bicycle', 'motorcycle', 'car', 'van']);
 
 const plateNo = z.string().trim().toUpperCase().min(1, 'Required').max(20);
 
+// Lenient: digits with optional +, spaces, dashes or brackets (mobile or landline).
+const phone = z.string().refine((v) => /^\+?[\d\s()-]+$/.test(v) && /^(\D*\d){7,15}\D*$/.test(v), 'Enter a valid phone number');
+
 export const riderSchema = z.object({
   branchId: z.uuid('Choose a branch'),
   name: nameSchema,
@@ -18,6 +21,7 @@ export const riderSchema = z.object({
   password: passwordSchema,
   vehicle: vehicleSchema,
   plateNo,
+  phone: optionalText(30).pipe(phone.optional()),
   navApp: optionalText(30),
 });
 
@@ -27,6 +31,7 @@ export const updateRiderSchema = z
     plateNo,
     // 'offline' reinstates a suspended rider. 'online' is set by the rider, never by an admin.
     status: z.enum(['offline', 'suspended']),
+    phone: clearable(30, phone),
     navApp: clearable(30),
   })
   .partial()

@@ -54,7 +54,7 @@ export async function createRider(actor: SessionUser, input: RiderInput): Promis
     roleId: role.id,
     branchId: input.branchId,
     createdById: actor.id,
-    rider: { vehicle: input.vehicle, plateNo: input.plateNo, navApp: input.navApp ?? null },
+    rider: { vehicle: input.vehicle, plateNo: input.plateNo, phone: input.phone ?? null, navApp: input.navApp ?? null },
   });
 
   // Same invite as staff: the verification email, which never contains the password.

@@ -147,6 +147,26 @@ describe('riders service against a real database', () => {
     expect(await status(createRider(nobody, input(branchA, 'esc')))).toBe(403);
   });
 
+  it('saves a phone, changes it, leaves it alone when not sent, and clears it', async () => {
+    const { id } = await createRider(admin, input(branchA, 'tel', { phone: ' 0917 800 0025 ' }));
+    expect((await rowOf(id)).phone).toBe('0917 800 0025');
+    await updateRider(admin, id, updateRiderSchema.parse({ phone: '+63 918-111-2222' }));
+    expect((await rowOf(id)).phone).toBe('+63 918-111-2222');
+    await updateRider(admin, id, updateRiderSchema.parse({ plateNo: 'tel 1' }));
+    expect((await rowOf(id)).phone).toBe('+63 918-111-2222');
+    await updateRider(admin, id, updateRiderSchema.parse({ phone: '' }));
+    expect((await rowOf(id)).phone).toBeNull();
+  });
+
+  it('accepts no phone on create and refuses text that is not a phone number', async () => {
+    const { id } = await createRider(admin, input(branchA, 'notel', { phone: '' }));
+    expect((await rowOf(id)).phone).toBeNull();
+    for (const phone of ['abc', '12345', '0917 800 0025 ext']) {
+      expect(() => input(branchA, 'bad', { phone })).toThrow('Enter a valid phone number');
+      expect(() => updateRiderSchema.parse({ phone })).toThrow('Enter a valid phone number');
+    }
+  });
+
   it('rejects an unknown branch and an unknown rider', async () => {
     expect(await status(createRider(admin, input('00000000-0000-4000-8000-0000000000ff', 'x')))).toBe(400);
     expect(await status(updateRider(admin, '00000000-0000-4000-8000-0000000000aa', { plateNo: 'A 1' }))).toBe(404);

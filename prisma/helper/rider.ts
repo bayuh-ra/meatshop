@@ -8,6 +8,7 @@ const ROW = {
   userId: true,
   vehicle: true,
   plateNo: true,
+  phone: true,
   status: true,
   navApp: true,
   createdAt: true,

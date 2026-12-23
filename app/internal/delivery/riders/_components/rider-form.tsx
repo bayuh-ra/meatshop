@@ -16,11 +16,11 @@ import { LoadingButton } from '@/components/forms/loading-button';
 import { applyApiError } from '@/lib/form-errors';
 
 type CreateValues = z.input<typeof riderSchema>;
-const vehicleDetailsSchema = riderSchema.pick({ vehicle: true, plateNo: true });
+const vehicleDetailsSchema = riderSchema.pick({ vehicle: true, plateNo: true, phone: true });
 type EditValues = z.input<typeof vehicleDetailsSchema>;
 
-const CREATE_FIELDS = ['branchId', 'name', 'username', 'email', 'password', 'vehicle', 'plateNo'] as const;
-const EDIT_FIELDS = ['vehicle', 'plateNo'] as const;
+const CREATE_FIELDS = ['branchId', 'name', 'username', 'email', 'password', 'vehicle', 'plateNo', 'phone'] as const;
+const EDIT_FIELDS = ['vehicle', 'plateNo', 'phone'] as const;
 
 const VEHICLE_OPTIONS = Object.entries(VEHICLE_LABEL).map(([value, label]) => ({ value, label }));
 
@@ -32,10 +32,10 @@ export type RiderFormProps = {
   onClose: () => void;
 };
 
-/** Add a rider (with their login), or change a rider's vehicle, in a dialog. */
+/** Add a rider (with their login), or change a rider's phone and vehicle, in a dialog. */
 export function RiderForm({ isOpen, rider, branches, onClose }: RiderFormProps) {
   return (
-    <FormDialog isOpen={isOpen} title={rider ? `Edit vehicle: ${rider.name}` : 'Add rider'} onClose={onClose} keepOpenOnOutsideClick>
+    <FormDialog isOpen={isOpen} title={rider ? `Edit rider: ${rider.name}` : 'Add rider'} onClose={onClose} keepOpenOnOutsideClick>
       {rider ? <EditRider key={rider.id} rider={rider} onClose={onClose} /> : <AddRider branches={branches} onClose={onClose} />}
     </FormDialog>
   );
@@ -55,7 +55,7 @@ function AddRider({ branches, onClose }: { branches: RiderBranch[]; onClose: () 
   const [formError, setFormError] = useState('');
   const form = useForm<CreateValues>({
     resolver: zodResolver(riderSchema),
-    defaultValues: { branchId: branches.length === 1 ? branches[0].id : '', name: '', username: '', email: '', password: '', vehicle: 'motorcycle', plateNo: '' },
+    defaultValues: { branchId: branches.length === 1 ? branches[0].id : '', name: '', username: '', email: '', password: '', vehicle: 'motorcycle', plateNo: '', phone: '' },
   });
 
   const onSubmit = form.handleSubmit(() => {
@@ -79,7 +79,10 @@ function AddRider({ branches, onClose }: { branches: RiderBranch[]; onClose: () 
           <InputField<CreateValues> name="username" label="Username" isRequired autoComplete="off" autoCapitalize="none" />
           <InputField<CreateValues> name="password" label="Initial password" type="password" isRequired autoComplete="new-password" />
         </div>
-        <InputField<CreateValues> name="email" label="Email" type="email" isRequired autoComplete="off" autoCapitalize="none" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <InputField<CreateValues> name="email" label="Email" type="email" isRequired autoComplete="off" autoCapitalize="none" />
+          <InputField<CreateValues> name="phone" label="Phone" type="tel" autoComplete="off" />
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <SelectField<CreateValues> name="vehicle" label="Vehicle" options={VEHICLE_OPTIONS} />
           <InputField<CreateValues> name="plateNo" label="Plate no." isRequired autoComplete="off" />
@@ -96,7 +99,7 @@ function AddRider({ branches, onClose }: { branches: RiderBranch[]; onClose: () 
 function EditRider({ rider, onClose }: { rider: RiderRow; onClose: () => void }) {
   const update = useUpdateRider();
   const [formError, setFormError] = useState('');
-  const form = useForm<EditValues>({ resolver: zodResolver(vehicleDetailsSchema), defaultValues: { vehicle: rider.vehicle, plateNo: rider.plateNo } });
+  const form = useForm<EditValues>({ resolver: zodResolver(vehicleDetailsSchema), defaultValues: { vehicle: rider.vehicle, plateNo: rider.plateNo, phone: rider.phone ?? '' } });
 
   const onSubmit = form.handleSubmit(() => {
     setFormError('');
@@ -109,6 +112,7 @@ function EditRider({ rider, onClose }: { rider: RiderRow; onClose: () => void })
   return (
     <FormProvider {...form}>
       <form onSubmit={onSubmit} className="space-y-3" noValidate>
+        <InputField<EditValues> name="phone" label="Phone" type="tel" autoComplete="off" />
         <SelectField<EditValues> name="vehicle" label="Vehicle" options={VEHICLE_OPTIONS} />
         <InputField<EditValues> name="plateNo" label="Plate no." isRequired autoComplete="off" />
         <FormError message={formError} />

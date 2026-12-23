@@ -3,7 +3,7 @@
 // Riders page → "Own riders" tab: the rider list and the rider drawer (real data, see hooks/use-riders.ts).
 // The demo-store helpers at the top are only for the COD remittance and Payout tabs, which are not connected yet.
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, MessageSquare, Search, X, Pencil } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MessageSquare, Phone, Search, X, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { addAudit, currentUserName, mutate, uid } from '@/contexts/store';
@@ -123,8 +123,8 @@ function StatusChip({ status }: { status: RiderStatus }) {
 export function exportRiders(riders: RiderRow[]) {
   if (!riders.length) return toast.info('Nothing to export');
   exportCsv(`riders-${new Date().toISOString().slice(0, 10)}.csv`, [
-    ['Rider', 'Username', 'Email', 'Branch', 'Vehicle', 'Plate', 'Status'],
-    ...riders.map((r) => [r.name, r.username ?? '', r.email, r.branchName ?? '', VEHICLE_LABEL[r.vehicle], r.plateNo, STATUS[r.status].label]),
+    ['Rider', 'Username', 'Email', 'Phone', 'Branch', 'Vehicle', 'Plate', 'Status'],
+    ...riders.map((r) => [r.name, r.username ?? '', r.email, r.phone ?? '', r.branchName ?? '', VEHICLE_LABEL[r.vehicle], r.plateNo, STATUS[r.status].label]),
   ]);
   toast.success(`Exported ${plural(riders.length, 'rider')}`);
 }
@@ -143,7 +143,7 @@ export function OwnRidersTab({ riders, onOpen }: { riders: RiderRow[]; onOpen: (
   const [size, setSize] = useState(10);
 
   const t = q.trim().toLowerCase().replace(/\s+/g, '');
-  const searched = riders.filter((r) => !t || `${r.name}${r.plateNo}${r.username ?? ''}`.toLowerCase().replace(/\s+/g, '').includes(t));
+  const searched = riders.filter((r) => !t || `${r.name}${r.plateNo}${r.username ?? ''}${r.phone ?? ''}`.toLowerCase().replace(/\s+/g, '').includes(t));
   const match = (r: RiderRow, f: Filter) => f === 'all' || r.status === f;
   const rows = searched.filter((r) => match(r, filter));
   const pages = Math.max(1, Math.ceil(rows.length / size));
@@ -157,7 +157,7 @@ export function OwnRidersTab({ riders, onOpen }: { riders: RiderRow[]; onOpen: (
       <div className="px-3 sm:px-5 pt-4 pb-3 space-y-3">
         <label className="relative block w-full md:max-w-xs">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" {...ICON} />
-          <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Search name, plate, username" aria-label="Search riders"
+          <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Search name, plate, username, phone" aria-label="Search riders"
             className="h-11 w-full rounded-xl border border-[#eadfd6] bg-white pl-10 pr-3 text-sm placeholder:text-gray-400 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10" />
         </label>
         <div role="group" aria-label="Filter riders" className="flex flex-wrap gap-2">
@@ -200,7 +200,7 @@ export function OwnRidersTab({ riders, onOpen }: { riders: RiderRow[]; onOpen: (
                         <Avatar name={r.name} dim={dim(r)} dot={STATUS[r.status].dot} />
                         <div className="min-w-0">
                           <p className="font-semibold truncate text-[#1d1716]">{r.name}</p>
-                          <p className="text-xs text-gray-500 truncate">{r.plateNo}{r.username ? ` · ${r.username}` : ''}</p>
+                          <p className="text-xs text-gray-500 truncate">{[r.plateNo, r.username, r.phone].filter(Boolean).join(' · ')}</p>
                         </div>
                       </div>
                     </td>
@@ -284,10 +284,12 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
 
 // ---------------- Rider drawer ----------------
 const cardCls = 'rounded-2xl border border-[#eadfd6] bg-white';
+const actionCls = 'inline-flex items-center justify-center gap-2 h-11 rounded-xl border border-[#e3d6cc] bg-white text-sm font-semibold hover:bg-background';
 
 export function RiderDrawer({ rider: r, canEdit, onEdit, onClose }: { rider: RiderRow; canEdit: boolean; onEdit: () => void; onClose: () => void }) {
   const update = useUpdateRider();
   const suspended = r.status === 'suspended';
+  const tel = r.phone?.replace(/[^+\d]/g, '');
 
   const setStatus = () => update.mutate(
     { id: r.id, values: { status: suspended ? 'offline' : 'suspended' } },
@@ -297,6 +299,7 @@ export function RiderDrawer({ rider: r, canEdit, onEdit, onClose }: { rider: Rid
   const details = [
     { label: 'Username', value: r.username ?? '—' },
     { label: 'Email', value: r.email },
+    { label: 'Phone', value: r.phone ?? '—' },
     { label: 'Branch', value: r.branchName ?? '—' },
     { label: 'Vehicle', value: VEHICLE_LABEL[r.vehicle] },
     { label: 'Plate', value: r.plateNo },
@@ -318,12 +321,19 @@ export function RiderDrawer({ rider: r, canEdit, onEdit, onClose }: { rider: Rid
               <X className="w-5 h-5" {...ICON} />
             </SheetClose>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <a href={`mailto:${r.email}`} className="inline-flex items-center justify-center gap-2 h-11 rounded-xl border border-[#e3d6cc] bg-white text-sm font-semibold hover:bg-background"><MessageSquare className="w-4 h-4" {...ICON} />Email</a>
-            {canEdit && (
-              <button type="button" onClick={onEdit} className="inline-flex items-center justify-center gap-2 h-11 rounded-xl border border-[#e3d6cc] bg-white text-sm font-semibold hover:bg-background"><Pencil className="w-4 h-4" {...ICON} />Edit vehicle</button>
-            )}
-          </div>
+          {(tel || canEdit) && (
+            <div className="mt-4 flex gap-2 [&>*]:flex-1">
+              {tel && (
+                <>
+                  <a href={`tel:${tel}`} className={actionCls}><Phone className="w-4 h-4" {...ICON} />Call</a>
+                  <a href={`sms:${tel}`} className={actionCls}><MessageSquare className="w-4 h-4" {...ICON} />Text</a>
+                </>
+              )}
+              {canEdit && (
+                <button type="button" onClick={onEdit} className={actionCls}><Pencil className="w-4 h-4" {...ICON} />Edit</button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="px-4 sm:px-5 py-4 space-y-4">

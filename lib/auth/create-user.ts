@@ -19,7 +19,7 @@ export type CreateUserInput = {
   emailVerified?: boolean;
   customer?: { firstName: string; lastName: string; mobile: string };
   /** Also adds the riders row (offline), so a rider login never exists without one. */
-  rider?: { vehicle: VehicleType; plateNo: string; navApp: string | null };
+  rider?: { vehicle: VehicleType; plateNo: string; phone: string | null; navApp: string | null };
 };
 
 export async function createUserWithPassword(input: CreateUserInput): Promise<{ userId: string }> {

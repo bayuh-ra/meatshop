@@ -15,6 +15,7 @@ export type RiderRow = {
   branchName: string | null;
   vehicle: VehicleType;
   plateNo: string;
+  phone: string | null;
   /** 'suspended' whenever the login account is not active. */
   status: RiderStatus;
   navApp: string | null;
