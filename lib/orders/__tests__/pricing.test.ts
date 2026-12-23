@@ -80,7 +80,7 @@ describe('priceOrder delivery fee', () => {
       branchProduct: {
         findUnique: async () => ({
           id: 'bp1', priceCents: 10000, isAvailable: true,
-          product: { id: 'p1', name: 'Item', sku: 'S1', soldByWeight: false, estWeightG: null, specialDiscountEligible: false },
+          product: { id: 'p1', name: 'Item', sku: 'S1', soldByWeight: false, estWeightG: null, specialDiscountEligible: false, productCategories: [] },
         }),
       },
       deliveryZone: { findMany: async () => zones },

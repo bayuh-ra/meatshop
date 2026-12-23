@@ -28,7 +28,7 @@ function Notice({ icon, tone, title, body, nextId }: { icon: React.ReactNode; to
 export function RiderJobPage({ orderId }: { orderId: string }) {
   const { active } = useRider();
   const { data: job, isPending, error } = useRiderJob(orderId);
-  const nextId = active.find((x) => x.id !== orderId)?.id;
+  const nextId = active.find((x) => x.id !== orderId && x.status !== 'failed_delivery')?.id;
 
   const orderNumber = job?.number;
   useEffect(() => {

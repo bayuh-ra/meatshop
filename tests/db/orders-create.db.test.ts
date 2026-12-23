@@ -17,6 +17,11 @@ let productId: string;
 let branchProductId: string;
 let customerId: string;
 let userId: string;
+// Cold chain: one product in a cold category, one in a subcategory of it.
+const coldCatIds: string[] = [];
+const coldProductIds: string[] = [];
+let coldProductId: string;
+let coldSubProductId: string;
 const createdOrderIds: string[] = [];
 
 const place = (over: Partial<PlaceOrderInput>): PlaceOrderInput => ({
@@ -28,6 +33,30 @@ const place = (over: Partial<PlaceOrderInput>): PlaceOrderInput => ({
   lines: [{ productId, qty: 3 }],
   ...over,
 });
+
+async function makeColdProduct(suffix: string, categoryId: string): Promise<string> {
+  const p = await prisma.product.create({
+    data: {
+      sku: `${CODE}${suffix}`, name: `${TAG} ${suffix}`, posName: `${TAG} ${suffix}`, unit: 'piece', soldByWeight: false, storage: 'frozen',
+      specialDiscountEligible: false, isActive: true,
+      productCategories: { create: { categoryId } },
+      branchProducts: { create: [{ branchId, priceCents: 10000, isAvailable: true, reorderPoint: 0 }] },
+    },
+    select: { id: true, branchProducts: { select: { id: true } } },
+  });
+  coldProductIds.push(p.id);
+  await prisma.inventoryBatch.create({
+    data: { branchProductId: p.branchProducts[0].id, initialQuantity: 100, quantity: 100, expiryDate: new Date('2099-01-01T00:00:00Z'), receivedAt: new Date() },
+  });
+  return p.id;
+}
+
+async function create(over: Partial<PlaceOrderInput>) {
+  const input = place(over);
+  const order = await createOrderRow(input, await priceOrder(prisma, input), { customerId, userId });
+  createdOrderIds.push(order.id);
+  return order;
+}
 
 async function batchQty(): Promise<number> {
   const rows = await prisma.inventoryBatch.findMany({ where: { branchProductId }, select: { quantity: true } });
@@ -61,14 +90,27 @@ beforeAll(async () => {
   await prisma.inventoryBatch.create({
     data: { branchProductId, initialQuantity: 100, quantity: 100, expiryDate: new Date('2099-01-01T00:00:00Z'), receivedAt: new Date() },
   });
+  const cold = await prisma.category.create({ data: { name: `${TAG} cold`, slug: `zz-oc-cold-${STAMP}`, sortOrder: 9001, color: '#e10600', coldChainRequired: true }, select: { id: true } });
+  const sub = await prisma.category.create({ data: { name: `${TAG} cold sub`, slug: `zz-oc-sub-${STAMP}`, sortOrder: 1, parentId: cold.id }, select: { id: true } });
+  coldCatIds.push(sub.id, cold.id);
+  coldProductId = await makeColdProduct('C', cold.id);
+  coldSubProductId = await makeColdProduct('S', sub.id);
 });
 
 afterAll(async () => {
+  const cold = { productId: { in: coldProductIds } };
+  await prisma.inventoryMovement.deleteMany({ where: { branchProduct: cold } });
   await prisma.inventoryMovement.deleteMany({ where: { branchProductId } });
   await prisma.orderItem.deleteMany({ where: { orderId: { in: createdOrderIds } } });
   await prisma.orderEvent.deleteMany({ where: { orderId: { in: createdOrderIds } } });
   await prisma.order.deleteMany({ where: { id: { in: createdOrderIds } } });
   await prisma.inventoryBatch.deleteMany({ where: { branchProductId } });
+  await prisma.inventoryBatch.deleteMany({ where: { branchProduct: cold } });
+  await prisma.branchProduct.deleteMany({ where: cold });
+  await prisma.productCategory.deleteMany({ where: cold });
+  await prisma.product.deleteMany({ where: { id: { in: coldProductIds } } });
+  for (const id of coldCatIds) await prisma.category.deleteMany({ where: { id } });
+  await prisma.setting.deleteMany({ where: { branchId } });
   await prisma.branchProduct.deleteMany({ where: { productId } });
   await prisma.productCategory.deleteMany({ where: { productId } });
   await prisma.product.deleteMany({ where: { id: productId } });
@@ -117,5 +159,29 @@ describe('createOrderRow', () => {
     expect(await batchQty()).toBe(before);
     const found = await prisma.order.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
     expect(found).toBeNull();
+  });
+});
+
+describe('cold chain', () => {
+  const delivery = (id: string) => ({ fulfillment: 'delivery' as const, paymentMethod: 'cod' as const, lines: [{ productId: id, qty: 1 }] });
+  /** The limit with no branch override: the shop-wide setting, else 60. */
+  const shopLimit = async () => Number((await prisma.setting.findFirst({ where: { key: 'meatMaxDeliveryMins', branchId: null } }))?.value ?? 60);
+
+  it('marks a delivery with a cold-chain item and sets the shop-wide or default time limit', async () => {
+    const order = await create({ ...delivery(coldProductId), lines: [{ productId, qty: 1 }, { productId: coldProductId, qty: 1 }] });
+    expect(order).toMatchObject({ coldChain: true, maxDeliveryMins: await shopLimit() });
+  });
+
+  it('uses the branch time limit, and counts a subcategory of a cold category', async () => {
+    await prisma.setting.create({ data: { key: 'meatMaxDeliveryMins', branchId, value: 45 } });
+    expect(await create(delivery(coldSubProductId))).toMatchObject({ coldChain: true, maxDeliveryMins: 45 });
+  });
+
+  it('sets no time limit on a cold-chain pickup', async () => {
+    expect(await create({ lines: [{ productId: coldProductId, qty: 1 }] })).toMatchObject({ coldChain: true, maxDeliveryMins: null });
+  });
+
+  it('leaves an order without cold-chain items unmarked', async () => {
+    expect(await create(delivery(productId))).toMatchObject({ coldChain: false, maxDeliveryMins: null });
   });
 });

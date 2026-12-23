@@ -47,9 +47,10 @@ const JOB = {
 } satisfies Prisma.OrderSelect;
 export type JobRow = Prisma.OrderGetPayload<{ select: typeof JOB }>;
 
+/** The rider's current jobs, plus failed ones still on their name so they can see why and return the items. */
 export function findOpenJobs(riderId: string): Promise<JobRow[]> {
   return prisma.order.findMany({
-    where: { riderId, fulfillment: 'delivery', status: { in: ['ready', 'out_for_delivery'] } },
+    where: { riderId, fulfillment: 'delivery', status: { in: ['ready', 'out_for_delivery', 'failed_delivery'] } },
     select: JOB,
     orderBy: { placedAt: 'asc' },
   });

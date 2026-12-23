@@ -149,7 +149,7 @@ export function toMe({ rider }: Pick<RiderActor, 'rider'>): RiderMe {
 /** The online toggle and the preferred navigation app. */
 export async function updateMe(me: RiderActor, input: RiderMeInput): Promise<RiderMe> {
   if (input.online === false) {
-    const busy = (await listMyJobs(me)).some((j) => j.accepted);
+    const busy = (await listMyJobs(me)).some((j) => j.accepted && j.status !== 'failed_delivery');
     if (busy) throw new HttpError(409, 'CONFLICT', 'Finish your current job before going offline');
   }
   const rider = await updateRiderSelf(me.rider.id, {
