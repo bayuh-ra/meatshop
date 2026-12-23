@@ -22,6 +22,8 @@ export type RiderJob = {
   customerName: string;
   customerPhone: string;
   addressLine: string;
+  /** Known for a saved address; null for a typed one. */
+  barangayName: string | null;
   landmark: string | null;
   lat: number | null;
   lng: number | null;

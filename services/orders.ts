@@ -68,8 +68,7 @@ async function assertCanDeliver(input: PlaceOrderInput, priced: PricedOrder): Pr
 async function withSavedAddress(input: PlaceOrderInput, customerId: string): Promise<PlaceOrderInput> {
   if (input.fulfillment !== 'delivery' || !input.addressId) return input;
   const saved = await snapshotAddress(customerId, input.addressId);
-  const typed = input.deliveryAddress?.landmark;
-  const landmark = typeof typed === 'string' && typed.trim() ? typed.trim().slice(0, 200) : saved.landmark;
+  const landmark = input.deliveryAddress?.landmark?.trim() || saved.landmark;
   return { ...input, deliveryAddress: { ...saved, landmark } };
 }
 

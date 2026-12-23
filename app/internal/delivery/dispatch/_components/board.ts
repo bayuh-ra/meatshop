@@ -1,6 +1,7 @@
 // Everything the dispatch board shows, computed from fetched orders and riders at time `now`.
 // Riders send no location yet: a rider on the road is placed along the planned route (~25 km/h),
 // everyone else counts as being at the shop.
+import { dropOffArea } from '@/lib/delivery/area';
 import { activeJobs } from '@/components/delivery/ranking';
 import { haversineKm } from '@/lib/orders/delivery-fee';
 import type { OrderRow } from '@/prisma/helper/order';
@@ -64,18 +65,13 @@ const eventAt = (o: OrderRow, status: OrderStatus): number | undefined => {
 };
 export const minsSinceAt = (at: number | undefined, now: number) => (at === undefined ? 0 : Math.max(0, Math.floor((now - at) / 60_000)));
 
-type Address = { line?: unknown; lat?: unknown; lng?: unknown };
+type Address = { line?: unknown; barangayName?: unknown; lat?: unknown; lng?: unknown };
 const addressOf = (o: OrderRow): Address => (o.deliveryAddress ?? {}) as Address;
 export const pinOf = (o: OrderRow): LatLng | null => {
   const { lat, lng } = addressOf(o);
   return typeof lat === 'number' && typeof lng === 'number' ? { lat, lng } : null;
 };
-/** Barangay from "Purok 3, Aplaya, Digos City" → "Aplaya". */
-const areaOf = (o: OrderRow) => {
-  const { line } = addressOf(o);
-  const parts = (typeof line === 'string' ? line : '').split(',').map((p) => p.trim()).filter(Boolean);
-  return parts.length > 1 ? parts[parts.length - 2] : parts[0] ?? '—';
-};
+const areaOf = (o: OrderRow) => dropOffArea(addressOf(o).barangayName, addressOf(o).line);
 
 const bearing = (a: LatLng, b: LatLng) => {
   const y = Math.sin(((b.lng - a.lng) * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180);

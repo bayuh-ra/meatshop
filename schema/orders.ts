@@ -19,6 +19,8 @@ const orderLineSchema = z.object({
 const deliveryAddressSchema = z.looseObject({
   label: z.string().optional(),
   line: z.string().optional(),
+  // Rider instructions. Too long is refused, so nothing the customer wrote is cut off unnoticed.
+  landmark: z.string().max(200, 'Keep the rider note to 200 characters').optional(),
   lat: z.number().optional(),
   lng: z.number().optional(),
 });

@@ -32,6 +32,14 @@ describe('placeOrderSchema', () => {
     expect(placeOrderSchema.safeParse({ ...base, lines: [{ productId: base.lines[0].productId, qty: 0 }] }).success).toBe(false);
   });
 
+  it.each([['over 200 characters', 'x'.repeat(201)], ['not text', 42]])('rejects a landmark that is %s instead of cutting or dropping it', (_, landmark) => {
+    expect(placeOrderSchema.safeParse({ ...base, deliveryAddress: { landmark } }).success).toBe(false);
+  });
+
+  it('accepts a landmark of 200 characters', () => {
+    expect(placeOrderSchema.safeParse({ ...base, deliveryAddress: { landmark: 'x'.repeat(200) } }).success).toBe(true);
+  });
+
   it('strips/rejects client-supplied price fields (never trust client totals)', () => {
     expect(placeOrderSchema.safeParse({ ...base, totalCents: 1, subtotalCents: 1 }).success).toBe(false);
   });

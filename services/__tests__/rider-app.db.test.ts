@@ -83,10 +83,10 @@ async function makeRider(suffix: string): Promise<TestRider> {
 }
 
 /** A ready delivery order offered to the rider. */
-async function offered(rider: TestRider): Promise<string> {
+async function offered(rider: TestRider, deliveryAddress: Record<string, string> = { line: 'Purok 3, Dawis, Digos City' }): Promise<string> {
   const order = await placeOrder(customer, {
     idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'delivery', paymentMethod: 'cod',
-    slot: 'Today 2:00-3:00 PM', deliveryAddress: { line: 'Purok 3, Dawis, Digos City' }, lines: [{ productId, qty: 2 }],
+    slot: 'Today 2:00-3:00 PM', deliveryAddress, lines: [{ productId, qty: 2 }],
   });
   orderIds.push(order.id);
   await confirmOrder(staff, order.id);
@@ -94,8 +94,8 @@ async function offered(rider: TestRider): Promise<string> {
   await assignRider(staff, order.id, rider.id);
   return order.id;
 }
-async function outForDelivery(rider: TestRider): Promise<string> {
-  const id = await offered(rider);
+async function outForDelivery(rider: TestRider, deliveryAddress?: Record<string, string>): Promise<string> {
+  const id = await offered(rider, deliveryAddress);
   await ok(postAccept, id, rider);
   await ok(postPickup, id, rider);
   return id;
@@ -128,7 +128,7 @@ beforeAll(async () => {
   const admin = await prisma.user.findFirstOrThrow({ where: { userType: 'super_admin' }, select: { id: true } });
   staff = session(admin.id, 'admin');
 
-  const branch = await prisma.branch.create({ data: { code: `${CODE}B`, name: `${TAG} branch`, phone: '09170000000', status: 'active', deliveryEnabled: true, pickupEnabled: true, settings: { create: { key: 'minOrder', value: 0 } } }, select: { id: true } });
+  const branch = await prisma.branch.create({ data: { code: `${CODE}B`, name: `${TAG} branch`, phone: '09170000000', status: 'active', deliveryEnabled: true, pickupEnabled: true, settings: { create: [{ key: 'minOrder', value: 0 }, { key: 'slotCapacity', value: 0 }] } }, select: { id: true } });
   branchId = branch.id;
   const c = await prisma.category.create({ data: { name: `${TAG} cat`, slug: `zz-ra-${STAMP}`, sortOrder: 9000, color: '#e10600' }, select: { id: true } });
   catId = c.id;
@@ -381,5 +381,16 @@ describe('earnings', () => {
     expect(earnings.codHeldCents).toBe(amountDueCents);
     expect(earnings.held.map((h: { id: string }) => h.id)).toEqual([id]);
     expect(earnings.remittedToday).toEqual([]);
+  });
+
+  it('names the barangay of a saved-address order, not its province, in the job list and in earnings', async () => {
+    const r = await makeRider('AREA');
+    const id = await outForDelivery(r, { line: 'Rizal Ave, Dawis, Digos City, Davao del Sur, 8002', barangayName: 'Dawis', provinceName: 'Davao del Sur' });
+    const { jobs } = (await call(getJobs, r, '', undefined, 'GET')).body;
+    expect(jobs).toMatchObject([{ id, barangayName: 'Dawis' }]);
+    const { amountDueCents } = await order(id);
+    await ok(postProof, id, r, proofForm({ method: 'photo', cashCollectedCents: String(amountDueCents) }, { photo: JPEG }));
+    const { earnings } = (await call(getEarnings, r, '', undefined, 'GET')).body;
+    expect(earnings.trips).toMatchObject([{ id, area: 'Dawis' }]);
   });
 });

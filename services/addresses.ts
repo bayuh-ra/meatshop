@@ -109,7 +109,7 @@ export async function snapshotAddress(customerId: string, addressId: string) {
     barangayName: a.barangayName,
     postalCode: a.postalCode,
     streetAddress: a.streetAddress,
-    landmark: a.landmark,
+    landmark: a.landmark ?? undefined,
     latitude: lat,
     longitude: lng,
     lat,

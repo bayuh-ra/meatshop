@@ -175,7 +175,7 @@ describe('address book', () => {
       provinceCode: city.province?.code ?? null, provinceName: city.province?.name ?? null,
       cityCode: city.code, cityName: city.name,
       barangayCode: barangay.code, barangayName: barangay.name,
-      postalCode: '8002', streetAddress: `${TAG} Quezon Ave`, landmark: null,
+      postalCode: '8002', streetAddress: `${TAG} Quezon Ave`, landmark: undefined,
       latitude: input.pin.lat, longitude: input.pin.lng,
       lat: input.pin.lat, lng: input.pin.lng,
     });

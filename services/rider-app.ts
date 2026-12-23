@@ -5,6 +5,7 @@
 import { prisma } from '../lib/db';
 import type { RiderActor } from '../lib/auth/rider';
 import { HttpError } from '../lib/http';
+import { dropOffArea } from '../lib/delivery/area';
 import { riderPayCents, tripKm } from '../lib/delivery/pay';
 import { lockOrderStatus } from '../prisma/helper/order';
 import {
@@ -27,16 +28,10 @@ function isAccepted(row: JobRow, userId: string): boolean {
 
 const statusEvent = (row: JobRow, to: string) => row.orderEvents.filter((e) => e.type === 'status_change' && e.toStatus === to).at(-1);
 
-type Address = { line?: string; landmark?: string; lat?: number; lng?: number };
+type Address = { line?: string; barangayName?: string; landmark?: string; lat?: number; lng?: number };
 const addressOf = (row: JobRow) => (row.deliveryAddress ?? {}) as Address;
 
 const distance = (row: JobRow) => tripKm(row.branch.address, row.deliveryAddress);
-
-/** Barangay of the drop-off ("Purok 3, Dawis, Digos City" -> "Dawis"). */
-function areaOf(line: string): string {
-  const parts = line.split(',').map((p) => p.trim()).filter(Boolean);
-  return parts.length > 1 ? parts[parts.length - 2] : parts[0] ?? '—';
-}
 
 function itemDetail(i: JobRow['orderItems'][number]): string {
   const qty = i.soldByWeight ? `${(i.estWeightG ?? 0) / 1000} kg` : `${i.quantity} pc`;
@@ -55,6 +50,7 @@ function toJob(row: JobRow, userId: string): RiderJob {
     customerName: `${row.customer.firstName} ${row.customer.lastName}`.trim(),
     customerPhone: row.customer.mobile,
     addressLine: address.line ?? '',
+    barangayName: address.barangayName ?? null,
     landmark: address.landmark ?? null,
     lat: address.lat ?? null,
     lng: address.lng ?? null,
@@ -179,7 +175,7 @@ export async function getEarnings(me: RiderActor): Promise<RiderEarnings> {
       return {
         id: row.id,
         number: row.number,
-        area: areaOf(addressOf(row).line ?? ''),
+        area: dropOffArea(addressOf(row).barangayName, addressOf(row).line),
         km,
         payCents: riderPayCents(km ?? 0),
         codCents: cashByOrder.get(row.id) ?? 0,
