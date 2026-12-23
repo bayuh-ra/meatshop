@@ -1,8 +1,11 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 // Real-database tests: `pnpm test:db`. They run against the Neon "test" branch only
 // (TEST_DATABASE_URL in .env.test.local) and refuse to start on the production endpoint.
 export default defineConfig({
+  // Same '@/' paths as tsconfig.json.
+  resolve: { alias: { '@': fileURLToPath(new URL('.', import.meta.url)).replace(/[\\/]$/, '') } },
   test: {
     environment: 'node',
     include: ['tests/db/**/*.test.ts', 'services/__tests__/**/*.db.test.ts'],

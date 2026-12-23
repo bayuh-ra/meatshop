@@ -1,18 +1,17 @@
 'use client';
 
-// Riders: the roster is saved in the database. COD remittance and Payout statements are still demo data.
+// Riders: the roster, COD remittance and Payout statements all come from the database.
 
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Banknote, Bike, Download, Plus, ReceiptText } from 'lucide-react';
-import { useStore } from '@/contexts/store';
-import { ownRiders, useNow } from '@/components/delivery/helpers';
+import { useCodOverview } from '@/hooks/use-cod';
 import { useRiders } from '@/hooks/use-riders';
 import { useFormDialog } from '@/hooks/use-form-dialog';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { RiderBranch, RiderRow } from '@/types/rider';
-import { ICON, OSWALD, OwnRidersTab, RiderDrawer, exportRiders, riderView } from './own';
+import { ICON, OSWALD, OwnRidersTab, RiderDrawer, exportRiders } from './own';
 import { RiderForm } from './rider-form';
 import { CodTab } from './cod';
 import { PayTab } from './pay';
@@ -31,8 +30,7 @@ type Props = {
 export function RidersManager({ riders: initial, branches, perms }: Props) {
   const { data: riders = [] } = useRiders(initial);
   const dialog = useFormDialog<RiderRow>();
-  const s = useStore();
-  const now = useNow(60_000);
+  const { data: cod } = useCodOverview();
   // ?tab= and ?rider= are read only after hydration so the server render matches the first client render (same as Inventory).
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [picked, setPicked] = useState<TabKey | null>(null);
@@ -54,9 +52,7 @@ export function RidersManager({ riders: initial, branches, perms }: Props) {
     window.history.replaceState(null, '', url);
   };
 
-  // COD and Payout tabs still read the demo store.
-  const views = ownRiders(s).map((r) => riderView(s, r));
-  const holders = views.filter((v) => v.r.status !== 'pending' && v.r.codHeld > 0);
+  const holders = cod?.holders ?? [];
   const openRider = riders.find((r) => r.id === openId);
   const count = (status: RiderRow['status']) => riders.filter((r) => r.status === status).length;
 
@@ -111,8 +107,8 @@ export function RidersManager({ riders: initial, branches, perms }: Props) {
       </nav>
 
       {tab === 'riders' && <OwnRidersTab riders={riders} onOpen={setOpenId} />}
-      {tab === 'cod' && <CodTab s={s} views={views} now={now} canEdit={perms.update} selectedId={codSel} onSelect={(id) => setTab('cod', id)} />}
-      {tab === 'payouts' && <PayTab s={s} now={now} onCod={(id) => setTab('cod', id)} />}
+      {tab === 'cod' && <CodTab riders={riders} canEdit={perms.update} selectedId={codSel} onSelect={(id) => setTab('cod', id)} />}
+      {tab === 'payouts' && <PayTab riders={riders} onCod={(id) => setTab('cod', id)} />}
 
       {openRider && <RiderDrawer key={openRider.id} rider={openRider} canEdit={perms.update} onEdit={() => { setOpenId(null); dialog.open(openRider); }} onClose={() => setOpenId(null)} />}
       <RiderForm isOpen={dialog.isOpen} rider={dialog.record} branches={branches} onClose={dialog.close} />

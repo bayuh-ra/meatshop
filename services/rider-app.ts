@@ -5,13 +5,12 @@
 import { prisma } from '../lib/db';
 import type { RiderActor } from '../lib/auth/rider';
 import { HttpError } from '../lib/http';
-import { haversineKm } from '../lib/orders/delivery-fee';
-import { riderPayCents } from '../lib/delivery/pay';
+import { riderPayCents, tripKm } from '../lib/delivery/pay';
 import { lockOrderStatus } from '../prisma/helper/order';
 import {
-  addRiderEvent, clearOrderRider, findDeliveredTrips, findJob, findOpenJobs, findRemittances, findUnremittedCash,
-  updateRiderSelf, type JobRow,
+  addRiderEvent, clearOrderRider, findDeliveredTrips, findJob, findOpenJobs, updateRiderSelf, type JobRow,
 } from '../prisma/helper/rider-app';
+import { findRemittances, findUnremittedCash } from '../prisma/helper/cod';
 import type { LocationInput, RiderMeInput } from '../schema/rider-app';
 import type { RiderEarnings, RiderJob, RiderMe } from '../types/rider-app';
 import { notFound } from './access/shared';
@@ -31,12 +30,7 @@ const statusEvent = (row: JobRow, to: string) => row.orderEvents.filter((e) => e
 type Address = { line?: string; landmark?: string; lat?: number; lng?: number };
 const addressOf = (row: JobRow) => (row.deliveryAddress ?? {}) as Address;
 
-function distance(row: JobRow): number | null {
-  const { lat, lng } = addressOf(row);
-  const from = row.branch.address;
-  if (!from || typeof lat !== 'number' || typeof lng !== 'number') return null;
-  return Math.round(haversineKm({ lat: Number(from.latitude), lng: Number(from.longitude) }, { lat, lng }) * 10) / 10;
-}
+const distance = (row: JobRow) => tripKm(row.branch.address, row.deliveryAddress);
 
 /** Barangay of the drop-off ("Purok 3, Dawis, Digos City" -> "Dawis"). */
 function areaOf(line: string): string {
@@ -175,7 +169,7 @@ export async function getEarnings(me: RiderActor): Promise<RiderEarnings> {
   // A day of slack on both windows: the browser groups by its own calendar days.
   const [trips, cash, remittances] = await Promise.all([
     findDeliveredTrips(me.rider.id, new Date(Date.now() - 8 * day)),
-    findUnremittedCash(me.rider.id),
+    findUnremittedCash({ riderId: me.rider.id }),
     findRemittances(me.rider.id, new Date(Date.now() - 2 * day)),
   ]);
   const cashByOrder = new Map(cash.map((c) => [c.orderId, c.cashCollectedCents ?? 0]));

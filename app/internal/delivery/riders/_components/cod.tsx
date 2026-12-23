@@ -1,13 +1,19 @@
 'use client';
 
 // Riders page → "COD remittance" tab (master–detail): riders holding cash on the left, the selected rider's
-// COD orders and the inline "Record remittance" form on the right. Handed-over-today list under the riders.
+// unsettled COD orders and the "Record remittance" form on the right. Handed-over-today list under the riders.
+// Cash is only on record for orders delivered through the rider app.
 import { useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, Phone } from 'lucide-react';
-import { fmtTime, peso, pesoShort } from '@/lib/logic';
-import type { AppState, Rider } from '@/types';
+import { toast } from 'sonner';
+import { useCodOverview, useCreateCodRemittance, useRiderCod } from '@/hooks/use-cod';
+import { errorMessage } from '@/lib/api-client';
+import { peso } from '@/lib/logic';
+import { manilaDateTime } from '@/lib/manila-date';
 import { cn } from '@/lib/utils';
-import { Avatar, ICON, OSWALD, STATE, areaOf, heldCod, plural, recordRemittance, round2, sameDay, type RiderView } from '@/app/internal/delivery/riders/_components/own';
+import type { CodHolder } from '@/types/cod';
+import type { RiderRow } from '@/types/rider';
+import { Avatar, ICON, OSWALD, STATUS, plural } from '@/app/internal/delivery/riders/_components/own';
 
 /** Shared master–detail bits (also used by Payout statements). */
 export const selRowCls = (on: boolean) => cn('w-full text-left border-l-[3px] transition-colors', on ? 'bg-[#fdf1f0] border-l-primary' : 'border-l-transparent hover:bg-background');
@@ -16,31 +22,38 @@ export const smallCaps = 'text-[11px] font-semibold uppercase tracking-[0.1em] t
 export function scrollToDetail(el: HTMLElement | null) {
   if (el && typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+export const pesos = (cents: number) => peso(cents / 100);
 
-export function CodTab({ s, views, now, canEdit, selectedId, onSelect }: {
-  s: AppState; views: RiderView[]; now: number; canEdit: boolean; selectedId: string | null; onSelect: (id: string | null) => void;
+type Holder = CodHolder & { r: RiderRow };
+type Method = 'Cash' | 'GCash';
+
+export function CodTab({ riders, canEdit, selectedId, onSelect }: {
+  riders: RiderRow[]; canEdit: boolean; selectedId: string | null; onSelect: (id: string | null) => void;
 }) {
+  const overview = useCodOverview();
   const [showSettled, setShowSettled] = useState(false);
   const detailRef = useRef<HTMLDivElement>(null);
 
-  const active = views.filter((v) => v.r.status !== 'pending');
-  const holders = active.filter((v) => v.r.codHeld > 0)
-    .sort((a, b) => Number(b.r.status === 'offline') - Number(a.r.status === 'offline') || b.r.codHeld - a.r.codHeld);
-  const settled = active.filter((v) => v.r.codHeld <= 0).sort((a, b) => a.r.name.localeCompare(b.r.name));
-  const total = holders.reduce((t, v) => t + v.r.codHeld, 0);
-  const handed = (s.remittances ?? []).filter((x) => sameDay(x.at, now)).sort((a, b) => b.at.localeCompare(a.at));
-  const handedTotal = handed.reduce((t, x) => t + x.amount, 0);
-  const remittedToday = new Set(handed.map((x) => x.riderId).filter(Boolean));
-  const sel = holders.find((v) => v.r.id === selectedId) ?? holders[0];
+  if (!overview.data) {
+    return <p className="py-10 text-center text-sm text-gray-500">{overview.isError ? errorMessage(overview.error) : 'Loading…'}</p>;
+  }
+
+  const byId = new Map(riders.map((r) => [r.id, r]));
+  const holders: Holder[] = overview.data.holders
+    .flatMap((h) => { const r = byId.get(h.riderId); return r ? [{ ...h, r }] : []; })
+    .sort((a, b) => Number(b.r.status === 'offline') - Number(a.r.status === 'offline') || b.heldCents - a.heldCents);
+  const holding = new Set(holders.map((h) => h.riderId));
+  const settled = riders.filter((r) => !holding.has(r.id));
+  const total = holders.reduce((t, h) => t + h.heldCents, 0);
+  const handed = overview.data.remittedToday;
+  const handedTotal = handed.reduce((t, x) => t + x.amountCents, 0);
+  const sel = holders.find((h) => h.riderId === selectedId) ?? holders[0];
 
   const pick = (id: string) => { onSelect(id); scrollToDetail(detailRef.current); };
-  /** After recording: next rider still holding cash (after the current one), else none. */
-  const confirmed = (r: Rider, amount: number, method: 'cash' | 'gcash', orders: number) => {
-    const i = holders.findIndex((v) => v.r.id === r.id);
-    recordRemittance(r, amount, method, orders);
-    const stillHolds = round2(r.codHeld - amount) > 0;
-    const next = holders[i + 1] ?? holders.find((v) => v.r.id !== r.id) ?? (stillHolds ? holders[i] : undefined);
-    onSelect(next?.r.id ?? null);
+  /** After recording everything a rider holds: move on to the next one. */
+  const done = (id: string, all: boolean) => {
+    const i = holders.findIndex((h) => h.riderId === id);
+    onSelect(all ? (holders[i + 1] ?? holders.find((h) => h.riderId !== id))?.riderId ?? null : id);
   };
 
   return (
@@ -49,28 +62,27 @@ export function CodTab({ s, views, now, canEdit, selectedId, onSelect }: {
       <section className="rounded-2xl border border-[#eadfd6] bg-[#fffdfb] min-w-0 overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-4">
           <h2 className="text-base font-semibold text-[#1d1716]">Cash to collect</h2>
-          <span className="text-lg font-semibold tabular-nums text-primary">{peso(total)}</span>
+          <span className="text-lg font-semibold tabular-nums text-primary">{pesos(total)}</span>
         </div>
 
         {holders.length === 0 ? (
           <p className="px-5 py-6 text-center text-sm text-gray-500 border-t border-[#f0e8e2]">No rider is holding COD cash right now.</p>
         ) : (
           <ul className="divide-y divide-[#f0e8e2] border-t border-[#f0e8e2]">
-            {holders.map((v) => {
-              const { r } = v;
-              const held = heldCod(s, r, now);
-              const off = r.status === 'offline';
-              const sub = `${plural(held.count, 'COD order')}${held.since ? ` · holding since ${fmtTime(held.since)}` : ''}`;
+            {holders.map((h) => {
+              const off = h.r.status === 'offline';
+              const sub = `${plural(h.orderCount, 'COD order')} · holding since ${manilaDateTime(h.since)}`;
+              const on = sel?.riderId === h.riderId;
               return (
-                <li key={r.id}>
-                  <button type="button" onClick={() => pick(r.id)} aria-current={sel?.r.id === r.id ? 'true' : undefined}
-                    className={cn(selRowCls(sel?.r.id === r.id), 'flex items-center gap-3 px-4 sm:px-5 py-3')}>
-                    <Avatar name={r.name} size="sm" dim={off} dot={STATE[v.state].dot} />
+                <li key={h.riderId}>
+                  <button type="button" onClick={() => pick(h.riderId)} aria-current={on ? 'true' : undefined}
+                    className={cn(selRowCls(on), 'flex items-center gap-3 px-4 sm:px-5 py-3')}>
+                    <Avatar name={h.r.name} size="sm" dim={off} dot={STATUS[h.r.status].dot} />
                     <span className="flex-1 min-w-0">
-                      <span className="block font-semibold text-[#1d1716] truncate">{r.name}</span>
+                      <span className="block font-semibold text-[#1d1716] truncate">{h.r.name}</span>
                       <span className={cn('block text-xs truncate', off ? 'text-primary font-medium' : 'text-gray-500')}>{off ? `Offline · ${sub}` : sub}</span>
                     </span>
-                    <span className="font-bold tabular-nums text-[#1d1716] shrink-0">{peso(r.codHeld)}</span>
+                    <span className="font-bold tabular-nums text-[#1d1716] shrink-0">{pesos(h.heldCents)}</span>
                   </button>
                 </li>
               );
@@ -81,25 +93,22 @@ export function CodTab({ s, views, now, canEdit, selectedId, onSelect }: {
         <button type="button" onClick={() => setShowSettled((x) => !x)} aria-expanded={showSettled}
           className="w-full flex items-center gap-2 px-4 sm:px-5 py-3 border-t border-[#f0e8e2] text-left text-sm font-medium text-[#1f6b3f] hover:bg-background">
           <CheckCircle2 className="w-4 h-4 shrink-0" {...ICON} />
-          <span className="flex-1">{plural(settled.length, 'rider')} settled or no cash today</span>
+          <span className="flex-1">{plural(settled.length, 'rider')} with no cash to hand over</span>
           {showSettled ? <ChevronUp className="w-4 h-4 text-gray-400" {...ICON} /> : <ChevronDown className="w-4 h-4 text-gray-400" {...ICON} />}
         </button>
         {showSettled && settled.length > 0 && (
           <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 bg-background border-t border-[#f0e8e2]">
-            {settled.map((v) => (
-              <li key={v.r.id} className="flex items-center gap-2 px-3 py-2.5 border-b border-r border-[#efe6de] min-w-0">
-                <Avatar name={v.r.name} size="sm" dim={v.state === 'offline' || v.state === 'suspended'} dot={STATE[v.state].dot} />
-                <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-[#1d1716] truncate">{v.r.name}</p>
-                  <p className="text-[11px] text-gray-500 truncate">{remittedToday.has(v.r.id) ? 'Settled today' : v.r.tripsToday ? 'No cash orders today' : 'No trips today'}</p>
-                </div>
+            {settled.map((r) => (
+              <li key={r.id} className="flex items-center gap-2 px-3 py-2.5 border-b border-r border-[#efe6de] min-w-0">
+                <Avatar name={r.name} size="sm" dim={r.status !== 'online'} dot={STATUS[r.status].dot} />
+                <p className="text-[13px] font-semibold text-[#1d1716] truncate">{r.name}</p>
               </li>
             ))}
           </ul>
         )}
 
         <div className="border-t border-[#f0e8e2]">
-          <p className={cn(smallCaps, 'px-4 sm:px-5 pt-4 pb-2')}>Handed over today · {pesoShort(handedTotal)}</p>
+          <p className={cn(smallCaps, 'px-4 sm:px-5 pt-4 pb-2')}>Handed over today · {pesos(handedTotal)}</p>
           {handed.length === 0 ? (
             <p className="px-4 sm:px-5 pb-4 text-sm text-gray-500">Nothing handed over yet today.</p>
           ) : (
@@ -108,12 +117,9 @@ export function CodTab({ s, views, now, canEdit, selectedId, onSelect }: {
                 <li key={x.id} className="flex items-center gap-3 px-4 sm:px-5 py-2.5">
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-[#1d1716] truncate">{x.riderName}</p>
-                    <p className="text-xs text-gray-500">
-                      {x.method === 'gcash' ? 'GCash' : 'Cash'} · {plural(x.orders, 'order')} · {fmtTime(x.at)}
-                      {x.shortBy ? <span className="text-primary font-medium"> · {pesoShort(x.shortBy)} short</span> : null}
-                    </p>
+                    <p className="text-xs text-gray-500">{[x.note, plural(x.orderCount, 'order'), manilaDateTime(x.receivedAt)].filter(Boolean).join(' · ')}</p>
                   </div>
-                  <span className="text-sm font-semibold tabular-nums text-[#1f6b3f] whitespace-nowrap">{pesoShort(x.amount)}</span>
+                  <span className="text-sm font-semibold tabular-nums text-[#1f6b3f] whitespace-nowrap">{pesos(x.amountCents)}</span>
                 </li>
               ))}
             </ul>
@@ -124,11 +130,11 @@ export function CodTab({ s, views, now, canEdit, selectedId, onSelect }: {
       {/* RIGHT: selected rider */}
       <div ref={detailRef} className="min-w-0 scroll-mt-20">
         {sel ? (
-          <CodDetail key={`${sel.r.id}-${sel.r.codHeld}`} s={s} v={sel} now={now} canEdit={canEdit} onConfirm={confirmed} />
+          <CodDetail key={sel.riderId} holder={sel} canEdit={canEdit} onDone={done} />
         ) : (
           <section className="rounded-2xl border border-[#eadfd6] bg-[#fffdfb] px-5 py-12 text-center">
             <CheckCircle2 className="w-8 h-8 mx-auto text-[#1f6b3f]" {...ICON} />
-            <p className="mt-3 text-lg font-semibold text-[#1d1716]">All cash collected today</p>
+            <p className="mt-3 text-lg font-semibold text-[#1d1716]">All cash collected</p>
             <p className="mt-1 text-sm text-gray-500">No rider is holding COD cash.</p>
           </section>
         )}
@@ -137,62 +143,83 @@ export function CodTab({ s, views, now, canEdit, selectedId, onSelect }: {
   );
 }
 
-function CodDetail({ s, v, now, canEdit, onConfirm }: {
-  s: AppState; v: RiderView; now: number; canEdit: boolean; onConfirm: (r: Rider, amount: number, method: 'cash' | 'gcash', orders: number) => void;
-}) {
-  const { r } = v;
-  const held = heldCod(s, r, now);
+function CodDetail({ holder, canEdit, onDone }: { holder: Holder; canEdit: boolean; onDone: (riderId: string, all: boolean) => void }) {
+  const { r } = holder;
+  const orders = useRiderCod(r.id);
+  const create = useCreateCodRemittance();
+  // Orders start ticked; a new delivery that shows up while the form is open is ticked too.
+  const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
+  const [method, setMethod] = useState<Method>('Cash');
   const off = r.status === 'offline';
-  const [amount, setAmount] = useState(r.codHeld.toFixed(2));
-  const [method, setMethod] = useState<'cash' | 'gcash'>('cash');
-  const amt = Number(amount);
-  const valid = amount.trim() !== '' && Number.isFinite(amt) && amt > 0;
-  const diff = valid ? round2(amt - r.codHeld) : 0;
-  const tel = r.phone.replace(/\s+/g, '');
-  const sub = off ? `Offline${r.offlineSince ? ` since ${fmtTime(r.offlineSince)}` : ''} · ${r.phone}` : `${STATE[v.state].label} · ${r.phone}`;
+  const chosen = (orders.data ?? []).filter((o) => !left.has(o.orderId));
+  const amountCents = chosen.reduce((t, o) => t + o.cashCents, 0);
+  const rest = holder.heldCents - amountCents;
+  const tel = r.phone?.replace(/[^+\d]/g, '');
+
+  const toggle = (id: string) => setLeft((prev) => {
+    const next = new Set(prev);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
+  const submit = () => create.mutate(
+    { riderId: r.id, orderIds: chosen.map((o) => o.orderId), amountCents, note: method },
+    {
+      onSuccess: () => {
+        toast.success(`${pesos(amountCents)} remittance recorded`, { description: r.name });
+        setLeft(new Set());
+        onDone(r.id, chosen.length === orders.data?.length);
+      },
+      onError: (err) => toast.error(errorMessage(err)),
+    },
+  );
 
   const stats = [
-    { label: 'Expected', value: peso(r.codHeld) },
-    { label: 'COD orders', value: String(held.count) },
-    { label: 'Holding since', value: held.since ? fmtTime(held.since) : '–', red: off },
+    { label: 'Expected', value: pesos(holder.heldCents) },
+    { label: 'COD orders', value: String(holder.orderCount) },
+    { label: 'Holding since', value: manilaDateTime(holder.since) },
   ];
 
   return (
     <section className="rounded-2xl border border-[#eadfd6] bg-[#fffdfb] min-w-0">
       <div className="flex items-center gap-3 px-4 sm:px-5 pt-4 sm:pt-5 pb-4">
-        <Avatar name={r.name} dim={off} dot={STATE[v.state].dot} />
+        <Avatar name={r.name} dim={off} dot={STATUS[r.status].dot} />
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-[#1d1716] truncate">{r.name}</p>
-          <p className={cn('text-xs truncate', off ? 'text-primary font-medium' : 'text-gray-500')}>{sub}</p>
+          <p className={cn('text-xs truncate', off ? 'text-primary font-medium' : 'text-gray-500')}>{[STATUS[r.status].label, r.phone].filter(Boolean).join(' · ')}</p>
         </div>
-        <a href={`tel:${tel}`} aria-label={`Call ${r.name}`}
-          className="w-11 h-11 rounded-full border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background shrink-0">
-          <Phone className="w-4 h-4" {...ICON} />
-        </a>
+        {tel && (
+          <a href={`tel:${tel}`} aria-label={`Call ${r.name}`}
+            className="w-11 h-11 rounded-full border border-[#eadfd6] bg-white flex items-center justify-center text-[#1d1716] hover:bg-background shrink-0">
+            <Phone className="w-4 h-4" {...ICON} />
+          </a>
+        )}
       </div>
 
       <div className="mx-4 sm:mx-5 grid grid-cols-3 divide-x divide-[#f0e8e2] rounded-xl border border-[#eadfd6] bg-white">
         {stats.map((x) => (
           <div key={x.label} className="px-3 py-2.5 min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-gray-500 truncate">{x.label}</p>
-            <p className={cn('mt-0.5 text-lg sm:text-xl leading-tight tabular-nums truncate', x.red ? 'text-primary' : 'text-[#1d1716]')} style={OSWALD}>{x.value}</p>
+            <p className="mt-0.5 text-base sm:text-lg leading-tight tabular-nums text-[#1d1716]" style={OSWALD}>{x.value}</p>
           </div>
         ))}
       </div>
 
       <div className="px-4 sm:px-5 pt-5">
         <p className={smallCaps}>COD orders</p>
-        {held.orders.length === 0 ? (
-          <p className="mt-2 text-sm text-gray-500">No order details for this cash (collected before today).</p>
+        {!orders.data ? (
+          <p className="mt-2 text-sm text-gray-500">{orders.isError ? errorMessage(orders.error) : 'Loading…'}</p>
         ) : (
           <ul className="mt-1 divide-y divide-[#f0e8e2]">
-            {held.orders.map((o) => (
-              <li key={o.id} className="flex items-center gap-3 py-2.5 text-sm">
-                <div className="flex-1 min-w-0">
-                  <p className="font-bold text-[#1d1716]">{o.number}</p>
-                  <p className="text-xs text-gray-500 truncate">{areaOf(o)} · delivered {fmtTime(o.completedAt ?? o.updatedAt)}</p>
-                </div>
-                <span className="tabular-nums text-[#1d1716] shrink-0">{peso(o.total)}</span>
+            {orders.data.map((o) => (
+              <li key={o.orderId}>
+                <label className="flex items-center gap-3 py-2.5 text-sm cursor-pointer">
+                  <input type="checkbox" checked={!left.has(o.orderId)} onChange={() => toggle(o.orderId)} disabled={!canEdit} className="w-4 h-4 accent-[#d6202a]" />
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-bold text-[#1d1716]">{o.number}</span>
+                    <span className="block text-xs text-gray-500 truncate">delivered {manilaDateTime(o.deliveredAt)}</span>
+                  </span>
+                  <span className="tabular-nums text-[#1d1716] shrink-0">{pesos(o.cashCents)}</span>
+                </label>
               </li>
             ))}
           </ul>
@@ -200,27 +227,20 @@ function CodDetail({ s, v, now, canEdit, onConfirm }: {
       </div>
 
       <form className="px-4 sm:px-5 pt-5 pb-5 mt-1 border-t border-[#f0e8e2]"
-        onSubmit={(e) => { e.preventDefault(); if (valid && canEdit) onConfirm(r, amt, method, held.count); }}>
-        <p className={cn(smallCaps, 'pt-4')}>Record remittance</p>
-        <div className="mt-2 flex flex-col sm:flex-row gap-2">
-          <label className="relative flex-1 min-w-0">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none">₱</span>
-            <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-label="Amount received" disabled={!canEdit}
-              className="w-full h-11 rounded-lg border border-[#e3d6cc] bg-white pl-7 pr-3 text-[15px] tabular-nums text-[#1d1716] outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 disabled:bg-[#f6f0eb]" />
-          </label>
-          <div role="group" aria-label="Handed over by" className="grid grid-cols-2 gap-1 rounded-lg bg-[#ebe4dd] p-1 sm:w-48 shrink-0">
-            {([['cash', 'Cash'], ['gcash', 'GCash']] as const).map(([k, label]) => (
-              <button key={k} type="button" aria-pressed={method === k} onClick={() => setMethod(k)}
-                className={cn('h-9 rounded-md text-sm transition-colors', method === k ? 'bg-white font-semibold text-[#1d1716] shadow-sm' : 'font-medium text-[#5b4f4b] hover:text-[#1d1716]')}>{label}</button>
-            ))}
-          </div>
+        onSubmit={(e) => { e.preventDefault(); if (canEdit && chosen.length) submit(); }}>
+        <p className={smallCaps}>Record remittance</p>
+        <div role="group" aria-label="Handed over by" className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-[#ebe4dd] p-1 sm:w-48">
+          {(['Cash', 'GCash'] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={method === k} onClick={() => setMethod(k)}
+              className={cn('h-9 rounded-md text-sm transition-colors', method === k ? 'bg-white font-semibold text-[#1d1716] shadow-sm' : 'font-medium text-[#5b4f4b] hover:text-[#1d1716]')}>{k}</button>
+          ))}
         </div>
-        <p className={cn('mt-2 text-sm', !valid ? 'text-primary' : diff === 0 ? 'text-[#1f6b3f]' : diff < 0 ? 'text-primary' : 'text-primary')}>
-          {!valid ? 'Enter the amount received.' : diff === 0 ? 'Matches expected' : diff < 0 ? `${peso(-diff)} short — the rest stays with the rider` : `${peso(diff)} over expected`}
+        <p className={cn('mt-2 text-sm', rest === 0 ? 'text-[#1f6b3f]' : 'text-primary')}>
+          {rest === 0 ? 'Covers everything the rider holds' : `${pesos(rest)} stays with the rider`}
         </p>
-        <button type="submit" disabled={!valid || !canEdit}
+        <button type="submit" disabled={!canEdit || !chosen.length || create.isPending}
           className="mt-3 w-full h-11 rounded-lg bg-[#d6202a] text-sm font-semibold text-white hover:bg-primary disabled:bg-[#efa4a8]">
-          Confirm {valid ? (amt % 1 ? peso(amt) : pesoShort(amt)) : ''} received
+          Confirm {chosen.length ? pesos(amountCents) : ''} received
         </button>
         {!canEdit && <p className="mt-2 text-xs text-gray-500">You need the riders.edit permission to record remittances.</p>}
       </form>
