@@ -5,12 +5,17 @@
 // placeOrder persists the order with server-authoritative totals and decrements stock;
 // each transition validates the move, writes an OrderEvent + timestamp + one audit row.
 // Delivery orders need a rider before going out; assigning one is not a status change.
+import { z } from 'zod';
 import { prisma } from '../lib/db';
 import type { Prisma } from '../prisma/generated/client';
 import type { SessionUser } from '../lib/auth/session';
 import type { OrderStatus, RiderStatus, UserStatus } from '../prisma/generated/enums';
 import { forbidden, invalid, notFound } from './access/shared';
 import { snapshotAddress } from './addresses';
+import { addressLine } from '../lib/address-line';
+import { customerCanCancel } from '../lib/orders/cancel-window';
+import { effectiveSetting } from '../lib/settings/effective';
+import type { CustomerOrder } from '../types/customer-order';
 import { assertOrderable, assertWithinShopLimits } from './order-guards';
 import { placeOrderSchema, type PlaceOrderInput } from '../schema/orders';
 import { priceOrder, type PricedOrder } from '../lib/orders/pricing';
@@ -25,6 +30,7 @@ import {
   assertOwnKey,
   branchHasPin,
   createOrderRow,
+  findCustomerOrderRow,
   findDispatchRow,
   findOrderById,
   findOrderByKey,
@@ -37,6 +43,7 @@ import {
   setOrderRiderRow,
   setOrderStatusRow,
   writeOrderAudit,
+  type CustomerOrderRow,
   type OrderRow,
 } from '../prisma/helper/order';
 
@@ -259,15 +266,90 @@ export async function getOrder(actor: SessionUser, id: string): Promise<OrderRow
   return order;
 }
 
-/** Customer reads, scoped to the signed-in customer. */
-export async function listMyOrders(customer: SessionUser): Promise<OrderRow[]> {
+// ---- Customer's own orders. Every read and write is scoped to the signed-in customer. ----
+
+const cancelWindow = async (db: Parameters<typeof effectiveSetting>[0], branchId: string) =>
+  String(await effectiveSetting(db, 'cancelWindowStatus', branchId));
+
+/** Picks each field by name: what is not listed here never reaches the customer. */
+function toCustomerOrder(row: CustomerOrderRow, window: string): CustomerOrder {
+  const address = row.deliveryAddress as { label?: string; line?: string; landmark?: string } | null;
+  const riderName = row.fulfillment === 'delivery' && row.status !== 'cancelled' ? row.rider?.user.name : undefined;
+  return {
+    id: row.id,
+    number: row.number,
+    fulfillment: row.fulfillment,
+    status: row.status,
+    paymentMethod: row.paymentMethod,
+    paymentStatus: row.paymentStatus,
+    slot: row.slot,
+    deliveryAddress: address ? { label: address.label ?? null, line: address.line ?? '', landmark: address.landmark ?? null } : null,
+    subtotalCents: row.subtotalCents,
+    storeDiscountCents: row.storeDiscountCents,
+    specialDiscountCents: row.specialDiscountCents,
+    cutFeesCents: row.cutFeesCents,
+    deliveryFeeCents: row.deliveryFeeCents,
+    totalCents: row.totalCents,
+    refundedCents: row.refundedCents,
+    pickupPin: row.pickupPin,
+    cancelReason: row.cancelReason,
+    placedAt: row.placedAt.toISOString(),
+    customerName: `${row.customer.firstName} ${row.customer.lastName}`,
+    branch: { name: row.branch.name, phone: row.branch.phone, address: row.branch.address ? addressLine(row.branch.address) : null },
+    riderFirstName: riderName?.trim().split(/\s+/)[0] || null,
+    canCancel: customerCanCancel(window, row.status),
+    orderItems: row.orderItems,
+    orderEvents: row.orderEvents.map((e) => ({ toStatus: e.toStatus, createdAt: e.createdAt.toISOString() })),
+  };
+}
+
+export async function listMyOrders(customer: SessionUser): Promise<CustomerOrder[]> {
   const customerId = await resolveCustomerId(customer.id);
   if (!customerId) return [];
-  return listCustomerOrderRows(customerId);
+  const rows = await listCustomerOrderRows(customerId);
+  const branchIds = [...new Set(rows.map((r) => r.branchId))];
+  const windows = new Map(await Promise.all(branchIds.map(async (id) => [id, await cancelWindow(prisma, id)] as const)));
+  return rows.map((row) => toCustomerOrder(row, windows.get(row.branchId)!));
 }
-export async function getMyOrder(customer: SessionUser, id: string): Promise<OrderRow> {
+
+/** The order, or 404 when it is missing, is another customer's, or the id is not an id at all. */
+async function ownOrderRow(customer: SessionUser, id: string): Promise<CustomerOrderRow> {
   const customerId = await resolveCustomerId(customer.id);
-  const order = await findOrderById(id);
-  if (!order || !customerId || order.customerId !== customerId) throw notFound('Order');
-  return order;
+  const row = customerId && z.uuid().safeParse(id).success ? await findCustomerOrderRow(id) : null;
+  if (!row || row.customerId !== customerId) throw notFound('Order');
+  return row;
+}
+
+export async function getMyOrder(customer: SessionUser, id: string): Promise<CustomerOrder> {
+  const row = await ownOrderRow(customer, id);
+  return toCustomerOrder(row, await cancelWindow(prisma, row.branchId));
+}
+
+/**
+ * A customer cancels their own order, only while the shop's cancel window allows it. Separate from the staff
+ * cancelOrder, which may cancel any open order. Stock goes back once: the status is re-read under the row lock.
+ */
+export async function cancelOwnOrder(customer: SessionUser, id: string, reason?: string): Promise<CustomerOrder> {
+  await ownOrderRow(customer, id);
+  const order = (await findOrderById(id))!;
+  const from = await prisma.$transaction(async (tx) => {
+    const locked = await lockOrderStatus(tx, id);
+    if (!locked || !customerCanCancel(await cancelWindow(tx, order.branchId), locked)) {
+      throw invalid('status', 'This order can no longer be cancelled. Please call the branch.');
+    }
+    await restoreStockRow(tx, order, customer.id);
+    const note = reason ? `Cancelled by customer: ${reason}` : 'Cancelled by customer';
+    await setOrderStatusRow(tx, { id, from: locked, to: 'cancelled', userId: customer.id, reason: note });
+    return locked;
+  });
+  await writeOrderAudit({
+    userId: customer.id,
+    action: 'status_cancelled',
+    entityId: id,
+    branchId: order.branchId,
+    detail: `Order ${order.number}: ${from} -> cancelled by the customer`,
+    oldValues: { status: from },
+    newValues: { status: 'cancelled' },
+  });
+  return getMyOrder(customer, id);
 }

@@ -53,3 +53,8 @@ export type OrderTransitionInput = z.infer<typeof orderTransitionSchema>;
 
 export const assignRiderSchema = z.strictObject({ riderId: z.string().uuid('Choose a rider') });
 export type AssignRiderInput = z.infer<typeof assignRiderSchema>;
+
+// A customer cancelling their own order.
+export const CANCEL_REASONS = ['Changed my mind', 'Ordered by mistake', 'Delivery takes too long', 'Want to change items'] as const;
+export const cancelOwnOrderSchema = z.strictObject({ reason: z.enum(CANCEL_REASONS).optional() });
+export type CancelReason = (typeof CANCEL_REASONS)[number];

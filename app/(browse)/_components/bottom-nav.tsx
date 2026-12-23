@@ -17,7 +17,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Shop"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="grid grid-cols-5">
         {SHOP_LINKS.map(({ href, label, icon: Icon }) => {

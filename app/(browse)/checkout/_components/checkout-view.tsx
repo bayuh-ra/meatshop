@@ -4,7 +4,8 @@
 
 import { useReducer, useState } from 'react';
 import Link from 'next/link';
-import { Bike, CircleCheck, Store } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Bike, Store } from 'lucide-react';
 import { FormDialog } from '@/components/forms/form-dialog';
 import { CustomerAddressForm } from '@/components/shopper/address-form';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,7 @@ import { cartCount, clearCart, lineKey } from '@/contexts/cart';
 import { useAddresses } from '@/hooks/use-addresses';
 import { quoteLines, useCartLines, useCartReady } from '@/hooks/use-cart';
 import { useFormDialog } from '@/hooks/use-form-dialog';
-import { usePlaceOrder, type OrderRow } from '@/hooks/use-orders';
+import { usePlaceOrder, type CustomerOrder } from '@/hooks/use-orders';
 import { useQuote } from '@/hooks/use-quote';
 import { useSlots } from '@/hooks/use-slots';
 import { refusalMessage } from '@/lib/api-client';
@@ -56,11 +57,13 @@ export function CheckoutView({ options }: { options: CheckoutOptions }) {
 
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const place = usePlaceOrder();
+  const router = useRouter();
   const [sending, setSending] = useState(false);
   const [, reread] = useReducer((n: number) => n + 1, 0);
-  const [placed, setPlaced] = useState<OrderRow>();
+  const [placed, setPlaced] = useState<CustomerOrder>();
 
-  if (placed) return <Placed order={placed} branchName={branch.name} />;
+  // The order page shows the confirmation and PIN, and still does after a reload.
+  if (placed) return <p className="py-16 text-center text-muted-foreground" role="status">Order {placed.number} placed. Opening it…</p>;
   if (!ready) return <p className="py-16 text-center text-muted-foreground">Loading your cart…</p>;
 
   // Sent from this tab and never answered, so the order may or may not exist. Read on every render.
@@ -69,11 +72,11 @@ export function CheckoutView({ options }: { options: CheckoutOptions }) {
   const send = async (input: PlaceOrderInput) => {
     setSending(true);
     try {
-      const order = await sendAttempt<OrderRow>(tabStorage, input, place.mutateAsync);
+      const order = await sendAttempt<CustomerOrder>(tabStorage, input, place.mutateAsync);
       setPlaced(order);
       // Anything added since the order was first sent stays in the cart.
       if (sameCart(input.lines, lines)) clearCart();
-      window.scrollTo(0, 0);
+      router.replace(`/my-orders/${order.id}?placed=1`);
     } catch {
       // The message is shown from place.error; what was refused may have changed, so ask again.
       void slots.refetch();
@@ -301,26 +304,6 @@ function Sum({ label, cents }: { label: string; cents: number }) {
     <div className="flex justify-between gap-2">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="tabular-nums">{money(cents)}</dd>
-    </div>
-  );
-}
-
-function Placed({ order, branchName }: { order: OrderRow; branchName: string }) {
-  const delivery = order.fulfillment === 'delivery';
-  return (
-    <div className="mx-auto max-w-md py-10 text-center">
-      <CircleCheck className="mx-auto h-14 w-14 text-emerald-600" aria-hidden />
-      <h1 className="mt-3 text-2xl font-semibold text-brand-ink">Order placed</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{branchName} has your order.</p>
-      <dl className={cn(CARD, 'mt-5 space-y-2 text-left text-sm')}>
-        <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Order number</dt><dd className="font-semibold">{order.number}</dd></div>
-        <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{delivery ? 'Delivery time' : 'Pickup time'}</dt><dd className="text-right">{order.slot}</dd></div>
-        <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{delivery ? 'Pay the rider' : 'Pay at the counter'}</dt><dd className="font-bold tabular-nums">{money(order.totalCents)}</dd></div>
-        <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{delivery ? 'Delivery PIN (give it to the rider)' : 'Pickup PIN'}</dt><dd className="font-semibold tracking-widest">{order.pickupPin}</dd></div>
-      </dl>
-      <Link href="/" className="mt-6 inline-flex h-12 items-center rounded-lg bg-primary px-8 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
-        Continue shopping
-      </Link>
     </div>
   );
 }

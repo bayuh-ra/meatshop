@@ -5,8 +5,8 @@ import { SHOP_BRANCH_COOKIE } from '@/schema/shop';
 import { resolveShopBranch } from '@/services/shop';
 import { requireAcceptanceGate } from '@/app/(browse)/_lib/require-acceptance';
 
-// Jovanne's Meat Shop customer website: orders and account (still on demo data).
-// Browsing, cart and checkout are real and live in app/(browse).
+// Jovanne's Meat Shop customer website: account pages (still on demo data).
+// Browsing, cart, checkout and orders are real and live in app/(browse).
 export const viewport = shopViewport;
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {

@@ -1,13 +1,14 @@
 import { requireCustomer } from '../../../lib/auth/session';
 import { withApi } from '../../../lib/http';
-import { listMyOrders, placeOrder } from '../../../services/orders';
+import { getMyOrder, listMyOrders, placeOrder } from '../../../services/orders';
 
 // A customer places their own order. Totals are recomputed server-side; the body never carries prices.
 export const POST = withApi(async (req) => {
   const actor = await requireCustomer();
   const body = await req.json().catch(() => ({}));
-  const order = await placeOrder(actor, body);
-  return Response.json({ order }, { status: 201 });
+  const { id } = await placeOrder(actor, body);
+  // Answer with what a customer may see, not the stored row.
+  return Response.json({ order: await getMyOrder(actor, id) }, { status: 201 });
 });
 
 // The logged-in customer's own orders, newest first.

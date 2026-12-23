@@ -165,8 +165,32 @@ export function listOrderRows(filter: { branchId?: string; status?: OrderStatus 
   return prisma.order.findMany({ where: { branchId: filter.branchId, status: filter.status }, include: orderInclude, orderBy: { placedAt: 'desc' } });
 }
 
-export function listCustomerOrderRows(customerId: string): Promise<OrderRow[]> {
-  return prisma.order.findMany({ where: { customerId }, include: orderInclude, orderBy: { placedAt: 'desc' } });
+// What a customer's own screens read. A select, not an include: a new column stays private until it is listed here.
+const customerOrderSelect = {
+  id: true, number: true, branchId: true, customerId: true, fulfillment: true, status: true, paymentMethod: true, paymentStatus: true,
+  deliveryAddress: true, slot: true, subtotalCents: true, storeDiscountCents: true, specialDiscountCents: true, cutFeesCents: true,
+  deliveryFeeCents: true, totalCents: true, refundedCents: true, pickupPin: true, cancelReason: true, placedAt: true,
+  customer: { select: { firstName: true, lastName: true } },
+  branch: { select: { name: true, phone: true, address: true } },
+  rider: { select: { user: { select: { name: true } } } },
+  orderItems: {
+    orderBy: { id: 'asc' },
+    select: {
+      id: true, productName: true, quantity: true, soldByWeight: true, estWeightG: true, actualWeightG: true,
+      unitPriceCents: true, lineSubtotalCents: true, cutName: true, cutFeeCents: true, note: true,
+    },
+  },
+  // Status changes only: rider and edit events carry staff notes, and no event's author or note is read.
+  orderEvents: { where: { type: 'status_change' }, orderBy: { createdAt: 'asc' }, select: { toStatus: true, createdAt: true } },
+} satisfies Prisma.OrderSelect;
+export type CustomerOrderRow = Prisma.OrderGetPayload<{ select: typeof customerOrderSelect }>;
+
+export function listCustomerOrderRows(customerId: string): Promise<CustomerOrderRow[]> {
+  return prisma.order.findMany({ where: { customerId }, select: customerOrderSelect, orderBy: { placedAt: 'desc' } });
+}
+
+export function findCustomerOrderRow(id: string): Promise<CustomerOrderRow | null> {
+  return prisma.order.findUnique({ where: { id }, select: customerOrderSelect });
 }
 
 /**
