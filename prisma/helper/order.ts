@@ -190,3 +190,9 @@ export async function writeOrderAudit(data: {
     },
   });
 }
+
+/** True when the branch's address has a map pin, so delivery distance can be measured. */
+export async function branchHasPin(branchId: string): Promise<boolean> {
+  const branch = await prisma.branch.findUnique({ where: { id: branchId }, select: { addressId: true } });
+  return !!branch?.addressId;
+}

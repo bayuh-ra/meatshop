@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['tests/db/**/*.test.ts'],
+    include: ['tests/db/**/*.test.ts', 'services/__tests__/**/*.db.test.ts'],
     setupFiles: ['tests/db/setup.ts'],
     fileParallelism: false,
     testTimeout: 30_000,

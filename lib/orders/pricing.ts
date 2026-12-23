@@ -9,11 +9,13 @@
 //   * Cut fee from the chosen CutOption: per_piece x qty, per_kg x weightKg, free = 0.
 //   * The Discount table and special-discount programs are NOT applied in v1
 //     (store/special/line discounts = 0); deferred to a later slice.
-//   * Delivery fee uses the innermost active DeliveryZone's flat/base fee only
-//     (no distance maths or surcharges); free-above threshold is honoured.
+//   * Delivery fee follows the innermost active DeliveryZone containing the distance
+//     from the branch address to the order's pin (rules in ./delivery-fee.ts; no
+//     surcharges). Out-of-area and below-minimum orders are only flagged here.
 import type { Prisma, PrismaClient } from '../../prisma/generated/client';
 import { invalid, notFound } from '../../services/access/shared';
 import type { PlaceOrderInput } from '../../schema/orders';
+import { computeDeliveryFee, haversineKm, type DeliveryFee } from './delivery-fee';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -46,6 +48,22 @@ export interface PricedOrder {
   cutFeesCents: number;
   deliveryFeeCents: number;
   totalCents: number;
+  /** False when a delivery order is outside every active zone of the branch. Pickup is always true. */
+  deliverable: boolean;
+  /** True when the subtotal is under the matched zone's minimum order. */
+  belowMinOrder: boolean;
+}
+
+/** Km from the branch's address to the order's pin, or null when either has no coordinates. */
+async function deliveryDistanceKm(db: Db, input: PlaceOrderInput): Promise<number | null> {
+  const { lat, lng } = input.deliveryAddress ?? {};
+  if (lat === undefined || lng === undefined) return null;
+  const branch = await db.branch.findUnique({
+    where: { id: input.branchId },
+    select: { address: { select: { latitude: true, longitude: true } } },
+  });
+  if (!branch?.address) return null;
+  return haversineKm({ lat: Number(branch.address.latitude), lng: Number(branch.address.longitude) }, { lat, lng });
 }
 
 export async function priceOrder(db: Db, input: PlaceOrderInput): Promise<PricedOrder> {
@@ -106,23 +124,19 @@ export async function priceOrder(db: Db, input: PlaceOrderInput): Promise<Priced
     cutFeesCents += cutFeeCents;
   }
 
-  let deliveryFeeCents = 0;
-  let deliveryZoneId: string | null = null;
+  let delivery: DeliveryFee = { deliveryFeeCents: 0, deliveryZoneId: null, deliverable: true, belowMinOrder: false };
   if (input.fulfillment === 'delivery') {
-    const zone = await db.deliveryZone.findFirst({
-      where: { branchId: input.branchId, isActive: true },
-      orderBy: { radiusKm: 'asc' },
-    });
-    if (zone) {
-      deliveryZoneId = zone.id;
-      deliveryFeeCents = zone.feeModel === 'flat' ? (zone.flatFeeCents ?? 0) : (zone.baseFeeCents ?? zone.flatFeeCents ?? 0);
-      if (zone.freeAboveCents != null && subtotalCents >= zone.freeAboveCents) deliveryFeeCents = 0;
-    }
+    const zones = await db.deliveryZone.findMany({ where: { branchId: input.branchId, isActive: true } });
+    delivery = computeDeliveryFee(
+      zones.map((z) => ({ ...z, fromKm: Number(z.fromKm), radiusKm: Number(z.radiusKm) })),
+      { distanceKm: await deliveryDistanceKm(db, input), subtotalCents },
+    );
   }
+  const { deliveryFeeCents, deliveryZoneId, deliverable, belowMinOrder } = delivery;
 
   const storeDiscountCents = 0;
   const specialDiscountCents = 0;
   const totalCents = subtotalCents + cutFeesCents + deliveryFeeCents - storeDiscountCents - specialDiscountCents;
 
-  return { items, deliveryZoneId, prepMinutes, subtotalCents, storeDiscountCents, specialDiscountCents, cutFeesCents, deliveryFeeCents, totalCents };
+  return { items, deliveryZoneId, prepMinutes, subtotalCents, storeDiscountCents, specialDiscountCents, cutFeesCents, deliveryFeeCents, totalCents, deliverable, belowMinOrder };
 }

@@ -8,7 +8,7 @@ const { envMock, sendNotification, setVapidDetails, listSubscriptions, deleteSub
   deleteSubscription: vi.fn(),
 }));
 vi.mock('../../lib/env', () => ({ env: envMock }));
-vi.mock('web-push', () => ({ default: { setVapidDetails, sendNotification } }));
+vi.mock('web-push', () => ({ setVapidDetails, sendNotification }));
 vi.mock('../../lib/db', () => ({ prisma: {} }));
 vi.mock('../../prisma/helper/push', () => ({
   listSubscriptions: (u: string) => listSubscriptions(u),
