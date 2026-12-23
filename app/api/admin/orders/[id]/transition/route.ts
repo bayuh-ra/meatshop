@@ -1,5 +1,6 @@
 import { requirePermission } from '../../../../../../lib/rbac/can';
 import { withApi } from '../../../../../../lib/http';
+import { idSchema } from '../../../../../../schema/access';
 import { orderTransitionSchema } from '../../../../../../schema/orders';
 import { cancelOrder, confirmOrder, markCollected, markDelivered, markFailedDelivery, markOutForDelivery, markReady } from '../../../../../../services/orders';
 
@@ -8,7 +9,7 @@ type Ctx = { params: Promise<{ id: string }> };
 // Staff moves an order along the lifecycle. The service validates the transition.
 export const POST = withApi(async (req, { params }: Ctx) => {
   const actor = await requirePermission('orders', 'update');
-  const { id } = await params;
+  const id = idSchema.parse((await params).id);
   const { to, reason } = orderTransitionSchema.parse(await req.json().catch(() => ({})));
   switch (to) {
     case 'confirm':

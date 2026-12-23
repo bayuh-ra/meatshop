@@ -59,6 +59,12 @@ describe('/api/admin/orders', () => {
     expect(confirmOrder).toHaveBeenCalledWith(ADMIN, ID);
   });
 
+  it('POST transition rejects a malformed order id (400) and calls no service', async () => {
+    const res = await transition('nope', { to: 'confirm' });
+    expect(res.status).toBe(400);
+    expect(confirmOrder).not.toHaveBeenCalled();
+  });
+
   it('POST transition maps ready, failed (with reason) and collected', async () => {
     expect((await transition(ID, { to: 'ready' })).status).toBe(200);
     expect(markReady).toHaveBeenCalledWith(ADMIN, ID);

@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/common';
 import { MapView, type MapLine, type MapMarker } from '@/components/map-view';
 import { BRAND } from '@/components/brand';
 import { AssignRiderDialog } from '@/components/delivery/assign-rider-dialog';
-import { activeJobs, riderCandidates } from '@/components/delivery/ranking';
+import { activeJobs, riderBlocked, riderCandidates } from '@/components/delivery/ranking';
 import { useNow } from '@/components/delivery/helpers';
 import { useAssignRider } from '@/hooks/use-dispatch';
 import { useOrders, useTransitionOrder, type OrderRow } from '@/hooks/use-orders';
@@ -260,7 +260,7 @@ function Board({ branch, branches, onBranch, canUpdate, initialOrders, initialRi
                 <ul className="space-y-3">
                   {shown.map((j) => (
                     <li key={j.o.id}>
-                      <OrderCard j={j} max={max} riderLoad={j.rider ? activeJobs(orders, j.rider.id).length : 0} canUpdate={canUpdate} busy={busyNow}
+                      <OrderCard j={j} max={max} riderLoad={j.rider ? activeJobs(orders, j.rider.id).length : 0} canUpdate={canUpdate} busy={busyNow} blocked={riderBlocked(roster, j.o)}
                         onAssign={() => setPickFor(j.o.id)} onDispatch={() => move(j.o, 'out_for_delivery')} onDelivered={() => move(j.o, 'delivered')} />
                     </li>
                   ))}
@@ -352,8 +352,8 @@ function ColdBar({ cold, limit }: { cold: number; limit: number }) {
   );
 }
 
-function OrderCard({ j, max, riderLoad, canUpdate, busy, onAssign, onDispatch, onDelivered }: {
-  j: Job; max: number; riderLoad: number; canUpdate: boolean; busy: boolean; onAssign: () => void; onDispatch: () => void; onDelivered: () => void;
+function OrderCard({ j, max, riderLoad, canUpdate, busy, blocked, onAssign, onDispatch, onDelivered }: {
+  j: Job; max: number; riderLoad: number; canUpdate: boolean; busy: boolean; blocked: boolean; onAssign: () => void; onDispatch: () => void; onDelivered: () => void;
 }) {
   const { o, kind } = j;
   const isLate = kind === 'road' && j.late > 0;
@@ -439,8 +439,14 @@ function OrderCard({ j, max, riderLoad, canUpdate, busy, onAssign, onDispatch, o
               {o.riderId ? 'Reassign rider' : 'Assign rider'}
             </button>
           )}
+          {kind === 'pickup' && blocked && (
+            <button type="button" onClick={onAssign} disabled={busy}
+              className="h-11 px-4 rounded-xl bg-[#d6202a] text-sm font-semibold text-white hover:bg-primary transition-colors disabled:opacity-50">
+              Reassign rider
+            </button>
+          )}
           {(kind === 'pickup' || (failed && o.riderId)) && (
-            <button type="button" onClick={onDispatch} disabled={busy} className={cn(darkBtn, 'flex-1')}>
+            <button type="button" onClick={onDispatch} disabled={busy || blocked} className={cn(darkBtn, 'flex-1')}>
               Handed over · out for delivery
             </button>
           )}

@@ -20,6 +20,17 @@ type Job = { riderId: string | null; status: OrderStatus };
 export const activeJobs = <T extends Job>(orders: T[], riderId: string): T[] =>
   orders.filter((o) => o.riderId === riderId && (o.status === 'ready' || o.status === 'out_for_delivery'));
 
+/** True when the order's rider can no longer deliver it. A list that has not loaded flags nothing. */
+export function riderBlocked(
+  riders: { id: string; status: RiderStatus; branchId: string | null }[] | undefined,
+  order: { riderId: string | null; branchId: string },
+): boolean {
+  if (!riders || !order.riderId) return false;
+  const rider = riders.find((r) => r.id === order.riderId);
+  // Not listed means they have left the branch this user can see.
+  return !rider || rider.status === 'suspended' || rider.branchId !== order.branchId;
+}
+
 export type RiderCandidate<R> = { rider: R; load: number; km: number; full: boolean };
 
 /**

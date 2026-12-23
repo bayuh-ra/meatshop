@@ -19,6 +19,12 @@ describe('orderActions', () => {
     expect(keys('ready', 'delivery', 'r1')).toEqual(['out_for_delivery', 'cancel']);
   });
 
+  it('offers a replacement at ready when the assigned rider cannot deliver', () => {
+    const actions = orderActions({ status: 'ready', fulfillment: 'delivery', riderId: 'r1', riderBlocked: true });
+    expect(actions.map((a) => (a.disabled ? `${a.key}(off)` : a.key))).toEqual(['assign', 'out_for_delivery(off)', 'cancel']);
+    expect(actions[0].label).toBe('Reassign rider');
+  });
+
   it('collects a ready pickup order', () => {
     expect(keys('ready', 'pickup')).toEqual(['collected', 'cancel']);
   });

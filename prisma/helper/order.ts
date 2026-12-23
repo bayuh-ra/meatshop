@@ -150,7 +150,10 @@ export async function lockOrderStatus(tx: Prisma.TransactionClient, id: string):
 
 /** The fields that decide dispatch rules. Read after lockOrderStatus so they cannot change underneath. */
 export function findDispatchRow(tx: Prisma.TransactionClient, id: string) {
-  return tx.order.findUniqueOrThrow({ where: { id }, select: { fulfillment: true, riderId: true } });
+  return tx.order.findUniqueOrThrow({
+    where: { id },
+    select: { fulfillment: true, riderId: true, branchId: true, rider: { select: { status: true, user: { select: { status: true, branchId: true } } } } },
+  });
 }
 
 export function findRiderLabel(id: string) {

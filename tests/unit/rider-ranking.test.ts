@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rankByRule, riderCandidates } from '../../components/delivery/ranking';
+import { rankByRule, riderBlocked, riderCandidates } from '../../components/delivery/ranking';
 
 const c = (id: string, km: number, load: number, rating = 0) => ({ id, km, load, rating });
 const ids = (list: { id: string }[]) => list.map((x) => x.id);
@@ -10,6 +10,23 @@ describe('rankByRule', () => {
     expect(ids(rankByRule(list, 'Nearest available'))).toEqual(['near-busy', 'far-free']);
     expect(ids(rankByRule(list, 'Lowest workload'))).toEqual(['far-free', 'near-busy']);
     expect(ids(rankByRule(list, 'Highest rating'))).toEqual(['far-free', 'near-busy']);
+  });
+});
+
+describe('riderBlocked', () => {
+  const riders = [
+    { id: 'ok', status: 'offline' as const, branchId: 'b1' },
+    { id: 'out', status: 'suspended' as const, branchId: 'b1' },
+    { id: 'moved', status: 'online' as const, branchId: 'b2' },
+  ];
+  const on = (riderId: string | null) => ({ riderId, branchId: 'b1' });
+
+  it('flags a suspended, moved or unlisted rider', () => {
+    expect(['out', 'moved', 'unlisted'].map((id) => riderBlocked(riders, on(id)))).toEqual([true, true, true]);
+  });
+
+  it('does not flag an eligible rider, an empty order or a list that has not loaded', () => {
+    expect([riderBlocked(riders, on('ok')), riderBlocked(riders, on(null)), riderBlocked(undefined, on('out'))]).toEqual([false, false, false]);
   });
 });
 

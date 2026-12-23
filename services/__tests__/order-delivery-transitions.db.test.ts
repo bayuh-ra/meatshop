@@ -248,6 +248,37 @@ describe('who may be assigned', () => {
   });
 });
 
+describe('an assigned rider who can no longer deliver', () => {
+  const suspend = (id: string) => prisma.rider.update({ where: { id }, data: { status: 'suspended' } });
+  const move = async (id: string) => {
+    const { userId } = await prisma.rider.findUniqueOrThrow({ where: { id }, select: { userId: true } });
+    await prisma.user.update({ where: { id: userId }, data: { branchId: otherBranchId } });
+  };
+
+  it.each([['suspended', suspend], ['moved to another branch', move]] as const)('is not sent out once %s, and can be replaced at ready', async (_why, spoil) => {
+    const id = await ready();
+    const gone = await makeRider(`G${crypto.randomUUID().slice(0, 6)}`);
+    await assignRider(staff, id, gone);
+    await spoil(gone);
+
+    expect(await status(markOutForDelivery(staff, id))).toBe(400);
+    expect((await getOrder(staff, id)).status).toBe('ready');
+
+    expect(await assignRider(staff, id, riderB)).toMatchObject({ status: 'ready', riderId: riderB });
+    expect((await riderEvents(id)).map((e) => e.note)).toContain('Rider reassigned: ZZ Rider B (ZZ-B)');
+    expect((await markOutForDelivery(staff, id)).status).toBe('out_for_delivery');
+  });
+});
+
+describe('reading one order', () => {
+  it('hides another branch\'s order from branch staff', async () => {
+    const id = await place();
+    const outsider: SessionUser = { ...staff, userType: 'branch_staff', branchId: otherBranchId };
+    expect(await status(getOrder(outsider, id))).toBe(404);
+    expect((await getOrder({ ...outsider, branchId }, id)).id).toBe(id);
+  });
+});
+
 describe('failed delivery', () => {
   it('records the reason and keeps the stock out through a re-dispatch', async () => {
     const id = await outForDelivery();

@@ -56,6 +56,7 @@ export const DEFAULT_ROLES: { name: string; scope: RoleScopeKey; grants: Grants 
       inventory: ["create", "read", "update"],
       suppliers: ["read"],
       orders: ["read", "update"],
+      riders: ["read"],
       refunds: ["create", "read"],
       discounts: ["create", "read", "update"],
       special_discounts: ["read", "update"],
@@ -67,7 +68,7 @@ export const DEFAULT_ROLES: { name: string; scope: RoleScopeKey; grants: Grants 
   {
     name: "Order Desk",
     scope: "own_branch",
-    grants: { orders: ["read", "update"], inventory: ["read"], branch_products: ["read"] },
+    grants: { orders: ["read", "update"], riders: ["read"], inventory: ["read"], branch_products: ["read"] },
   },
   { name: "Butcher / Packer", scope: "own_branch", grants: { orders: ["read", "update"] } },
   { name: "Rider", scope: "own_branch", grants: { orders: ["read", "update"] } },
