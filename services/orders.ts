@@ -47,6 +47,8 @@ async function resolveCustomerId(userId: string): Promise<string | null> {
  */
 async function assertCanDeliver(input: PlaceOrderInput, priced: PricedOrder): Promise<void> {
   if (input.fulfillment !== 'delivery') return;
+  // The rider only collects for COD, so this order would be delivered without anyone taking the money.
+  if (input.paymentMethod === 'pay_at_pickup') throw invalid('paymentMethod', 'Pay at pickup is for pickup orders only');
   const { lat, lng } = input.deliveryAddress ?? {};
   if ((lat === undefined || lng === undefined) && (await branchHasPin(input.branchId))) {
     throw invalid('deliveryAddress', 'Set a map pin on the delivery address');

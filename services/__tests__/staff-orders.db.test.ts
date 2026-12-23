@@ -43,7 +43,8 @@ async function stock(): Promise<number> {
 }
 
 async function refused(p: Promise<unknown>): Promise<HttpError> {
-  const err = await p.then(() => null, (e: unknown) => e);
+  // An order that should have been refused is still tracked, so cleanup can remove it.
+  const err = await p.then((o) => { orderIds.push((o as { id: string }).id); return null; }, (e: unknown) => e);
   expect(err).toBeInstanceOf(HttpError);
   return err as HttpError;
 }
@@ -141,6 +142,7 @@ describe('createStaffOrder', () => {
     ['below the minimum', { lines: 'one' }, 'lines'],
     ['an unknown customer', { customerId: '00000000-0000-4000-8000-0000000000aa' }, 'customerId'],
     ['a price from the client', { totalCents: 1 }, 'order'],
+    ['pay at pickup on a delivery', { paymentMethod: 'pay_at_pickup' }, 'paymentMethod'],
   ])('refuses %s and leaves stock alone', async (_name, over, field) => {
     const before = await stock();
     const patch = (over as { lines?: unknown }).lines === 'one' ? { lines: [{ productId, qty: 1 }] } : over;

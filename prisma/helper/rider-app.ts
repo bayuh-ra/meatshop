@@ -75,6 +75,11 @@ export function insertProof(tx: Prisma.TransactionClient, data: Prisma.ProofOfDe
   return tx.proofOfDelivery.create({ data, select: { orderId: true } });
 }
 
+/** True when a saved proof of delivery points at this stored image. */
+export async function isProofImageUsed(key: string): Promise<boolean> {
+  return (await prisma.proofOfDelivery.count({ where: { OR: [{ photoKey: key }, { signatureKey: key }] } })) > 0;
+}
+
 /** Delivered trips since a date, newest first. */
 export function findDeliveredTrips(riderId: string, since: Date): Promise<JobRow[]> {
   return prisma.order.findMany({

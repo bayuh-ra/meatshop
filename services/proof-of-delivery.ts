@@ -2,7 +2,7 @@
 // same transaction that marks the order delivered.
 import type { RiderActor } from '../lib/auth/rider';
 import { deletePodPhoto, uploadPodPhoto, type PhotoType } from '../lib/storage';
-import { findPickupPin, insertProof } from '../prisma/helper/rider-app';
+import { findPickupPin, insertProof, isProofImageUsed } from '../prisma/helper/rider-app';
 import type { ProofInput } from '../schema/rider-app';
 import { invalid } from './access/shared';
 import { markDelivered } from './orders';
@@ -41,8 +41,19 @@ export async function deliverWithProof(me: RiderActor, orderId: string, input: P
       });
     });
   } catch (err) {
-    // Nothing was written, so the image would be left orphaned.
-    if (key) await deletePodPhoto(key).catch((e) => console.error('[pod] failed to remove unused image', e));
+    if (key) await discardUnusedImage(key);
     throw err;
+  }
+}
+
+/**
+ * Removes an upload that no proof points at. A failure can also come after the commit (the audit row,
+ * a dropped connection), so the image is kept unless the database confirms it is unused.
+ */
+async function discardUnusedImage(key: string): Promise<void> {
+  try {
+    if (!(await isProofImageUsed(key))) await deletePodPhoto(key);
+  } catch (e) {
+    console.error('[pod] kept or failed to remove image', key, e);
   }
 }

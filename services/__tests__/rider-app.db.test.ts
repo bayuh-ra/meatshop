@@ -14,6 +14,18 @@ vi.mock('../../lib/auth/session', async () => {
   };
 });
 vi.mock('../../lib/email/send', () => ({ sendEmail: vi.fn().mockResolvedValue(undefined) }));
+// Lets one test break the audit write that runs after a transition has committed.
+const audit = vi.hoisted(() => ({ fail: false }));
+vi.mock('../../prisma/helper/order', async (actual) => {
+  const real = await actual<typeof import('../../prisma/helper/order')>();
+  return {
+    ...real,
+    writeOrderAudit: async (data: Parameters<typeof real.writeOrderAudit>[0]) => {
+      if (audit.fail) throw new Error('connection dropped');
+      return real.writeOrderAudit(data);
+    },
+  };
+});
 const storage = vi.hoisted(() => ({ upload: vi.fn(), remove: vi.fn() }));
 vi.mock('../../lib/storage', async (actual) => ({
   ...(await actual<typeof import('../../lib/storage')>()),
@@ -71,9 +83,9 @@ async function makeRider(suffix: string): Promise<TestRider> {
 }
 
 /** A ready delivery order offered to the rider. */
-async function offered(rider: TestRider, paymentMethod: 'cod' | 'pay_at_pickup' = 'cod'): Promise<string> {
+async function offered(rider: TestRider): Promise<string> {
   const order = await placeOrder(customer, {
-    idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'delivery', paymentMethod,
+    idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'delivery', paymentMethod: 'cod',
     slot: 'Today 2:00-3:00 PM', deliveryAddress: { line: 'Purok 3, Dawis, Digos City' }, lines: [{ productId, qty: 2 }],
   });
   orderIds.push(order.id);
@@ -82,8 +94,8 @@ async function offered(rider: TestRider, paymentMethod: 'cod' | 'pay_at_pickup' 
   await assignRider(staff, order.id, rider.id);
   return order.id;
 }
-async function outForDelivery(rider: TestRider, paymentMethod: 'cod' | 'pay_at_pickup' = 'cod'): Promise<string> {
-  const id = await offered(rider, paymentMethod);
+async function outForDelivery(rider: TestRider): Promise<string> {
+  const id = await offered(rider);
   await ok(postAccept, id, rider);
   await ok(postPickup, id, rider);
   return id;
@@ -141,6 +153,7 @@ beforeAll(async () => {
 beforeEach(() => {
   storage.upload.mockReset().mockImplementation(async () => `pod/${crypto.randomUUID()}.jpg`);
   storage.remove.mockReset().mockResolvedValue(undefined);
+  audit.fail = false;
 });
 
 afterAll(async () => {
@@ -250,7 +263,7 @@ describe('proof of delivery', () => {
   });
 
   it('takes the PIN only when it matches the order', async () => {
-    const id = await outForDelivery(a, 'pay_at_pickup');
+    const id = await outForDelivery(a);
     const { pickupPin } = await order(id);
     const wrong = pickupPin === '111111' ? '222222' : '111111';
     const bad = await call(postProof, a, id, proofForm({ method: 'pin', pin: wrong, cashCollectedCents: String((await order(id)).amountDueCents) }));
@@ -295,6 +308,17 @@ describe('proof of delivery', () => {
     await ok(postProof, id, a, form());
     expect((await call(postProof, a, id, form())).status).toBe(400);
     expect(storage.upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the image when something fails after the delivery was already saved', async () => {
+    const id = await outForDelivery(a);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    audit.fail = true;
+    const res = await call(postProof, a, id, proofForm({ method: 'photo', cashCollectedCents: '29000' }, { photo: JPEG }));
+    logged.mockRestore();
+    expect(res.status).toBe(500);
+    expect(await order(id)).toMatchObject({ status: 'delivered', proofOfDelivery: { method: 'photo' } });
+    expect(storage.remove).not.toHaveBeenCalled();
   });
 
   it('writes one proof and removes the spare photo when two submits race', async () => {

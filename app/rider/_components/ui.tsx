@@ -58,7 +58,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
   );
 }
 
-/** Yes/no confirmation (SOS, End shift, Sign out). */
+/** Yes/no confirmation (Log out). */
 export function Confirm({ open, onOpenChange, title, body, confirm, onConfirm, tone = 'red' }: {
   open: boolean; onOpenChange: (v: boolean) => void; title: string; body: React.ReactNode; confirm: string; onConfirm: () => void; tone?: 'red' | 'dark';
 }) {

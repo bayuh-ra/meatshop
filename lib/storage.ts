@@ -9,8 +9,8 @@ export const CATALOG_BUCKET = 'catalog-images';
 export const PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as const;
 export type PhotoType = keyof typeof PHOTO_TYPES;
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
-// Proof-of-delivery images. Defaults to the public catalog bucket until a private bucket exists.
-export const POD_BUCKET = process.env.POD_BUCKET || CATALOG_BUCKET;
+// Proof-of-delivery images are personal data: they go to the private bucket (neon.ts), never the public one.
+export const POD_BUCKET = process.env.POD_BUCKET || 'uploads';
 
 const clients = new Map<string, Files>();
 // Created on first use, so importing this module never needs AWS_* (tests, builds).
