@@ -1,6 +1,7 @@
 // Business rules layer (spec §8 "Configuration-Driven Design").
 // Every rule reads admin settings; nothing is hard-coded per branch.
 
+import { riderPayCents } from '@/lib/delivery/pay';
 import type {
   AppState, Branch, CutFeeType, DeliveryZone, Order, OrderChannel, OrderItem, OrderStatus, PaymentMethod, Product,
   SettingValue, Fulfillment, Address, SubstitutionPref, Voucher,
@@ -413,10 +414,10 @@ export function applyStatus(s: AppState, orderId: string, status: OrderStatus, o
     }
     if (o.riderId) {
       const r = s.riders.find((x) => x.id === o.riderId);
-      // Same pay rule as the Rider App (PAY_RULES in delivery/helpers): ₱60 per trip + ₱8 per km from the branch.
+      // Same pay rule as the Rider App (lib/delivery/pay.ts).
       const b = s.branches.find((x) => x.id === o.branchId);
       const km = b && o.address ? distanceKm(b, o.address) : 0;
-      if (r) { r.tripsToday += 1; r.earningsToday += Math.round(60 + 8 * km); }
+      if (r) { r.tripsToday += 1; r.earningsToday += riderPayCents(km) / 100; }
     }
   }
   if (status === 'cancelled') {

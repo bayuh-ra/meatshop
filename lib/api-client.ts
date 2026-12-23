@@ -41,3 +41,10 @@ export function errorMessage(err: unknown): string {
   }
   return "Something went wrong. Please try again.";
 }
+
+/** Like errorMessage, but shows the server's own sentence for a refused (400) request, e.g. a rule the input broke. */
+export function refusalMessage(err: unknown): string {
+  // A schema (zod) refusal has no sentence, only the code.
+  if (err instanceof ApiError && err.status === 400 && err.message !== err.code) return err.message;
+  return errorMessage(err);
+}

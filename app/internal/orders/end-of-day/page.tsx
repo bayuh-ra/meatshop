@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { Banknote, Bike, CheckCircle2, Clock, Download, Lock, LockOpen, ReceiptText, RotateCcw, ShieldCheck, Timer, XCircle } from 'lucide-react';
 import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
@@ -59,7 +60,6 @@ export default function EndOfDayPage() {
   const branch = s.branches.find((b) => b.id === branchId);
   const storageKey = `freshmart-eod-${branchId}-${dayKey()}`;
   const [eod, setEod] = useState<EodState>(EMPTY);
-  const [remitInput, setRemitInput] = useState<Record<string, string>>({});
   const [counted, setCounted] = useState('');
   const [reopenOpen, setReopenOpen] = useState(false);
   const [reopenReason, setReopenReason] = useState('');
@@ -117,23 +117,6 @@ export default function EndOfDayPage() {
   });
   const totalHeld = riders.reduce((t, x) => t + x.held, 0);
   const totalRemitted = riders.reduce((t, x) => t + x.remitted, 0);
-
-  const remit = (riderId: string, name: string, held: number) => {
-    const amt = Math.round((Number(remitInput[riderId]) || 0) * 100) / 100;
-    if (amt <= 0) { toast.error('Enter the amount received'); return; }
-    if (amt > held + 0.001) { toast.error(`${name} only holds ${peso(held)}`); return; }
-    mutate((d) => {
-      const r = d.riders.find((x) => x.id === riderId);
-      if (!r) return;
-      const old = r.codHeld;
-      r.codHeld = Math.max(0, Math.round((r.codHeld - amt) * 100) / 100);
-      addAudit(d, { module: 'Riders', action: 'COD remitted', detail: `${name} remitted ${peso(amt)} at ${branch?.name}`, branchId, oldValue: peso(old), newValue: peso(r.codHeld) });
-    });
-    const now = new Date().toISOString();
-    save({ ...eod, remittances: [...eod.remittances, { riderId, amount: amt, at: now, by }], log: [...eod.log, { at: now, by, text: `${name} remitted ${peso(amt)}` }] });
-    setRemitInput((x) => ({ ...x, [riderId]: '' }));
-    toast.success(`${peso(amt)} remitted by ${name}`, { description: amt < held ? `Still holding ${peso(held - amt)}` : 'Fully remitted' });
-  };
 
   const saveCounted = () => {
     const n = Number(counted);
@@ -255,8 +238,7 @@ export default function EndOfDayPage() {
               <TableHead className="text-right">COD collected today</TableHead>
               <TableHead className="text-right">Expected (held + remitted)</TableHead>
               <TableHead className="text-right">Remitted</TableHead>
-              <TableHead className="text-right">Still holding</TableHead>
-              <TableHead className="pr-5">Receive cash</TableHead>
+              <TableHead className="text-right pr-5">Still holding</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -267,18 +249,16 @@ export default function EndOfDayPage() {
                 <TableCell className="text-right">{peso(codToday)}</TableCell>
                 <TableCell className="text-right font-semibold">{peso(expected)}</TableCell>
                 <TableCell className="text-right text-green-700">{peso(remitted)}</TableCell>
-                <TableCell className="text-right">{held > 0 ? <Pill className="bg-amber-100 text-amber-800">{peso(held)}</Pill> : <Pill className="bg-green-100 text-green-800"><CheckCircle2 className="w-3 h-3" {...ICON} />Clear</Pill>}</TableCell>
-                <TableCell className="pr-5">
-                  <div className="flex items-center gap-1.5">
-                    <input type="number" min={0} value={remitInput[r.id] ?? ''} disabled={locked || held <= 0} onChange={(e) => setRemitInput((x) => ({ ...x, [r.id]: e.target.value }))}
-                      placeholder={held > 0 ? held.toFixed(2) : '0.00'} className={cn(inputClass, 'h-8 w-28 text-right')} />
-                    <Button size="sm" variant="outline" className="h-8" disabled={locked || held <= 0} onClick={() => remit(r.id, r.name, held)}>Mark remitted</Button>
-                  </div>
-                </TableCell>
+                <TableCell className="text-right pr-5">{held > 0 ? <Pill className="bg-amber-100 text-amber-800">{peso(held)}</Pill> : <Pill className="bg-green-100 text-green-800"><CheckCircle2 className="w-3 h-3" {...ICON} />Clear</Pill>}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
+        <div className="border-t border-gray-100 px-5 py-3">
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/internal/delivery/riders?tab=cod">Record rider COD in the Riders → COD tab</Link>
+          </Button>
+        </div>
       </Panel>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

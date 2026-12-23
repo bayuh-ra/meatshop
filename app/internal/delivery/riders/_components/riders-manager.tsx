@@ -1,18 +1,17 @@
 'use client';
 
-// Riders: the roster is saved in the database. COD remittance and Payout statements are still demo data.
+// Riders: the roster, COD remittance and Payout statements all come from the database.
 
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Banknote, Bike, Download, Plus, ReceiptText } from 'lucide-react';
-import { useStore } from '@/contexts/store';
-import { ownRiders, useNow } from '@/components/delivery/helpers';
+import { useCodOverview } from '@/hooks/use-cod';
 import { useRiders } from '@/hooks/use-riders';
 import { useFormDialog } from '@/hooks/use-form-dialog';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { RiderBranch, RiderRow } from '@/types/rider';
-import { ICON, OSWALD, OwnRidersTab, RiderDrawer, exportRiders, riderView } from './own';
+import { ICON, OSWALD, OwnRidersTab, RiderDrawer, exportRiders } from './own';
 import { RiderForm } from './rider-form';
 import { CodTab } from './cod';
 import { PayTab } from './pay';
@@ -31,12 +30,13 @@ type Props = {
 export function RidersManager({ riders: initial, branches, perms }: Props) {
   const { data: riders = [] } = useRiders(initial);
   const dialog = useFormDialog<RiderRow>();
-  const s = useStore();
-  const now = useNow(60_000);
+  const { data: cod } = useCodOverview();
   // ?tab= and ?rider= are read only after hydration so the server render matches the first client render (same as Inventory).
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [picked, setPicked] = useState<TabKey | null>(null);
-  const tab: TabKey = picked ?? (hydrated ? (TAB_KEYS.find((k) => k === urlParam('tab')) ?? 'riders') : 'riders');
+  const wanted: TabKey = picked ?? (hydrated ? (TAB_KEYS.find((k) => k === urlParam('tab')) ?? 'riders') : 'riders');
+  // Payout figures need riders:update, so the tab is not offered without it.
+  const tab: TabKey = wanted === 'payouts' && !perms.update ? 'riders' : wanted;
   const [codPicked, setCodPicked] = useState<string | null | undefined>(undefined);
   const codSel = codPicked !== undefined ? codPicked : hydrated ? urlParam('rider') : null;
   const [openId, setOpenId] = useState<string | null>(null);
@@ -54,16 +54,14 @@ export function RidersManager({ riders: initial, branches, perms }: Props) {
     window.history.replaceState(null, '', url);
   };
 
-  // COD and Payout tabs still read the demo store.
-  const views = ownRiders(s).map((r) => riderView(s, r));
-  const holders = views.filter((v) => v.r.status !== 'pending' && v.r.codHeld > 0);
+  const holders = cod?.holders ?? [];
   const openRider = riders.find((r) => r.id === openId);
   const count = (status: RiderRow['status']) => riders.filter((r) => r.status === status).length;
 
   const tabs: { key: TabKey; label: string; icon: typeof Bike; badge?: ReactNode }[] = [
     { key: 'riders', label: 'Own riders', icon: Bike, badge: <span className="min-w-5 h-5 px-1.5 rounded-full bg-[#ece4dd] text-[#5b4f4b] text-[11px] font-semibold inline-flex items-center justify-center">{riders.length}</span> },
     { key: 'cod', label: 'COD remittance', icon: Banknote, badge: holders.length > 0 ? <span className="min-w-5 h-5 px-1.5 rounded-full bg-[#e08a2e] text-white text-[11px] font-semibold inline-flex items-center justify-center" aria-label={`${holders.length} riders holding COD`}>{holders.length}</span> : undefined },
-    { key: 'payouts', label: 'Payout statements', icon: ReceiptText },
+    ...(perms.update ? [{ key: 'payouts' as const, label: 'Payout statements', icon: ReceiptText }] : []),
   ];
 
   return (
@@ -111,8 +109,8 @@ export function RidersManager({ riders: initial, branches, perms }: Props) {
       </nav>
 
       {tab === 'riders' && <OwnRidersTab riders={riders} onOpen={setOpenId} />}
-      {tab === 'cod' && <CodTab s={s} views={views} now={now} canEdit={perms.update} selectedId={codSel} onSelect={(id) => setTab('cod', id)} />}
-      {tab === 'payouts' && <PayTab s={s} now={now} onCod={(id) => setTab('cod', id)} />}
+      {tab === 'cod' && <CodTab riders={riders} canEdit={perms.update} selectedId={codSel} onSelect={(id) => setTab('cod', id)} />}
+      {tab === 'payouts' && <PayTab riders={riders} onCod={(id) => setTab('cod', id)} />}
 
       {openRider && <RiderDrawer key={openRider.id} rider={openRider} canEdit={perms.update} onEdit={() => { setOpenId(null); dialog.open(openRider); }} onClose={() => setOpenId(null)} />}
       <RiderForm isOpen={dialog.isOpen} rider={dialog.record} branches={branches} onClose={dialog.close} />

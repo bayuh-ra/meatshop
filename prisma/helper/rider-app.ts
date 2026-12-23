@@ -88,16 +88,3 @@ export function findDeliveredTrips(riderId: string, since: Date): Promise<JobRow
     orderBy: { completedAt: 'desc' },
   });
 }
-
-/** Cash collected on delivery that no remittance has settled yet. */
-export function findUnremittedCash(riderId: string) {
-  return prisma.proofOfDelivery.findMany({
-    where: { riderId, cashCollectedCents: { gt: 0 }, order: { codRemittanceId: null } },
-    select: { orderId: true, cashCollectedCents: true, deliveredAt: true, order: { select: { number: true } } },
-    orderBy: { deliveredAt: 'desc' },
-  });
-}
-
-export function findRemittances(riderId: string, since: Date) {
-  return prisma.codRemittance.findMany({ where: { riderId, receivedAt: { gte: since } }, select: { amountCents: true, receivedAt: true } });
-}

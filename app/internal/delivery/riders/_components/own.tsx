@@ -1,16 +1,13 @@
 'use client';
 
 // Riders page → "Own riders" tab: the rider list and the rider drawer (real data, see hooks/use-riders.ts).
-// The demo-store helpers at the top are only for the COD remittance and Payout tabs, which are not connected yet.
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, MessageSquare, Phone, Search, X, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import { addAudit, currentUserName, mutate, uid } from '@/contexts/store';
-import { exportCsv, peso } from '@/lib/logic';
-import type { AppState, Order, Rider } from '@/types';
+import { exportCsv } from '@/lib/logic';
 import type { RiderRow, RiderStatus } from '@/types/rider';
-import { VEHICLE_LABEL, riderJobs } from '@/components/delivery/helpers';
+import { VEHICLE_LABEL } from '@/components/delivery/helpers';
 import { useUpdateRider } from '@/hooks/use-riders';
 import { errorMessage } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
@@ -18,79 +15,14 @@ import { cn } from '@/lib/utils';
 export const ICON = { strokeWidth: 1.75 };
 export const OSWALD = { fontFamily: 'var(--font-oswald)' } as const;
 
-// ---------------- Demo-store helpers (COD + Payout tabs) ----------------
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
-export const sameDay = (iso: string | undefined, now: number) => !!iso && new Date(iso).toDateString() === new Date(now).toDateString();
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-export const areaOf = (o: Order) => {
-  const parts = (o.address?.line ?? '').split(',').map((p) => p.trim()).filter(Boolean);
-  return parts.length > 1 ? parts[parts.length - 2] : parts[0] ?? '—';
-};
 
-export type RiderState = 'busy' | 'free' | 'offline' | 'suspended' | 'pending';
-export interface RiderView { r: Rider; state: RiderState; load: number }
-
-export function riderView(s: AppState, r: Rider): RiderView {
-  const load = riderJobs(s, r.id).length;
-  const state: RiderState = r.status === 'online' ? (load > 0 ? 'busy' : 'free') : r.status;
-  return { r, state, load };
-}
-
-export const STATE: Record<RiderState, { label: string; cls: string; dot: string }> = {
-  busy: { label: 'On delivery', cls: 'bg-[#fdf1e3] text-[#b8641a]', dot: '#e08a2e' },
-  free: { label: 'Available', cls: 'bg-[#e8f4eb] text-[#1f6b3f]', dot: '#2f9e5b' },
+export const STATUS: Record<RiderStatus, { label: string; cls: string; dot: string }> = {
+  online: { label: 'Online', cls: 'bg-[#e8f4eb] text-[#1f6b3f]', dot: '#2f9e5b' },
   offline: { label: 'Offline', cls: 'bg-[#f1ece8] text-[#6b5f5a]', dot: '#9a8f8a' },
   suspended: { label: 'Suspended', cls: 'bg-[#fdecec] text-primary', dot: '#e10600' },
-  pending: { label: 'Pending', cls: 'bg-[#fdf4ea] text-primary', dot: '#b45309' },
 };
-
-export const round2 = (n: number) => Math.round(n * 100) / 100;
-
-/**
- * Delivered COD orders whose cash the rider still holds: today's COD deliveries, newest first, until they cover codHeld.
- * `since` = when the oldest of them was delivered (falls back to the seed's codSince).
- */
-export function heldCod(s: AppState, r: Rider, now: number) {
-  const list: Order[] = [];
-  let sum = 0;
-  if (r.codHeld > 0) {
-    const today = s.orders
-      .filter((o) => o.riderId === r.id && o.paymentMethod === 'cod' && o.status === 'delivered' && sameDay(o.completedAt, now))
-      .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
-    for (const o of today) {
-      if (sum >= r.codHeld - 0.01) break;
-      list.push(o);
-      sum += o.total;
-    }
-  }
-  list.reverse();
-  return { orders: list, count: list.length || r.codOrders || (r.codHeld > 0 ? 1 : 0), since: list[0]?.completedAt ?? r.codSince };
-}
-
-/**
- * Rider hands over COD cash. Less than expected = shortfall (audit entry, the rest stays on codHeld);
- * more than expected = overage (audit entry, nothing left held).
- */
-export function recordRemittance(r: Rider, amount: number, method: 'cash' | 'gcash', orders: number) {
-  const expected = r.codHeld;
-  const amt = round2(amount);
-  const short = Math.max(0, round2(expected - amt));
-  const over = Math.max(0, round2(amt - expected));
-  mutate((d) => {
-    const x = d.riders.find((y) => y.id === r.id);
-    if (!x) return;
-    x.codHeld = short;
-    if (!short) { x.codOrders = undefined; x.codSince = undefined; }
-    const via = method === 'gcash' ? 'GCash' : 'cash';
-    addAudit(d, { module: 'Riders', action: 'COD remitted', detail: `${r.name} handed over ${peso(amt)} (${via}) to branch`, oldValue: peso(expected), newValue: peso(short) });
-    if (short > 0) addAudit(d, { module: 'Riders', action: 'COD shortfall', detail: `${r.name} handed over ${peso(amt)} of ${peso(expected)} expected — ${peso(short)} still held`, oldValue: peso(expected), newValue: peso(amt) });
-    if (over > 0) addAudit(d, { module: 'Riders', action: 'COD overage', detail: `${r.name} handed over ${peso(amt)}, ${peso(over)} more than the ${peso(expected)} expected`, oldValue: peso(expected), newValue: peso(amt) });
-    d.remittances = [{ id: uid('rem'), riderId: r.id, riderName: r.name, amount: amt, method, orders: Math.max(1, orders), at: new Date().toISOString(), by: currentUserName(d), shortBy: short || undefined }, ...(d.remittances ?? [])];
-  });
-  if (short > 0) toast.warning(`${peso(amt)} recorded · ${peso(short)} short`, { description: `${r.name} still holds ${peso(short)}. Logged in the audit trail.` });
-  else if (over > 0) toast.warning(`${peso(amt)} recorded · ${peso(over)} over`, { description: `${r.name} handed over more than expected. Logged in the audit trail.` });
-  else toast.success(`${peso(amt)} remittance recorded`, { description: r.name });
-}
 
 // ---------------- Small pieces ----------------
 export function Avatar({ name, dot, dim, size = 'md' }: { name: string; dot?: string; dim?: boolean; size?: 'sm' | 'md' | 'lg' }) {
@@ -105,12 +37,6 @@ export function Avatar({ name, dot, dim, size = 'md' }: { name: string; dot?: st
 }
 
 // ---------------- Roster ----------------
-const STATUS: Record<RiderStatus, { label: string; cls: string; dot: string }> = {
-  online: { label: 'Online', cls: STATE.free.cls, dot: STATE.free.dot },
-  offline: { label: 'Offline', cls: STATE.offline.cls, dot: STATE.offline.dot },
-  suspended: { label: 'Suspended', cls: STATE.suspended.cls, dot: STATE.suspended.dot },
-};
-
 function StatusChip({ status }: { status: RiderStatus }) {
   const st = STATUS[status];
   return (

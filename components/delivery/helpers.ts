@@ -4,7 +4,6 @@
 
 import { useEffect, useState } from 'react';
 import type { AppState, Order, Rider } from '@/types';
-import { RIDER_PAY } from '@/lib/delivery/pay';
 import { distanceKm, getSetting, riderPosition } from '@/lib/logic';
 
 // Only 'own' riders are used in Phase 1; the other keys exist because the data type still allows them.
@@ -17,12 +16,8 @@ export const RIDER_STATUS_CLASS: Record<Rider['status'], string> = {
   pending: 'bg-amber-100 text-amber-800',
 };
 
-/** Pay rule for the shop's own riders (base per trip + per km). Editable by admin in production. */
-export const PAY_RULES: Record<Rider['type'], { base: number; perKm: number }> = {
-  own: { base: RIDER_PAY.baseCents / 100, perKm: RIDER_PAY.perKmCents / 100 },
-  freelance: { base: 60, perKm: 8 },
-  courier: { base: 60, perKm: 8 },
-};
+/** The pay rule and per-trip earnings (centavos), shared with the server: defined only in lib/delivery/pay.ts. */
+export { RIDER_PAY as PAY_RULES, riderPayCents as tripEarnings } from '@/lib/delivery/pay';
 
 /** The shop's own riders (optionally only those serving one branch). */
 export function ownRiders(s: AppState, branchId?: string) {
@@ -68,13 +63,6 @@ export function orderDistance(s: AppState, o: Order) {
   const b = s.branches.find((x) => x.id === o.branchId);
   if (!b || !o.address) return 0;
   return distanceKm(b, o.address);
-}
-
-/** Estimated rider earnings for one trip (pay rule + tip). */
-export function tripEarnings(s: AppState, o: Order, r?: Rider) {
-  const rule = PAY_RULES[r?.type ?? 'own'];
-  const km = orderDistance(s, o);
-  return Math.round(rule.base + rule.perKm * km);
 }
 
 /** Deterministic tip from the order (demo: shoppers who rated 5 tip ₱20). */
