@@ -58,7 +58,7 @@ export interface ToastAction { label: string; href: string }
 
 export interface ShopCtx {
   s: AppState;
-  /** Signed-in customer (undefined while browsing as a guest). */
+  /** Logged-in customer (undefined while browsing as a guest). */
   shopper?: Customer;
   /** Guest, still loading the login or account, loaded, or the account could not be loaded. */
   accountState: 'loading' | 'guest' | 'ready' | 'error';
@@ -102,10 +102,10 @@ export function useShop() {
   return c;
 }
 
-/** The signed-in customer. Only use inside pages wrapped in <RequireAuth>. */
+/** The logged-in customer. Only use inside pages wrapped in <RequireAuth>. */
 export function useMe(): Customer {
   const { shopper } = useShop();
-  if (!shopper) throw new Error('useMe() needs a signed-in customer');
+  if (!shopper) throw new Error('useMe() needs a logged-in customer');
   return shopper;
 }
 

@@ -379,7 +379,23 @@ describe('what a customer is sent about an order', () => {
     expect(JSON.parse(JSON.stringify(listed))).toEqual(view);
 
     await cancelOrder(staff, placed.id, 'Out of stock');
-    expect(await sent()).toMatchObject({ status: 'cancelled', cancelReason: 'Out of stock', riderFirstName: null, canCancel: false });
+    expect(await sent()).toMatchObject({ status: 'cancelled', cancelReason: 'Cancelled by the store', riderFirstName: null, canCancel: false });
+  });
+
+  // What staff type when cancelling is for staff. Who cancelled is read from the event, not from the words.
+  it('shows the customer their own cancel reason, and never what staff typed', async () => {
+    const place = () => placeOrder(ana.user, input([{ productId: ids.piece, qty: 1 }]));
+    const [own, byStaff, silent] = [await place(), await place(), await place()];
+    await cancelOwnOrder(ana.user, own.id, 'Changed my mind');
+    await cancelOrder(staff, byStaff.id, 'Cancelled by customer: rude on the phone, do not serve');
+    await cancelOrder(staff, silent.id);
+
+    const listed = await listMyOrders(ana.user);
+    for (const [order, reason] of [[own, 'Cancelled by customer: Changed my mind'], [byStaff, 'Cancelled by the store'], [silent, 'Cancelled by the store']] as const) {
+      expect((await getMyOrder(ana.user, order.id)).cancelReason).toBe(reason);
+      expect(listed.find((o) => o.id === order.id)?.cancelReason).toBe(reason);
+    }
+    expect(JSON.stringify(listed)).not.toContain('rude on the phone');
   });
 });
 

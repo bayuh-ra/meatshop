@@ -198,7 +198,7 @@ export function HomeScreen() {
   );
 }
 
-/** Signed-in strip: latest order (up to 3 items) with Order history. */
+/** Logged-in strip: latest order (up to 3 items) with Order history. */
 function WelcomeBack({ o, firstName }: { o: Order; firstName: string }) {
   const date = new Date(o.placedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const money = (n: number) => (Number.isInteger(n) ? pesoShort(n) : peso(n));

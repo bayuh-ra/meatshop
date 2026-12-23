@@ -157,7 +157,7 @@ function ShopShellContent({ children, branchId }: { children: React.ReactNode; b
     flash('You are signed out', 'info');
   };
 
-  // ---- notifications for the signed-in customer (banner) ----
+  // ---- notifications for the logged-in customer (banner) ----
   const seen = useRef<{ owner: string; ids: Set<string> } | null>(null);
   const [push, setPush] = useState<AppNotification | null>(null);
   const mine = shopper ? s.notifications.filter((n) => n.audience === 'shopper' && n.targetId === shopper.id) : [];

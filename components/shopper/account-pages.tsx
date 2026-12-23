@@ -1,7 +1,7 @@
 'use client';
 
 // My account pages (customer website): shared layout with the left menu, Personal details,
-// Payment methods, Notifications (+ stock alerts) and Sign-in & security.
+// Payment methods, Notifications (+ stock alerts) and Login & security.
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -167,7 +167,7 @@ export function NotificationSettingsScreen() {
   );
 }
 
-// ====================== SIGN-IN & SECURITY ======================
+// ====================== LOGIN & SECURITY ======================
 export function SecurityScreen() {
   const me = useMe();
   const { signOut, flash } = useShop();

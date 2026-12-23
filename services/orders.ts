@@ -271,6 +271,16 @@ export async function getOrder(actor: SessionUser, id: string): Promise<OrderRow
 const cancelWindow = async (db: Parameters<typeof effectiveSetting>[0], branchId: string) =>
   String(await effectiveSetting(db, 'cancelWindowStatus', branchId));
 
+/**
+ * The customer reads their own reason back. A reason staff typed is for staff, so their cancellation gets a set
+ * sentence. Who cancelled comes from the event's author, never from the text, which staff can type freely.
+ */
+function cancelReasonFor(row: CustomerOrderRow): string | null {
+  if (row.status !== 'cancelled') return null;
+  const byCustomer = row.orderEvents.some((e) => e.toStatus === 'cancelled' && e.userId === row.customer.userId);
+  return byCustomer ? row.cancelReason : 'Cancelled by the store';
+}
+
 /** Picks each field by name: what is not listed here never reaches the customer. */
 function toCustomerOrder(row: CustomerOrderRow, window: string): CustomerOrder {
   const address = row.deliveryAddress as { label?: string; line?: string; landmark?: string } | null;
@@ -292,7 +302,7 @@ function toCustomerOrder(row: CustomerOrderRow, window: string): CustomerOrder {
     totalCents: row.totalCents,
     refundedCents: row.refundedCents,
     pickupPin: row.pickupPin,
-    cancelReason: row.cancelReason,
+    cancelReason: cancelReasonFor(row),
     placedAt: row.placedAt.toISOString(),
     customerName: `${row.customer.firstName} ${row.customer.lastName}`,
     branch: { name: row.branch.name, phone: row.branch.phone, address: row.branch.address ? addressLine(row.branch.address) : null },

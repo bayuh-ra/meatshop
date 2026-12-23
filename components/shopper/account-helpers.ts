@@ -58,7 +58,7 @@ export function customerSinceLabel(c: Customer) {
 }
 
 /**
- * "Notify me when available" for an out-of-stock product. Signed-in customers follow the product
+ * "Notify me when available" for an out-of-stock product. Logged-in customers follow the product
  * (listed under My account > Notifications > Stock alerts); guests are asked to log in.
  */
 export function useStockAlert(productId: string, productName: string) {

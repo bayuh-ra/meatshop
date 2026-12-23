@@ -170,7 +170,7 @@ const customerOrderSelect = {
   id: true, number: true, branchId: true, customerId: true, fulfillment: true, status: true, paymentMethod: true, paymentStatus: true,
   deliveryAddress: true, slot: true, subtotalCents: true, storeDiscountCents: true, specialDiscountCents: true, cutFeesCents: true,
   deliveryFeeCents: true, totalCents: true, refundedCents: true, pickupPin: true, cancelReason: true, placedAt: true,
-  customer: { select: { firstName: true, lastName: true } },
+  customer: { select: { firstName: true, lastName: true, userId: true } },
   branch: { select: { name: true, phone: true, address: true } },
   rider: { select: { user: { select: { name: true } } } },
   orderItems: {
@@ -180,8 +180,9 @@ const customerOrderSelect = {
       unitPriceCents: true, lineSubtotalCents: true, cutName: true, cutFeeCents: true, note: true,
     },
   },
-  // Status changes only: rider and edit events carry staff notes, and no event's author or note is read.
-  orderEvents: { where: { type: 'status_change' }, orderBy: { createdAt: 'asc' }, select: { toStatus: true, createdAt: true } },
+  // Status changes only: rider and edit events carry staff notes, and no note is read. The author only tells
+  // whether the customer cancelled; it is not sent.
+  orderEvents: { where: { type: 'status_change' }, orderBy: { createdAt: 'asc' }, select: { toStatus: true, createdAt: true, userId: true } },
 } satisfies Prisma.OrderSelect;
 export type CustomerOrderRow = Prisma.OrderGetPayload<{ select: typeof customerOrderSelect }>;
 
