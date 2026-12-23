@@ -71,7 +71,8 @@ export const DEFAULT_ROLES: { name: string; scope: RoleScopeKey; grants: Grants 
     grants: { orders: ["read", "update"], riders: ["read"], inventory: ["read"], branch_products: ["read"] },
   },
   { name: "Butcher / Packer", scope: "own_branch", grants: { orders: ["read", "update"] } },
-  { name: "Rider", scope: "own_branch", grants: { orders: ["read", "update"] } },
+  // Riders hold no permissions: /api/rider/* is guarded by requireRider and limited to their own orders.
+  { name: "Rider", scope: "own_branch", grants: {} },
 ];
 
 /** Expands a role's grants into (moduleKey, actionKey) pairs. Throws on unknown keys. */

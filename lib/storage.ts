@@ -9,11 +9,14 @@ export const CATALOG_BUCKET = 'catalog-images';
 export const PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as const;
 export type PhotoType = keyof typeof PHOTO_TYPES;
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
+// Proof-of-delivery images are personal data: they go to the private bucket (neon.ts), never the public one.
+export const POD_BUCKET = process.env.POD_BUCKET || 'uploads';
 
-let files: Files | null = null;
+const clients = new Map<string, Files>();
 // Created on first use, so importing this module never needs AWS_* (tests, builds).
-function bucket(): Files {
-  files ??= new Files({ adapter: neon({ bucket: CATALOG_BUCKET }) });
+function bucket(name: string = CATALOG_BUCKET): Files {
+  let files = clients.get(name);
+  if (!files) clients.set(name, (files = new Files({ adapter: neon({ bucket: name }) })));
   return files;
 }
 
@@ -27,10 +30,23 @@ export function detectImageType(bytes: Uint8Array): PhotoType | null {
 }
 
 /** Uploads under a new key every time (no stale caches) and returns the key. */
-export async function uploadCatalogPhoto(folder: 'categories' | 'products', bytes: Uint8Array, type: PhotoType): Promise<string> {
+async function upload(name: string, folder: 'categories' | 'products' | 'pod', bytes: Uint8Array, type: PhotoType): Promise<string> {
   const key = `${folder}/${randomUUID()}.${PHOTO_TYPES[type]}`;
-  await bucket().upload(key, bytes, { contentType: type });
+  await bucket(name).upload(key, bytes, { contentType: type });
   return key;
+}
+
+export function uploadCatalogPhoto(folder: 'categories' | 'products', bytes: Uint8Array, type: PhotoType): Promise<string> {
+  return upload(CATALOG_BUCKET, folder, bytes, type);
+}
+
+/** A delivery photo or signature. */
+export function uploadPodPhoto(bytes: Uint8Array, type: PhotoType): Promise<string> {
+  return upload(POD_BUCKET, 'pod', bytes, type);
+}
+
+export async function deletePodPhoto(key: string): Promise<void> {
+  await bucket(POD_BUCKET).delete(key);
 }
 
 export async function deleteCatalogPhoto(key: string): Promise<void> {

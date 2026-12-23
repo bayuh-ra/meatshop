@@ -135,6 +135,11 @@ describe('placeOrder delivery guard', () => {
     await accept(place(unpinned, { deliveryAddress: { line: 'no pin' } }));
   });
 
+  it('refuses pay at pickup on a delivery, since nobody would collect the money', async () => {
+    const err = await refusal(place(unpinned, { paymentMethod: 'pay_at_pickup', deliveryAddress: { line: 'no pin' } }));
+    expect(err.fields?.paymentMethod?.[0]).toMatch(/pickup/i);
+  });
+
   it('does not apply any of this to pickup', async () => {
     await accept(place(zoneless, { fulfillment: 'pickup', paymentMethod: 'pay_at_pickup', deliveryAddress: undefined, lines: [{ productId, qty: 1 }] }));
   });

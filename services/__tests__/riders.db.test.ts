@@ -142,9 +142,20 @@ describe('riders service against a real database', () => {
     expect(await status(updateRider(staffOfA(), other.id, { plateNo: 'NOPE 1' }))).toBe(404);
   });
 
+  // The seeded Rider role holds no permissions; the rule still guards one that has been given some.
   it('refuses an actor who lacks the permissions the Rider role grants', async () => {
-    const nobody: SessionUser = { ...staffOfA(), roleId: null };
-    expect(await status(createRider(nobody, input(branchA, 'esc')))).toBe(403);
+    const role = await prisma.role.findUniqueOrThrow({ where: { name: 'Rider' }, select: { id: true, rolePermissions: true } });
+    let added: string | null = null;
+    if (role.rolePermissions.length === 0) {
+      added = (await prisma.permission.findFirstOrThrow({ where: { module: { key: 'orders' }, action: { key: 'read' } }, select: { id: true } })).id;
+      await prisma.rolePermission.create({ data: { roleId: role.id, permissionId: added } });
+    }
+    try {
+      const nobody: SessionUser = { ...staffOfA(), roleId: null };
+      expect(await status(createRider(nobody, input(branchA, 'esc')))).toBe(403);
+    } finally {
+      if (added) await prisma.rolePermission.deleteMany({ where: { roleId: role.id, permissionId: added } });
+    }
   });
 
   it('saves a phone, changes it, leaves it alone when not sent, and clears it', async () => {

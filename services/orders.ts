@@ -6,6 +6,7 @@
 // each transition validates the move, writes an OrderEvent + timestamp + one audit row.
 // Delivery orders need a rider before going out; assigning one is not a status change.
 import { prisma } from '../lib/db';
+import type { Prisma } from '../prisma/generated/client';
 import type { SessionUser } from '../lib/auth/session';
 import type { OrderStatus, RiderStatus, UserStatus } from '../prisma/generated/enums';
 import { forbidden, invalid, notFound } from './access/shared';
@@ -46,6 +47,8 @@ async function resolveCustomerId(userId: string): Promise<string | null> {
  */
 async function assertCanDeliver(input: PlaceOrderInput, priced: PricedOrder): Promise<void> {
   if (input.fulfillment !== 'delivery') return;
+  // The rider only collects for COD, so this order would be delivered without anyone taking the money.
+  if (input.paymentMethod === 'pay_at_pickup') throw invalid('paymentMethod', 'Pay at pickup is for pickup orders only');
   const { lat, lng } = input.deliveryAddress ?? {};
   if ((lat === undefined || lng === undefined) && (await branchHasPin(input.branchId))) {
     throw invalid('deliveryAddress', 'Set a map pin on the delivery address');
@@ -100,7 +103,8 @@ export async function createStaffOrder(actor: SessionUser, input: unknown): Prom
   return created;
 }
 
-type DispatchCheck = (order: Awaited<ReturnType<typeof findDispatchRow>>) => void;
+/** Runs under the order's row lock, before the status is written; throwing rolls the change back. */
+type DispatchCheck = (order: Awaited<ReturnType<typeof findDispatchRow>>, tx: Prisma.TransactionClient) => void | Promise<void>;
 
 /** Why this rider cannot deliver for the branch, or null when they can. */
 function riderProblem(rider: { status: RiderStatus; user: { status: UserStatus; branchId: string | null } }, branchId: string): string | null {
@@ -124,7 +128,7 @@ async function transition(actor: SessionUser, id: string, to: OrderStatus, reaso
     if (!locked) throw notFound('Order');
     if (!canTransition(locked, to)) throw invalid('status', `Cannot move a ${locked} order to ${to}`);
     from = locked;
-    if (check) check(await findDispatchRow(tx, id));
+    if (check) await check(await findDispatchRow(tx, id), tx);
     if (to === 'cancelled') await restoreStockRow(tx, order, actor.id);
     return setOrderStatusRow(tx, { id, from: locked, to, userId: actor.id, reason });
   });
@@ -145,8 +149,10 @@ export async function confirmOrder(actor: SessionUser, id: string): Promise<Orde
   await dispatchOrderNotification(order, 'confirmed');
   return order;
 }
-export async function markOutForDelivery(actor: SessionUser, id: string): Promise<OrderRow> {
-  const order = await transition(actor, id, 'out_for_delivery', undefined, ({ fulfillment, rider, branchId }) => {
+export async function markOutForDelivery(actor: SessionUser, id: string, guard?: DispatchCheck): Promise<OrderRow> {
+  const order = await transition(actor, id, 'out_for_delivery', undefined, async (current, tx) => {
+    await guard?.(current, tx);
+    const { fulfillment, rider, branchId } = current;
     if (fulfillment !== 'delivery') throw invalid('status', 'Pickup orders do not go out for delivery');
     if (!rider) throw invalid('riderId', 'Assign a rider first');
     // They may have been suspended or moved since they were assigned.
@@ -162,10 +168,10 @@ export const markCollected = (actor: SessionUser, id: string) =>
     if (fulfillment !== 'pickup') throw invalid('status', 'Only pickup orders can be collected');
   });
 /** The reason is kept on the status event. Stock stays out so the order can be re-dispatched. */
-export async function markFailedDelivery(actor: SessionUser, id: string, reason: string): Promise<OrderRow> {
+export async function markFailedDelivery(actor: SessionUser, id: string, reason: string, guard?: DispatchCheck): Promise<OrderRow> {
   const note = reason.trim();
   if (!note) throw invalid('reason', 'Say why the delivery failed');
-  return transition(actor, id, 'failed_delivery', note);
+  return transition(actor, id, 'failed_delivery', note, guard);
 }
 
 /**
@@ -207,7 +213,7 @@ export async function assignRider(actor: SessionUser, id: string, riderId: strin
   }
   return getOrder(actor, id);
 }
-export const markDelivered = (actor: SessionUser, id: string) => transition(actor, id, 'delivered');
+export const markDelivered = (actor: SessionUser, id: string, guard?: DispatchCheck) => transition(actor, id, 'delivered', undefined, guard);
 export const cancelOrder = (actor: SessionUser, id: string, reason?: string) => transition(actor, id, 'cancelled', reason);
 
 /** Admin reads (API gates with requirePermission('orders', 'read')). */
