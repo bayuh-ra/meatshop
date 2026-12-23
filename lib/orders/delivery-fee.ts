@@ -58,7 +58,8 @@ export function computeDeliveryFee(
     zone.feeModel === 'flat'
       ? (zone.flatFeeCents ?? 0)
       : (zone.baseFeeCents ?? zone.flatFeeCents ?? 0) + Math.round((zone.perKmCents ?? 0) * (distanceKm ?? 0));
-  if (zone.freeAboveCents !== null && subtotalCents >= zone.freeAboveCents) fee = 0;
+  // 0 means "no free delivery", never "free for everyone".
+  if (zone.freeAboveCents && subtotalCents >= zone.freeAboveCents) fee = 0;
 
   return { deliveryFeeCents: fee, deliveryZoneId: zone.id, deliverable: true, belowMinOrder: subtotalCents < zone.minOrderCents };
 }

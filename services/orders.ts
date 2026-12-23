@@ -7,11 +7,12 @@ import { prisma } from '../lib/db';
 import type { SessionUser } from '../lib/auth/session';
 import type { OrderStatus } from '../prisma/generated/enums';
 import { forbidden, invalid, notFound } from './access/shared';
-import { placeOrderSchema } from '../schema/orders';
-import { priceOrder } from '../lib/orders/pricing';
+import { placeOrderSchema, type PlaceOrderInput } from '../schema/orders';
+import { priceOrder, type PricedOrder } from '../lib/orders/pricing';
 import { canTransition } from '../lib/orders/transitions';
 import { dispatchOrderNotification } from '../lib/notifications/dispatch';
 import {
+  branchHasPin,
   createOrderRow,
   findOrderById,
   listCustomerOrderRows,
@@ -28,6 +29,20 @@ async function resolveCustomerId(userId: string): Promise<string | null> {
   return cust?.id ?? null;
 }
 
+/**
+ * Refuses a delivery the branch's zones do not allow. Without a pin on the order, a pinned branch
+ * cannot check the distance, so the pin is required there.
+ */
+async function assertCanDeliver(input: PlaceOrderInput, priced: PricedOrder): Promise<void> {
+  if (input.fulfillment !== 'delivery') return;
+  const { lat, lng } = input.deliveryAddress ?? {};
+  if ((lat === undefined || lng === undefined) && (await branchHasPin(input.branchId))) {
+    throw invalid('deliveryAddress', 'Set a map pin on the delivery address');
+  }
+  if (!priced.deliverable) throw invalid('deliveryAddress', 'This address is outside our delivery area');
+  if (priced.belowMinOrder) throw invalid('lines', 'Your order is below the minimum for delivery to this address');
+}
+
 /** A customer places their own order. Totals are recomputed server-side; stock is decremented. */
 export async function placeOrder(customer: SessionUser, input: unknown): Promise<OrderRow> {
   if (customer.userType !== 'customer') throw forbidden('Only customers can place orders');
@@ -36,6 +51,7 @@ export async function placeOrder(customer: SessionUser, input: unknown): Promise
   const customerId = await resolveCustomerId(customer.id);
   if (!customerId) throw forbidden('No customer profile for this account');
   const priced = await priceOrder(prisma, parsed.data);
+  await assertCanDeliver(parsed.data, priced);
   return createOrderRow(parsed.data, priced, { customerId, userId: customer.id });
 }
 

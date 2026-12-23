@@ -3,19 +3,22 @@ import { z } from 'zod';
 // Delivery zones. The API parses deliveryZoneSchema (money in centavos); the zone form uses
 // deliveryZoneFormSchema, where money is typed in pesos and comes out as the API's centavos.
 
-export const FEE_MODELS = ['flat', 'distance', 'tiers'] as const;
+// The database also has `tiers`; it has no rule of its own yet, so it cannot be chosen.
+export const FEE_MODELS = ['flat', 'distance'] as const;
 const MAX_KM = 999.99; // Decimal(5,2)
 const MAX_CENTS = 100_000_000;
 
 const name = z.string().trim().min(1, 'Enter a zone name').max(120);
 const km = z.number().min(0, '0 or more').max(MAX_KM, `${MAX_KM} at most`).multipleOf(0.01, 'Use up to 2 decimals');
 const cents = z.number().int().min(0, '0 or more').max(MAX_CENTS, 'Too large');
+/** A free-above of 0 would make every delivery free, so it means "none". */
+const freeAbove = cents.nullable().transform((v) => v || null);
 const minutes = z.number().int('Whole minutes').min(1, 'At least 1 minute').max(1440, '1440 at most');
 
 type Shape = {
   fromKm: number;
   radiusKm: number;
-  feeModel: (typeof FEE_MODELS)[number];
+  feeModel: (typeof FEE_MODELS)[number] | 'tiers';
   flatFeeCents?: number | null;
   baseFeeCents?: number | null;
   perKmCents?: number | null;
@@ -50,7 +53,7 @@ export const deliveryZoneSchema = z
     flatFeeCents: cents.nullable().optional(),
     baseFeeCents: cents.nullable().optional(),
     perKmCents: cents.nullable().optional(),
-    freeAboveCents: cents.nullable().optional(),
+    freeAboveCents: freeAbove.optional(),
     minOrderCents: cents.default(0),
     etaMins: minutes,
     isActive: z.boolean().default(true),
@@ -67,7 +70,7 @@ export const updateDeliveryZoneSchema = z
     flatFeeCents: cents.nullable(),
     baseFeeCents: cents.nullable(),
     perKmCents: cents.nullable(),
-    freeAboveCents: cents.nullable(),
+    freeAboveCents: freeAbove,
     minOrderCents: cents,
     etaMins: minutes,
     isActive: z.boolean(),
@@ -121,7 +124,7 @@ export const deliveryZoneFormSchema = z
     baseFeeCents: baseFee,
     perKmCents: perKm,
     minOrderCents: minOrder,
-    freeAboveCents: freeAbove,
+    freeAboveCents: freeAbove || null,
   }));
 
 export type DeliveryZoneFormValues = z.input<typeof deliveryZoneFormSchema>;

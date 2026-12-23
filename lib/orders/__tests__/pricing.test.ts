@@ -118,3 +118,9 @@ describe('priceOrder delivery fee', () => {
     expect(p).toMatchObject({ deliveryFeeCents: 0, deliveryZoneId: null, deliverable: true, belowMinOrder: false });
   });
 });
+
+describe('free-above of zero', () => {
+  it('means no free delivery, not free for everyone', () => {
+    expect(computeDeliveryFee([zone({ freeAboveCents: 0 })], { distanceKm: 1, subtotalCents: 100 }).deliveryFeeCents).toBe(9000);
+  });
+});

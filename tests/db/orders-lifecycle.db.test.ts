@@ -47,6 +47,7 @@ beforeAll(async () => {
   });
   productId = p.id;
   branchProductId = p.branchProducts[0].id;
+  await prisma.deliveryZone.create({ data: { branchId, name: `${TAG} zone`, fromKm: 0, radiusKm: 5, feeModel: 'flat', flatFeeCents: 9000, minOrderCents: 0, etaMins: 45, isActive: true } });
   await prisma.inventoryBatch.create({ data: { branchProductId, initialQuantity: 100, quantity: 100, expiryDate: new Date('2099-01-01T00:00:00Z'), receivedAt: new Date() } });
 });
 
@@ -61,6 +62,7 @@ afterAll(async () => {
   await prisma.productCategory.deleteMany({ where: { productId } });
   await prisma.product.deleteMany({ where: { id: productId } });
   await prisma.category.deleteMany({ where: { id: catId } });
+  await prisma.deliveryZone.deleteMany({ where: { branchId } });
   await prisma.branch.deleteMany({ where: { id: branchId } });
 });
 

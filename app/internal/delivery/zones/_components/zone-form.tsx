@@ -14,47 +14,11 @@ import { SelectField } from '@/components/forms/select-field';
 import { CheckboxField } from '@/components/forms/checkbox-field';
 import { LoadingButton } from '@/components/forms/loading-button';
 import { applyApiError } from '@/lib/form-errors';
-import { money, overlapping, rangeText } from './zone-format';
+import { money, overlapping, rangeText, suggestedValues, toFormError } from './zone-format';
 
 type Values = DeliveryZoneFormValues;
 
-const FIELDS = ['name'] as const;
-
-const pesos = (cents: number | null) => (cents === null ? '' : String(cents / 100));
-
-/** The saved zone, or suggested values: a first ring, then an outer ring past the farthest one. */
-function toValues(zone: DeliveryZoneRow | null, zones: DeliveryZoneRow[], branch: ZoneBranch): Values {
-  if (zone) {
-    return {
-      name: zone.name,
-      fromKm: String(zone.fromKm),
-      radiusKm: String(zone.radiusKm),
-      feeModel: zone.feeModel,
-      flatFee: pesos(zone.flatFeeCents),
-      baseFee: pesos(zone.baseFeeCents),
-      perKm: pesos(zone.perKmCents),
-      minOrder: pesos(zone.minOrderCents),
-      freeAbove: pesos(zone.freeAboveCents),
-      etaMins: String(zone.etaMins),
-      isActive: zone.isActive,
-    };
-  }
-  const maxKm = zones.length ? Math.max(...zones.map((z) => z.radiusKm)) : 0;
-  const outer = maxKm > 0;
-  return {
-    name: outer ? `Outer barangays ${maxKm}–${maxKm + 4} km` : `${branch.name} 0–6 km`,
-    fromKm: String(maxKm),
-    radiusKm: String(outer ? maxKm + 4 : 6),
-    feeModel: 'distance',
-    flatFee: '',
-    baseFee: outer ? '69' : '49',
-    perKm: '10',
-    minOrder: outer ? '800' : '500',
-    freeAbove: outer ? '3000' : '2500',
-    etaMins: outer ? '60' : '45',
-    isActive: true,
-  };
-}
+const FIELDS = ['name', 'fromKm', 'radiusKm', 'feeModel', 'flatFee', 'baseFee', 'perKm', 'minOrder', 'freeAbove', 'etaMins', 'isActive'] as const;
 
 type Props = {
   isOpen: boolean;
@@ -82,7 +46,7 @@ function ZoneFormContent({ zone, zones, branch, onClose }: Omit<Props, 'isOpen'>
   const [formError, setFormError] = useState('');
   const form = useForm<Values, unknown, DeliveryZoneFormOutput>({
     resolver: zodResolver(deliveryZoneFormSchema),
-    defaultValues: toValues(zone, zones, branch),
+    defaultValues: suggestedValues(zone, zones, branch.name),
   });
   const isSaving = create.isPending || update.isPending;
   const watched = useWatch({ control: form.control });
@@ -96,7 +60,7 @@ function ZoneFormContent({ zone, zones, branch, onClose }: Omit<Props, 'isOpen'>
       setFormError(`Overlaps ${clash.name} (${rangeText(clash)}). Change the km range or turn that zone off.`);
       return;
     }
-    const onError = (err: unknown) => setFormError(applyApiError(err, form.setError, FIELDS));
+    const onError = (err: unknown) => setFormError(applyApiError(toFormError(err), form.setError, FIELDS));
     const onSuccess = () => {
       toast.success(`${values.name} ${zone ? 'saved' : 'added'}`);
       onClose();
@@ -120,7 +84,6 @@ function ZoneFormContent({ zone, zones, branch, onClose }: Omit<Props, 'isOpen'>
           options={[
             { value: 'flat', label: 'Flat fee' },
             { value: 'distance', label: 'Base + per km' },
-            ...(zone?.feeModel === 'tiers' ? [{ value: 'tiers', label: 'Tiers (charged as base + per km)' }] : []),
           ]}
         />
         <div className="grid grid-cols-3 gap-3">
