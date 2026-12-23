@@ -18,6 +18,9 @@ import type { PlaceOrderInput } from '../../schema/orders';
 import { computeDeliveryFee, haversineKm, type DeliveryFee } from './delivery-fee';
 import { cutFeeCents as cutFeeFor, lineSubtotalCents as subtotalFor } from './line-amount';
 
+/** What pricing reads from an order; a quote has no key, payment or slot yet. */
+type PricingInput = Pick<PlaceOrderInput, 'branchId' | 'fulfillment' | 'deliveryAddress' | 'lines'>;
+
 type Db = PrismaClient | Prisma.TransactionClient;
 
 export interface PricedLine {
@@ -60,7 +63,7 @@ export interface PricedOrder {
 }
 
 /** Km from the branch's address to the order's pin, or null when either has no coordinates. */
-async function deliveryDistanceKm(db: Db, input: PlaceOrderInput): Promise<number | null> {
+async function deliveryDistanceKm(db: Db, input: PricingInput): Promise<number | null> {
   const { lat, lng } = input.deliveryAddress ?? {};
   if (lat === undefined || lng === undefined) return null;
   const branch = await db.branch.findUnique({
@@ -83,7 +86,7 @@ async function coldChainLimitMins(db: Db, branchId: string): Promise<number> {
   return Number(row?.value) || DEFAULT_MAX_DELIVERY_MINS;
 }
 
-export async function priceOrder(db: Db, input: PlaceOrderInput): Promise<PricedOrder> {
+export async function priceOrder(db: Db, input: PricingInput): Promise<PricedOrder> {
   const items: PricedLine[] = [];
   let subtotalCents = 0;
   let cutFeesCents = 0;
