@@ -13,7 +13,10 @@ export function findSellableProducts(branchId: string, productIds: string[]) {
       name: true,
       soldByWeight: true,
       weightChoicesG: true,
-      productCutOptions: { where: { cutOption: { isActive: true } }, select: { cutOptionId: true } },
+      size: true,
+      unit: true,
+      productImages: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } },
+      productCutOptions: { where: { cutOption: { isActive: true } }, select: { cutOptionId: true, cutOption: { select: { name: true } } } },
     },
   });
 }

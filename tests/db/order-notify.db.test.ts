@@ -16,6 +16,7 @@ const CODE = `ON${STAMP.slice(-6)}`;
 
 let branchId: string;
 let catId: string;
+let addressId: string;
 let productId: string;
 let bpId: string;
 let custUserId: string;
@@ -26,9 +27,19 @@ let riderUserId: string;
 let riderId: string;
 
 beforeAll(async () => {
-  const cust = await prisma.customer.findFirstOrThrow({ select: { userId: true } });
+  const cust = await prisma.customer.findFirstOrThrow({ select: { id: true, userId: true } });
   custUserId = cust.userId;
   customer = { id: custUserId, email: '', userType: 'customer', status: 'active', roleId: null, branchId: null, roleScope: null };
+  const { city, ...barangay } = await prisma.psgcBarangay.findFirstOrThrow({
+    select: { code: true, name: true, city: { select: { code: true, name: true, region: { select: { code: true, name: true } } } } },
+  });
+  addressId = (await prisma.address.create({
+    data: {
+      customerId: cust.id, regionCode: city.region.code, regionName: city.region.name, cityCode: city.code, cityName: city.name,
+      barangayCode: barangay.code, barangayName: barangay.name, postalCode: '8002', streetAddress: TAG, latitude: 6.75, longitude: 125.35, isDefault: false,
+    },
+    select: { id: true },
+  })).id;
   const admin = await prisma.user.findFirstOrThrow({ where: { userType: 'super_admin' }, select: { id: true } });
   staff = { id: admin.id, email: '', userType: 'admin', status: 'active', roleId: null, branchId: null, roleScope: null };
 
@@ -56,11 +67,13 @@ beforeAll(async () => {
   riderUserId = riderUser.id;
   riderId = (await prisma.rider.create({ data: { userId: riderUserId, vehicle: 'motorcycle', plateNo: 'ZZ-1', status: 'online' }, select: { id: true } })).id;
 
-  const order = await placeOrder(customer, { idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'delivery', paymentMethod: 'cod', slot: 'Today 2:00-3:00 PM', lines: [{ productId, qty: 1 }] });
+  const order = await placeOrder(customer, { idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'delivery', paymentMethod: 'cod', slot: 'Today 2:00-3:00 PM', addressId, lines: [{ productId, qty: 1 }] });
   orderId = order.id;
 });
 
 afterAll(async () => {
+  // An undefined id would drop its filter and empty the whole table.
+  if (!branchId || !bpId || !productId || !catId || !orderId || !riderUserId || !addressId) return;
   await prisma.notification.deleteMany({ where: { orderId } });
   await prisma.emailLog.deleteMany({ where: { orderId } });
   await prisma.auditLog.deleteMany({ where: { entity: 'order', entityId: orderId } });
@@ -78,6 +91,7 @@ afterAll(async () => {
   await prisma.category.deleteMany({ where: { id: catId } });
   await prisma.setting.deleteMany({ where: { branchId: branchId } });
   await prisma.branch.deleteMany({ where: { id: branchId } });
+  await prisma.address.deleteMany({ where: { id: addressId } });
 });
 
 describe('order notification dispatch', () => {

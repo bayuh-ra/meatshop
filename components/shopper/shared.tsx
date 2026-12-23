@@ -20,7 +20,6 @@ export type Route =
   | { name: 'profile' }
   | { name: 'cart' }
   | { name: 'checkout' }
-  | { name: 'confirm'; orderId: string }
   | { name: 'orders' }
   | { name: 'track'; orderId: string }
   | { name: 'receipt'; orderId: string }
@@ -44,7 +43,6 @@ export function routeHref(r: Route): string {
     case 'profile': return '/account/profile';
     case 'cart': return '/cart';
     case 'checkout': return '/checkout';
-    case 'confirm': return `/my-orders/${r.orderId}?placed=1`;
     case 'orders': return '/my-orders';
     case 'track': return `/my-orders/${r.orderId}`;
     case 'receipt': return `/my-orders/${r.orderId}/receipt`;
@@ -301,20 +299,6 @@ export function cartUpdate(key: string, patch: { qty?: number; weightKg?: number
 }
 export function cartRemove(key: string) {
   mutate((d) => { d.cart = d.cart.filter((c) => lineKey(c) !== key); });
-}
-
-/** Estimated cart subtotal at a branch (available lines only) — same line formula as the cart page. */
-export function cartEstimate(s: AppState, branchId: string) {
-  let sum = 0;
-  for (const c of s.cart) {
-    const p = s.products.find((x) => x.id === c.productId);
-    if (!p || p.status !== 'active') continue;
-    const avail = available(s, p.id, branchId);
-    if (avail <= 0) continue;
-    const amount = p.soldByWeight ? lineWeight(c, p) : Math.min(c.qty, avail);
-    sum += lineEst(p, getPriceInfo(s, p.id, branchId).price, amount, cutById(s, c.cutId));
-  }
-  return Math.round(sum * 100) / 100;
 }
 
 /** Put a past order's items back in the cart. Items that are no longer sold or out of stock at the branch are skipped. */

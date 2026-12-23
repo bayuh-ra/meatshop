@@ -6,8 +6,8 @@ import { requireAcceptanceGate } from './_lib/require-acceptance';
 import { BrowseHeader } from './_components/browse-header';
 import { BottomNav } from './_components/bottom-nav';
 
-// Real customer browsing (home, categories, products, search) for one branch at a time.
-// Cart, checkout, orders and account stay in app/(shop) on the demo shell until their phase.
+// Real customer browsing (home, categories, products, search), cart and checkout, for one branch at a time.
+// Orders and account stay in app/(shop) on the demo shell until their phase.
 export const viewport = shopViewport;
 
 export default async function BrowseLayout({ children }: { children: React.ReactNode }) {

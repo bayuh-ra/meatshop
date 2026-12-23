@@ -85,6 +85,8 @@ export async function placeOrder(customer: SessionUser, input: unknown): Promise
     assertOwnKey(existing, customerId);
     return existing;
   }
+  // A customer delivery goes to a saved address; staff may still type one.
+  if (parsed.data.fulfillment === 'delivery' && !parsed.data.addressId) throw invalid('addressId', 'Choose a delivery address');
   const order = await withSavedAddress(parsed.data, customerId);
   await assertOrderable(prisma, order);
   const priced = await priceOrder(prisma, order);

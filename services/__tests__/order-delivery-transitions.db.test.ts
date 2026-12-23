@@ -21,6 +21,7 @@ let catId: string;
 let productId: string;
 let bpId: string;
 let customer: SessionUser;
+let addressId: string;
 let staff: SessionUser;
 let riderA: string;
 let riderB: string;
@@ -36,7 +37,7 @@ const session = (id: string, userType: SessionUser['userType']): SessionUser => 
 async function place(fulfillment: 'delivery' | 'pickup' = 'delivery'): Promise<string> {
   const order = await placeOrder(customer, {
     idempotencyKey: crypto.randomUUID(), branchId, fulfillment, paymentMethod: fulfillment === 'delivery' ? 'cod' : 'pay_at_pickup',
-    slot: 'Today 2:00-3:00 PM', lines: [{ productId, qty: 2 }],
+    slot: 'Today 2:00-3:00 PM', addressId: fulfillment === 'delivery' ? addressId : undefined, lines: [{ productId, qty: 2 }],
   });
   orderIds.push(order.id);
   return order.id;
@@ -80,8 +81,18 @@ async function makeRider(suffix: string, at: { branchId?: string; status?: 'onli
 }
 
 beforeAll(async () => {
-  const cust = await prisma.customer.findFirstOrThrow({ select: { userId: true } });
+  const cust = await prisma.customer.findFirstOrThrow({ select: { id: true, userId: true } });
   customer = session(cust.userId, 'customer');
+  const { city, ...barangay } = await prisma.psgcBarangay.findFirstOrThrow({
+    select: { code: true, name: true, city: { select: { code: true, name: true, region: { select: { code: true, name: true } } } } },
+  });
+  addressId = (await prisma.address.create({
+    data: {
+      customerId: cust.id, regionCode: city.region.code, regionName: city.region.name, cityCode: city.code, cityName: city.name,
+      barangayCode: barangay.code, barangayName: barangay.name, postalCode: '8002', streetAddress: TAG, latitude: 6.75, longitude: 125.35, isDefault: false,
+    },
+    select: { id: true },
+  })).id;
   const admin = await prisma.user.findFirstOrThrow({ where: { userType: 'super_admin' }, select: { id: true } });
   staff = session(admin.id, 'admin');
 
@@ -112,6 +123,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // An undefined id would drop its filter and empty the whole table.
+  if (!branchId || !otherBranchId || !bpId || !productId || !catId) return prisma.$disconnect();
   await prisma.notification.deleteMany({ where: { orderId: { in: orderIds } } });
   await prisma.emailLog.deleteMany({ where: { orderId: { in: orderIds } } });
   await prisma.auditLog.deleteMany({ where: { entity: 'order', entityId: { in: orderIds } } });
@@ -129,6 +142,7 @@ afterAll(async () => {
   await prisma.deliveryZone.deleteMany({ where: { branchId } });
   await prisma.setting.deleteMany({ where: { branchId: { in: [branchId, otherBranchId] } } });
   await prisma.branch.deleteMany({ where: { id: { in: [branchId, otherBranchId] } } });
+  if (addressId) await prisma.address.deleteMany({ where: { id: addressId } });
   await prisma.$disconnect();
 });
 

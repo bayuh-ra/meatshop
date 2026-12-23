@@ -13,6 +13,7 @@ const CODE = `OL${STAMP.slice(-6)}`;
 
 let branchId: string;
 let catId: string;
+let addressId: string;
 let productId: string;
 let branchProductId: string;
 let riderUserId: string;
@@ -25,12 +26,22 @@ const session = (id: string, userType: SessionUser['userType']): SessionUser => 
 
 const input = (): PlaceOrderInput => ({
   idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'delivery', paymentMethod: 'cod',
-  slot: 'Today 2:00-3:00 PM', lines: [{ productId, qty: 2 }],
+  slot: 'Today 2:00-3:00 PM', addressId, lines: [{ productId, qty: 2 }],
 });
 
 beforeAll(async () => {
-  const cust = await prisma.customer.findFirstOrThrow({ select: { userId: true } });
+  const cust = await prisma.customer.findFirstOrThrow({ select: { id: true, userId: true } });
   customer = session(cust.userId, 'customer');
+  const { city, ...barangay } = await prisma.psgcBarangay.findFirstOrThrow({
+    select: { code: true, name: true, city: { select: { code: true, name: true, region: { select: { code: true, name: true } } } } },
+  });
+  addressId = (await prisma.address.create({
+    data: {
+      customerId: cust.id, regionCode: city.region.code, regionName: city.region.name, cityCode: city.code, cityName: city.name,
+      barangayCode: barangay.code, barangayName: barangay.name, postalCode: '8002', streetAddress: TAG, latitude: 6.75, longitude: 125.35, isDefault: false,
+    },
+    select: { id: true },
+  })).id;
   const admin = await prisma.user.findFirstOrThrow({ where: { userType: 'super_admin' }, select: { id: true } });
   staff = session(admin.id, 'admin');
 
@@ -60,6 +71,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // An undefined id would drop its filter and empty the whole table.
+  if (!branchId || !branchProductId || !productId || !catId || !riderUserId || !addressId) return;
   await prisma.auditLog.deleteMany({ where: { entity: 'order', entityId: { in: createdOrderIds } } });
   await prisma.inventoryMovement.deleteMany({ where: { branchProductId } });
   await prisma.orderItem.deleteMany({ where: { orderId: { in: createdOrderIds } } });
@@ -75,6 +88,7 @@ afterAll(async () => {
   await prisma.deliveryZone.deleteMany({ where: { branchId } });
   await prisma.setting.deleteMany({ where: { branchId: branchId } });
   await prisma.branch.deleteMany({ where: { id: branchId } });
+  await prisma.address.deleteMany({ where: { id: addressId } });
 });
 
 describe('order lifecycle', () => {

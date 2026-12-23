@@ -57,6 +57,7 @@ let catId: string;
 let productId: string;
 let bpId: string;
 let customer: SessionUser;
+let addressId: string;
 let staff: SessionUser;
 type TestRider = { id: string; user: SessionUser };
 let a: TestRider;
@@ -86,8 +87,10 @@ async function makeRider(suffix: string): Promise<TestRider> {
 async function offered(rider: TestRider, deliveryAddress: Record<string, string> = { line: 'Purok 3, Dawis, Digos City' }): Promise<string> {
   const order = await placeOrder(customer, {
     idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'delivery', paymentMethod: 'cod',
-    slot: 'Today 2:00-3:00 PM', deliveryAddress, lines: [{ productId, qty: 2 }],
+    slot: 'Today 2:00-3:00 PM', addressId, lines: [{ productId, qty: 2 }],
   });
+  // The screens under test read whatever text the order holds, including older free-form addresses.
+  await prisma.order.update({ where: { id: order.id }, data: { deliveryAddress } });
   orderIds.push(order.id);
   await confirmOrder(staff, order.id);
   await markReady(staff, order.id);
@@ -123,8 +126,18 @@ const order = (id: string) => prisma.order.findUniqueOrThrow({ where: { id }, in
 const jobIds = async (as: TestRider) => (await call(getJobs, as, '', undefined, 'GET')).body.jobs.map((j: { id: string }) => j.id) as string[];
 
 beforeAll(async () => {
-  const cust = await prisma.customer.findFirstOrThrow({ select: { userId: true } });
+  const cust = await prisma.customer.findFirstOrThrow({ select: { id: true, userId: true } });
   customer = session(cust.userId, 'customer');
+  const { city, ...barangay } = await prisma.psgcBarangay.findFirstOrThrow({
+    select: { code: true, name: true, city: { select: { code: true, name: true, region: { select: { code: true, name: true } } } } },
+  });
+  addressId = (await prisma.address.create({
+    data: {
+      customerId: cust.id, regionCode: city.region.code, regionName: city.region.name, cityCode: city.code, cityName: city.name,
+      barangayCode: barangay.code, barangayName: barangay.name, postalCode: '8002', streetAddress: TAG, latitude: 6.75, longitude: 125.35, isDefault: false,
+    },
+    select: { id: true },
+  })).id;
   const admin = await prisma.user.findFirstOrThrow({ where: { userType: 'super_admin' }, select: { id: true } });
   staff = session(admin.id, 'admin');
 
@@ -157,6 +170,8 @@ beforeEach(() => {
 });
 
 afterAll(async () => {
+  // An undefined id would drop its filter and empty the whole table.
+  if (!branchId || !bpId || !productId || !catId) return prisma.$disconnect();
   await prisma.proofOfDelivery.deleteMany({ where: { orderId: { in: orderIds } } });
   await prisma.notification.deleteMany({ where: { orderId: { in: orderIds } } });
   await prisma.emailLog.deleteMany({ where: { orderId: { in: orderIds } } });
@@ -175,6 +190,7 @@ afterAll(async () => {
   await prisma.deliveryZone.deleteMany({ where: { branchId } });
   await prisma.setting.deleteMany({ where: { branchId: branchId } });
   await prisma.branch.deleteMany({ where: { id: branchId } });
+  if (addressId) await prisma.address.deleteMany({ where: { id: addressId } });
   await prisma.$disconnect();
 });
 

@@ -98,6 +98,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // An undefined id would drop its filter and empty the whole table.
+  if (!branchId || !branchProductId || !productId || !catId) return;
   const cold = { productId: { in: coldProductIds } };
   await prisma.inventoryMovement.deleteMany({ where: { branchProduct: cold } });
   await prisma.inventoryMovement.deleteMany({ where: { branchProductId } });

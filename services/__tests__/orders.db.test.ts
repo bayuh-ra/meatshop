@@ -7,7 +7,11 @@ vi.mock('../../lib/email/send', () => ({ sendEmail: vi.fn().mockResolvedValue(un
 import { prisma } from '../../lib/db';
 import type { SessionUser } from '../../lib/auth/session';
 import { HttpError } from '../../lib/http';
+import { buildOrderInput, checkoutProblems } from '../../lib/checkout';
+import { listSlots } from '../../lib/orders/slots';
 import { quoteSchema } from '../../schema/quote';
+import { createAddress } from '../addresses';
+import { getCheckoutOptions } from '../checkout';
 import { cancelOrder, createStaffOrder, placeOrder } from '../orders';
 import { quoteOrder } from '../quote';
 
@@ -35,7 +39,8 @@ type Line = { productId: string; qty: number; weightKg?: number; cutId?: string 
 const input = (lines: Line[], over: Record<string, unknown> = {}) => ({
   idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'pickup', paymentMethod: 'pay_at_pickup', slot: 'ASAP', lines, ...over,
 });
-const delivery = { fulfillment: 'delivery', paymentMethod: 'cod' };
+// `addressId` is Ana's saved address, made in beforeAll.
+const delivery = { fulfillment: 'delivery', paymentMethod: 'cod', addressId: '' };
 
 const setSetting = async (key: string, value: number | boolean) => {
   await prisma.setting.deleteMany({ where: { branchId, key } });
@@ -84,6 +89,8 @@ beforeAll(async () => {
   staff = session(admin.id, 'super_admin');
   ana = await makeCustomer('ana');
   ben = await makeCustomer('ben');
+  const barangay = await prisma.psgcBarangay.findFirstOrThrow({ where: { city: { name: { contains: 'Digos' } } }, select: { code: true } });
+  delivery.addressId = (await createAddress(ana.user, { label: 'Home', barangayCode: barangay.code, postalCode: '8002', streetAddress: `${TAG} Rizal Ave`, landmark: undefined, pin: { lat: 6.75, lng: 125.35 } })).id;
   branchId = (await prisma.branch.create({ data: { code: `${CODE}B`, name: `${TAG} branch`, phone: '09170000000', status: 'active', deliveryEnabled: true, pickupEnabled: true }, select: { id: true } })).id;
   const cat = (suffix: string, isActive: boolean) =>
     prisma.category.create({ data: { name: `${TAG} ${suffix}`, slug: `zz-or-${suffix}-${STAMP}`, sortOrder: 9000, color: '#e10600', isActive }, select: { id: true } });
@@ -124,6 +131,8 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  // An undefined id would drop its filter and empty the whole table.
+  if (!branchId) return prisma.$disconnect();
   const orderIds = (await prisma.order.findMany({ where: { branchId }, select: { id: true } })).map((o) => o.id);
   const productIds = Object.values(ids);
   await prisma.notification.deleteMany({ where: { orderId: { in: orderIds } } });
@@ -143,6 +152,7 @@ afterAll(async () => {
   await prisma.deliveryZone.deleteMany({ where: { branchId } });
   await prisma.setting.deleteMany({ where: { branchId } });
   await prisma.branch.deleteMany({ where: { id: branchId } });
+  await prisma.address.deleteMany({ where: { customer: { userId: { in: userIds } } } });
   await prisma.customer.deleteMany({ where: { userId: { in: userIds } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   await prisma.$disconnect();
@@ -260,6 +270,62 @@ describe('a repeated idempotency key', () => {
     await refused(placeOrder(ben.user, body), 'idempotencyKey');
     await refused(createStaffOrder(staff, { ...body, customerId: ben.customerId, channel: 'phone' }), 'idempotencyKey');
     expect(await orderCount()).toBe(orders);
+  });
+});
+
+describe('customer checkout', () => {
+  it('needs a saved address for delivery', async () => {
+    const orders = await orderCount();
+    const body = input([{ productId: ids.piece, qty: 1 }], { ...delivery, addressId: undefined, deliveryAddress: { line: 'Purok 1', lat: 6.75, lng: 125.35 } });
+    await refused(placeOrder(ana.user, body), 'addressId');
+    expect(await orderCount()).toBe(orders);
+  });
+
+  it.each([
+    ['cash on delivery is off', () => setSetting('pay_cod', false), ['pickup']],
+    ['pay at pickup is off', () => setSetting('pay_pay_at_pickup', false), ['delivery']],
+    ['delivery is paused', () => setSetting('deliveryPaused', true), ['pickup']],
+    ['the branch has no pickup', () => prisma.branch.update({ where: { id: branchId }, data: { pickupEnabled: false } }), ['delivery']],
+  ] as const)('offers only what the server would take when %s', async (_case, close, left) => {
+    await close();
+    expect((await getCheckoutOptions(branchId)).choices.map((c) => c.fulfillment)).toEqual(left);
+  });
+
+  it('sends the limits the quote does not check', async () => {
+    await setSetting('codLimit', 1234.5);
+    await setSetting('maxItems', 7);
+    expect(await getCheckoutOptions(branchId)).toMatchObject({ branch: { id: branchId, name: `${TAG} branch` }, codLimitCents: 123450, maxItems: 7 });
+  });
+
+  /** What the checkout page does: options, quote, slots, then the input it builds from them. */
+  async function checkout(fulfillment: 'delivery' | 'pickup', type: 'asap' | 'scheduled') {
+    const lines = [{ productId: ids.meat, qty: 2, weightKg: 0.5, cutId: meatCutId }];
+    const options = await getCheckoutOptions(branchId);
+    const choice = options.choices.find((c) => c.fulfillment === fulfillment)!;
+    const addressId = fulfillment === 'delivery' ? delivery.addressId : undefined;
+    const quote = await quoteOrder(null, quoteSchema.parse({ branchId, fulfillment, lines, deliveryAddress: addressId ? { lat: 6.75, lng: 125.35 } : null }));
+    const slots = await listSlots(branchId, fulfillment, new Date());
+    const slot = slots.find((s) => s.type === type)!;
+    expect(checkoutProblems({ choice, itemCount: 2, maxItems: options.maxItems, codLimitCents: options.codLimitCents, addressId, quote, slots, slot, acceptedTerms: true })).toEqual([]);
+    const body = buildOrderInput({ idempotencyKey: crypto.randomUUID(), branchId, choice, slot, addressId, riderNote: 'Ring twice', lines });
+    return { quote, slot, order: await placeOrder(ana.user, body) };
+  }
+
+  it('places a delivery order with the saved address, at the quoted total', async () => {
+    const { quote, order } = await checkout('delivery', 'asap');
+    expect(order).toMatchObject({ status: 'placed', paymentMethod: 'cod', totalCents: quote.totalCents, deliveryFeeCents: 9000, slot: 'ASAP' });
+    expect(order.deliveryAddress).toMatchObject({ streetAddress: `${TAG} Rizal Ave`, landmark: 'Ring twice', lat: 6.75, lng: 125.35 });
+  });
+
+  it('places a pickup order for a scheduled time', async () => {
+    await prisma.branchHours.createMany({ data: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ branchId, weekday, openMinute: 0, closeMinute: 1440, isClosed: false })) });
+    try {
+      const { slot, order } = await checkout('pickup', 'scheduled');
+      expect(order).toMatchObject({ paymentMethod: 'pay_at_pickup', slot: slot.label, deliveryAddress: null });
+      expect(order.slotStart?.toISOString()).toBe(slot.slotStart);
+    } finally {
+      await prisma.branchHours.deleteMany({ where: { branchId } });
+    }
   });
 });
 

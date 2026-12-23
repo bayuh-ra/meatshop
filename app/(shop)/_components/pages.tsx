@@ -5,14 +5,12 @@
 import { useSearchParams } from 'next/navigation';
 import { moduleOn } from '@/lib/platform';
 import { useShop } from '@/components/shopper/shared';
-import { ConfirmScreen } from '@/components/shopper/cart-checkout';
 import { TrackScreen } from '@/components/shopper/order-screens';
 import { ChatScreen, HelpScreen } from '@/components/shopper/account-screens';
 
-/** /my-orders/[id] — tracking, or the "Order placed!" confirmation right after checkout (?placed=1). */
+/** /my-orders/[id] — tracking. */
 export function OrderPage({ id }: { id: string }) {
-  const placed = useSearchParams().get('placed') === '1';
-  return placed ? <ConfirmScreen orderId={id} /> : <TrackScreen orderId={id} />;
+  return <TrackScreen orderId={id} />;
 }
 
 /** In-app chat exists only with the Support module (Phase 2); otherwise the help page with "Call the branch". */
