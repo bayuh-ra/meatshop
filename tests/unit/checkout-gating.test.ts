@@ -74,14 +74,14 @@ describe('checkoutProblems', () => {
 
 describe('buildOrderInput', () => {
   const lines = [{ productId: ID, qty: 2, note: 'thin' }];
-  const base = { idempotencyKey: ID, branchId: BRANCH, lines };
+  const base = { branchId: BRANCH, lines };
 
   it('sends the saved address id, the rider note and the scheduled time', () => {
     const input = buildOrderInput({
       ...base, choice: { fulfillment: 'delivery', paymentMethod: 'cod' }, addressId: ADDRESS, riderNote: '  Blue gate ',
       slot: { type: 'scheduled', slotStart: '2026-12-24T02:00:00.000Z', label: 'Thu, Dec 24, 10:00 AM – 11:00 AM', remaining: null, available: true },
     });
-    expect(placeOrderSchema.parse(input)).toEqual({
+    expect(placeOrderSchema.parse({ ...input, idempotencyKey: ID })).toEqual({
       idempotencyKey: ID, branchId: BRANCH, fulfillment: 'delivery', paymentMethod: 'cod', lines,
       slot: 'Thu, Dec 24, 10:00 AM – 11:00 AM', slotStart: '2026-12-24T02:00:00.000Z',
       addressId: ADDRESS, deliveryAddress: { landmark: 'Blue gate' },
@@ -93,6 +93,6 @@ describe('buildOrderInput', () => {
       ...base, choice: { fulfillment: 'pickup', paymentMethod: 'pay_at_pickup' }, addressId: ADDRESS, riderNote: 'x',
       slot: { type: 'asap', slotStart: null, label: 'ASAP', remaining: null, available: true },
     });
-    expect(input).toEqual({ idempotencyKey: ID, branchId: BRANCH, fulfillment: 'pickup', paymentMethod: 'pay_at_pickup', slot: 'ASAP', lines });
+    expect(input).toEqual({ branchId: BRANCH, fulfillment: 'pickup', paymentMethod: 'pay_at_pickup', slot: 'ASAP', lines });
   });
 });

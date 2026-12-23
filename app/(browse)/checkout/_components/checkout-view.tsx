@@ -2,7 +2,7 @@
 
 // Checkout for a logged-in customer. Everything offered here comes from the server, and placeOrder checks it all again.
 
-import { useRef, useState } from 'react';
+import { useReducer, useState } from 'react';
 import Link from 'next/link';
 import { Bike, CircleCheck, Store } from 'lucide-react';
 import { FormDialog } from '@/components/forms/form-dialog';
@@ -16,15 +16,15 @@ import { usePlaceOrder, type OrderRow } from '@/hooks/use-orders';
 import { useQuote } from '@/hooks/use-quote';
 import { useSlots } from '@/hooks/use-slots';
 import { refusalMessage } from '@/lib/api-client';
-import { buildOrderInput, checkoutProblems } from '@/lib/checkout';
+import { attemptFor, buildOrderInput, checkoutProblems, clearAttempt, loadAttempt, pinSlot, sameCart, sendAttempt, slotKey, tabStorage } from '@/lib/checkout';
 import { peso } from '@/lib/logic';
 import type { Slot } from '@/lib/orders/slots';
+import type { PlaceOrderInput } from '@/schema/orders';
 import { cn } from '@/lib/utils';
 import type { CheckoutOptions } from '@/services/checkout';
 
 const CARD = 'rounded-xl border border-border bg-card p-4 md:p-5';
 const money = (cents: number) => peso(cents / 100);
-const slotKey = (s: Slot) => s.slotStart ?? 'asap';
 const slotText = (s: Slot) => `${s.label}${s.remaining === null ? '' : s.remaining === 0 ? ' · full' : ` · ${s.remaining} left`}`;
 
 export function CheckoutView({ options }: { options: CheckoutOptions }) {
@@ -43,8 +43,8 @@ export function CheckoutView({ options }: { options: CheckoutOptions }) {
 
   const slots = useSlots(choice ? branch.id : undefined, choice?.fulfillment ?? 'pickup');
   const [slotPick, setSlotPick] = useState<string>();
-  // Until one is picked, the first free time. A picked time that goes away is not swapped for another.
-  const slot = slots.data?.find((s) => (slotPick ? slotKey(s) === slotPick : s.available));
+  const { pick, slot } = pinSlot(slots.data, slotPick);
+  if (pick !== slotPick) setSlotPick(pick);
 
   const quote = useQuote(
     choice && lines.length
@@ -56,16 +56,51 @@ export function CheckoutView({ options }: { options: CheckoutOptions }) {
 
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const place = usePlaceOrder();
-  // One key per distinct order, so retrying after a lost connection cannot make a second one.
-  const attempt = useRef({ body: '', key: '' });
+  const [sending, setSending] = useState(false);
+  const [, reread] = useReducer((n: number) => n + 1, 0);
   const [placed, setPlaced] = useState<OrderRow>();
 
   if (placed) return <Placed order={placed} branchName={branch.name} />;
   if (!ready) return <p className="py-16 text-center text-muted-foreground">Loading your cart…</p>;
+
+  // Sent from this tab and never answered, so the order may or may not exist. Read on every render.
+  const unconfirmed = sending ? undefined : loadAttempt(tabStorage);
+
+  const send = async (input: PlaceOrderInput) => {
+    setSending(true);
+    try {
+      const order = await sendAttempt<OrderRow>(tabStorage, input, place.mutateAsync);
+      setPlaced(order);
+      // Anything added since the order was first sent stays in the cart.
+      if (sameCart(input.lines, lines)) clearCart();
+      window.scrollTo(0, 0);
+    } catch {
+      // The message is shown from place.error; what was refused may have changed, so ask again.
+      void slots.refetch();
+      void quote.refetch();
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // Sends the saved order as it was, past the checks on this page: the server looks up its key before any other.
+  const resend = unconfirmed && (
+    <section className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+      <p className="font-semibold">We could not confirm your last order.</p>
+      <p className="mt-1">It may already have reached the branch. Sending it again will not order twice.</p>
+      {place.error && <p className="mt-1">{refusalMessage(place.error)}</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" onClick={() => send(unconfirmed)}>Send it again</Button>
+        <Button size="sm" variant="ghost" onClick={() => { clearAttempt(tabStorage); place.reset(); reread(); }}>Discard and start over</Button>
+      </div>
+    </section>
+  );
+
   if (!lines.length) {
     return (
       <div className="py-16 text-center">
-        <h1 className="text-lg font-semibold text-brand-ink">Your cart is empty</h1>
+        {resend}
+        <h1 className="mt-4 text-lg font-semibold text-brand-ink">Your cart is empty</h1>
         <Link href="/" className="mt-6 inline-flex h-12 items-center rounded-lg bg-primary px-8 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
           Start shopping
         </Link>
@@ -78,21 +113,9 @@ export function CheckoutView({ options }: { options: CheckoutOptions }) {
     addressId: delivery ? address?.id : undefined, quote: current, slots: slots.data, slot, acceptedTerms,
   });
 
-  const submit = async () => {
-    if (problems.length || !choice || !slot || place.isPending) return;
-    const draft = buildOrderInput({ idempotencyKey: '', branchId: branch.id, choice, slot, addressId: address?.id, riderNote, lines });
-    const body = JSON.stringify(draft);
-    if (attempt.current.body !== body) attempt.current = { body, key: crypto.randomUUID() };
-    try {
-      const { order } = await place.mutateAsync({ ...draft, idempotencyKey: attempt.current.key });
-      setPlaced(order);
-      clearCart();
-      window.scrollTo(0, 0);
-    } catch {
-      // The message is shown from place.error; what was refused may have changed, so ask again.
-      void slots.refetch();
-      void quote.refetch();
-    }
+  const submit = () => {
+    if (problems.length || unconfirmed || !choice || !slot || sending) return;
+    void send(attemptFor(tabStorage, buildOrderInput({ branchId: branch.id, choice, slot, addressId: address?.id, riderNote, lines })));
   };
 
   const priced = new Map(quote.data?.lines.map((l) => [lineKey(l), l]));
@@ -101,6 +124,7 @@ export function CheckoutView({ options }: { options: CheckoutOptions }) {
     <>
       <h1 className="text-[26px] font-semibold text-brand-ink md:text-[32px]">Checkout</h1>
       <p className="text-sm text-muted-foreground">{branch.name}</p>
+      {resend}
       <div className="mt-5 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
         <div className="min-w-0 space-y-3">
           {!choice ? (
@@ -253,14 +277,14 @@ export function CheckoutView({ options }: { options: CheckoutOptions }) {
             </span>
           </label>
           {problems.length > 0 && <p className="mt-3 text-sm text-amber-800" aria-live="polite">{problems[0]}</p>}
-          {place.error && <p role="alert" className="mt-3 text-sm text-destructive">{refusalMessage(place.error)}</p>}
+          {place.error && !unconfirmed && <p role="alert" className="mt-3 text-sm text-destructive">{refusalMessage(place.error)}</p>}
           <button
             type="button"
             onClick={submit}
-            disabled={problems.length > 0 || place.isPending}
+            disabled={problems.length > 0 || !!unconfirmed || sending}
             className="mt-3 h-12 w-full rounded-lg bg-primary font-semibold text-primary-foreground hover:bg-primary-hover disabled:bg-muted disabled:text-muted-foreground"
           >
-            {place.isPending ? 'Placing your order…' : current ? `Place order · ${money(current.totalCents)}` : 'Place order'}
+            {sending ? 'Placing your order…' : current ? `Place order · ${money(current.totalCents)}` : 'Place order'}
           </button>
         </section>
       </div>

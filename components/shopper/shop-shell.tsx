@@ -22,6 +22,8 @@ import { ShopNotReady } from '@/components/shopper/shop-not-ready';
 import { useMyAccount } from '@/hooks/use-my-account';
 import { useCartSummary } from '@/hooks/use-cart';
 import { clearCart } from '@/contexts/cart';
+import { useQueryClient } from '@tanstack/react-query';
+import { clearAttempt, tabStorage } from '@/lib/checkout';
 import { shopperFromAccount } from './account-helpers';
 import { AccountMenu } from './account-menu';
 import { NotificationBell } from './notification-bell';
@@ -82,6 +84,7 @@ export function ShopShell({ children, branchId = '' }: { children: React.ReactNo
 function ShopShellContent({ children, branchId }: { children: React.ReactNode; branchId: string }) {
   const s = useStore();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const pathname = usePathname() ?? '/';
   // Logged in = a real customer session, with the account loaded from the database.
   const { data: authSession, isPending, isRefetching } = authClient.useSession();
@@ -143,7 +146,12 @@ function ShopShellContent({ children, branchId }: { children: React.ReactNode; b
   useEffect(() => { signingOut.current = false; }, [pathname]);
   const signOut = () => {
     signingOut.current = true;
-    void authClient.signOut().then(() => router.refresh());
+    void authClient.signOut().then(() => {
+      // Nothing of this customer's stays for the next person on a shared device.
+      queryClient.clear();
+      clearAttempt(tabStorage);
+      router.refresh();
+    });
     clearCart();
     router.replace('/');
     flash('You are signed out', 'info');

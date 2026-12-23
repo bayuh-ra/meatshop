@@ -233,6 +233,14 @@ describe('placeOrder refuses', () => {
     expect(err.message).toContain('400.00');
   });
 
+  // Pay at pickup is how a pickup is paid: COD here would get round the shop turning it off.
+  it('cash on delivery on a pickup order, for a customer and for staff', async () => {
+    await setSetting('pay_pay_at_pickup', false);
+    const body = input([{ productId: ids.piece, qty: 1 }], { paymentMethod: 'cod' });
+    await leavesNothing(() => placeOrder(ana.user, body), 'paymentMethod');
+    await leavesNothing(() => createStaffOrder(staff, { ...body, customerId: ana.customerId, channel: 'walk_in' }), 'paymentMethod');
+  });
+
   it('more items than the limit', async () => {
     await setSetting('maxItems', 3);
     await leavesNothing(() => placeOrder(ana.user, input([{ productId: ids.piece, qty: 2 }, { productId: ids.meat, qty: 2, weightKg: 0.5 }])), 'lines');
@@ -307,7 +315,7 @@ describe('customer checkout', () => {
     const slots = await listSlots(branchId, fulfillment, new Date());
     const slot = slots.find((s) => s.type === type)!;
     expect(checkoutProblems({ choice, itemCount: 2, maxItems: options.maxItems, codLimitCents: options.codLimitCents, addressId, quote, slots, slot, acceptedTerms: true })).toEqual([]);
-    const body = buildOrderInput({ idempotencyKey: crypto.randomUUID(), branchId, choice, slot, addressId, riderNote: 'Ring twice', lines });
+    const body = { ...buildOrderInput({ branchId, choice, slot, addressId, riderNote: 'Ring twice', lines }), idempotencyKey: crypto.randomUUID() };
     return { quote, slot, order: await placeOrder(ana.user, body) };
   }
 
