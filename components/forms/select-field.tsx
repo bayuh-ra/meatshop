@@ -18,6 +18,8 @@ export type SelectFieldProps<TValues extends FieldValues = FieldValues> = {
   isDisabled?: boolean;
   wrapperClassName?: string;
   className?: string;
+  /** Runs after the user picks, e.g. to empty a field that depends on this one. */
+  onPick?: (value: string) => void;
 };
 
 /**
@@ -26,7 +28,7 @@ export type SelectFieldProps<TValues extends FieldValues = FieldValues> = {
  * option value: leave the field undefined and let the placeholder show instead.
  */
 export function SelectField<TValues extends FieldValues = FieldValues>({
-  name, options, label, description, placeholder = 'Select an option', isRequired, isDisabled, wrapperClassName, className,
+  name, options, label, description, placeholder = 'Select an option', isRequired, isDisabled, wrapperClassName, className, onPick,
 }: SelectFieldProps<TValues>) {
   const { control } = useFormContext<TValues>();
   return (
@@ -35,7 +37,15 @@ export function SelectField<TValues extends FieldValues = FieldValues>({
       name={name}
       render={({ field, fieldState }) => (
         <FieldShell name={name} label={label} description={description} error={fieldState.error?.message} isRequired={isRequired} className={wrapperClassName}>
-          <Select value={field.value != null ? String(field.value) : ''} onValueChange={field.onChange} disabled={isDisabled}>
+          <Select
+            value={field.value != null ? String(field.value) : ''}
+            onValueChange={(value) => {
+              if (!value) return; // Radix sends '' when the options change; it is never a choice
+              field.onChange(value);
+              onPick?.(value);
+            }}
+            disabled={isDisabled}
+          >
             <SelectTrigger
               id={name}
               ref={field.ref}

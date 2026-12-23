@@ -12,6 +12,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableSearch } from '@/components/data-table/data-table-search';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { AddressForm } from './address-form';
 import { branchColumns } from './columns';
 import { BranchForm } from './branch-form';
 import { HoursForm } from './hours-form';
@@ -27,13 +28,15 @@ export function BranchesManager({ branches: initial, perms }: Props) {
   const dialog = useFormDialog<BranchRow>();
   const locationDialog = useFormDialog<BranchRow>();
   const hoursDialog = useFormDialog<BranchRow>();
+  const addressDialog = useFormDialog<BranchRow>();
 
   const { open: openBranch } = dialog;
   const { open: openLocation } = locationDialog;
   const { open: openHours } = hoursDialog;
+  const { open: openAddress } = addressDialog;
   const columns = useMemo(
-    () => branchColumns(perms.update ? (b) => (b.type === 'storage' ? openLocation(b) : openBranch(b)) : undefined, perms.update ? openHours : undefined),
-    [perms.update, openBranch, openLocation, openHours],
+    () => branchColumns(perms.update ? (b) => (b.type === 'storage' ? openLocation(b) : openBranch(b)) : undefined, perms.update ? openHours : undefined, perms.update ? openAddress : undefined),
+    [perms.update, openBranch, openLocation, openHours, openAddress],
   );
   const locations = branches.filter((b) => b.type === 'storage').length;
   const { table, globalFilter, setGlobalFilter } = useDataTableClient({ data: branches, columns });
@@ -66,6 +69,7 @@ export function BranchesManager({ branches: initial, perms }: Props) {
 
       <BranchForm isOpen={dialog.isOpen} branch={dialog.record} onClose={dialog.close} />
       <HoursForm isOpen={hoursDialog.isOpen} branch={hoursDialog.record} onClose={hoursDialog.close} />
+      <AddressForm isOpen={addressDialog.isOpen} branch={addressDialog.record} onClose={addressDialog.close} />
       <LocationForm isOpen={locationDialog.isOpen} location={locationDialog.record} onClose={locationDialog.close} />
     </div>
   );
