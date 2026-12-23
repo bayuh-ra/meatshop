@@ -4,7 +4,7 @@ import { canTransition, ALLOWED_TRANSITIONS } from '../../lib/orders/transitions
 describe('order status transitions (thin spine)', () => {
   it('allows the forward lifecycle', () => {
     expect(canTransition('placed', 'confirmed')).toBe(true);
-    expect(canTransition('confirmed', 'out_for_delivery')).toBe(true);
+    expect(canTransition('confirmed', 'out_for_delivery')).toBe(false); // a rider needs a ready order
     expect(canTransition('out_for_delivery', 'delivered')).toBe(true);
   });
 

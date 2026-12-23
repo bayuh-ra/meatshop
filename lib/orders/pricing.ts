@@ -43,6 +43,10 @@ export interface PricedOrder {
   items: PricedLine[];
   deliveryZoneId: string | null;
   prepMinutes: number;
+  /** True when any item's category (or its parent category) requires cold chain. */
+  coldChain: boolean;
+  /** Delivery time limit for a cold-chain delivery, else null. */
+  maxDeliveryMins: number | null;
   subtotalCents: number;
   storeDiscountCents: number;
   specialDiscountCents: number;
@@ -67,21 +71,43 @@ async function deliveryDistanceKm(db: Db, input: PlaceOrderInput): Promise<numbe
   return haversineKm({ lat: Number(branch.address.latitude), lng: Number(branch.address.longitude) }, { lat, lng });
 }
 
+const DEFAULT_MAX_DELIVERY_MINS = 60;
+
+/** The branch's time limit for cold-chain deliveries: its own setting, else the shop-wide one, else 60. */
+async function coldChainLimitMins(db: Db, branchId: string): Promise<number> {
+  const rows = await db.setting.findMany({
+    where: { key: 'meatMaxDeliveryMins', OR: [{ branchId }, { branchId: null }] },
+    select: { branchId: true, value: true },
+  });
+  const row = rows.find((r) => r.branchId === branchId) ?? rows[0];
+  return Number(row?.value) || DEFAULT_MAX_DELIVERY_MINS;
+}
+
 export async function priceOrder(db: Db, input: PlaceOrderInput): Promise<PricedOrder> {
   const items: PricedLine[] = [];
   let subtotalCents = 0;
   let cutFeesCents = 0;
   let prepMinutes = 0;
+  let coldChain = false;
 
   for (const line of input.lines) {
     const bp = await db.branchProduct.findUnique({
       where: { productId_branchId: { productId: line.productId, branchId: input.branchId } },
-      include: { product: true },
+      include: {
+        product: {
+          include: {
+            productCategories: {
+              select: { category: { select: { coldChainRequired: true, parent: { select: { coldChainRequired: true } } } } },
+            },
+          },
+        },
+      },
     });
     if (!bp) throw notFound('Product');
     if (!bp.isAvailable) throw invalid('product', `${bp.product.name} is not available at this branch`);
 
     const prod = bp.product;
+    coldChain ||= prod.productCategories.some(({ category }) => category.coldChainRequired || !!category.parent?.coldChainRequired);
     const lineSubtotalCents = subtotalFor(bp.priceCents, prod.soldByWeight, line);
 
     let cutOptionId: string | null = null;
@@ -132,9 +158,11 @@ export async function priceOrder(db: Db, input: PlaceOrderInput): Promise<Priced
   }
   const { deliveryFeeCents, deliveryZoneId, deliverable, belowMinOrder } = delivery;
 
+  const maxDeliveryMins = coldChain && input.fulfillment === 'delivery' ? await coldChainLimitMins(db, input.branchId) : null;
+
   const storeDiscountCents = 0;
   const specialDiscountCents = 0;
   const totalCents = subtotalCents + cutFeesCents + deliveryFeeCents - storeDiscountCents - specialDiscountCents;
 
-  return { items, deliveryZoneId, prepMinutes, subtotalCents, storeDiscountCents, specialDiscountCents, cutFeesCents, deliveryFeeCents, totalCents, deliverable, belowMinOrder };
+  return { items, deliveryZoneId, prepMinutes, coldChain, maxDeliveryMins, subtotalCents, storeDiscountCents, specialDiscountCents, cutFeesCents, deliveryFeeCents, totalCents, deliverable, belowMinOrder };
 }

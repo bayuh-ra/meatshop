@@ -55,6 +55,7 @@ function OfferCard({ job }: { job: RiderJob }) {
 
 function CurrentJobCard({ job, now }: { job: RiderJob; now: number }) {
   const win = job.status === 'out_for_delivery' ? deliveryWindow(job, now) : undefined;
+  const failed = job.status === 'failed_delivery';
   return (
     <article className={cn(card, 'overflow-hidden')}>
       <div className="flex items-center justify-between gap-2 bg-brand-ink px-4 py-3 text-white sm:px-5">
@@ -68,7 +69,9 @@ function CurrentJobCard({ job, now }: { job: RiderJob; now: number }) {
         </div>
         <p className="mt-0.5 text-sm text-stone-600 sm:text-[15px]">To {areaOf(job)} · {kmLabel(job.km)} · {itemCount(job)}</p>
 
-        {win ? (
+        {failed ? (
+          <p className="mt-4 text-sm font-semibold text-red-700">{job.failReason ?? 'Reported'} · bring the items back to {job.branch.name}</p>
+        ) : win ? (
           <div className="mt-4">
             <div className={cn('flex items-center justify-between gap-2 text-sm font-semibold sm:text-[15px]', win.overdue ? 'text-red-700' : 'text-[#2c4f9e]')}>
               <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> Deliver by {fmtTime(win.due)}</span>
@@ -84,12 +87,12 @@ function CurrentJobCard({ job, now }: { job: RiderJob; now: number }) {
           </p>
         )}
 
-        {job.cod
+        {failed ? null : job.cod
           ? <p className="mt-4 flex items-center gap-2 rounded-lg bg-[#fbf0e3] px-3 py-2.5 text-sm font-semibold text-[#8a4b1c] sm:text-[15px]"><Banknote className="h-4 w-4 shrink-0" /> Collect {pesoShort(job.amountDueCents / 100)} cash</p>
           : <p className="mt-4 flex items-center gap-2 rounded-lg bg-[#e3efe6] px-3 py-2.5 text-sm font-semibold text-[#1f6b3f] sm:text-[15px]"><Banknote className="h-4 w-4 shrink-0" /> Prepaid · no cash to collect</p>}
 
         <Link href={`/rider/jobs/${job.id}`} className={cn(btn.primary, 'mt-4 w-full text-[17px]')}>
-          {job.status === 'ready' ? 'Continue to pickup' : 'Continue delivery'} <ArrowRight className="h-5 w-5" />
+          {failed ? 'View details' : job.status === 'ready' ? 'Continue to pickup' : 'Continue delivery'} <ArrowRight className="h-5 w-5" />
         </Link>
       </div>
     </article>
@@ -103,7 +106,7 @@ export function RiderHome() {
   const today = new Date(now).toDateString();
   const todayCents = (earnings?.trips ?? []).filter((t) => new Date(t.deliveredAt).toDateString() === today).reduce((sum, t) => sum + t.payCents, 0);
   const tiles = [
-    { label: 'Jobs', value: String(active.length) },
+    { label: 'Jobs', value: String(active.filter((j) => j.status !== 'failed_delivery').length) },
     { label: 'Today', value: earnings ? pesoShort(todayCents / 100) : '—' },
     { label: 'COD held', value: earnings ? pesoShort(earnings.codHeldCents / 100) : '—' },
   ];

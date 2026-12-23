@@ -6,7 +6,7 @@ import type { OrderStatus } from "../../prisma/generated/enums";
 
 export const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   placed: ["confirmed", "cancelled"],
-  confirmed: ["ready", "out_for_delivery", "cancelled"],
+  confirmed: ["ready", "cancelled"],
   ready: ["out_for_delivery", "collected", "cancelled"],
   out_for_delivery: ["delivered", "failed_delivery", "cancelled"],
   failed_delivery: ["out_for_delivery", "cancelled"],

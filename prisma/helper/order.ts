@@ -86,7 +86,8 @@ export async function createOrderRow(
         refundedCents: 0,
         pickupPin: newPickupPin(),
         prepMinutes: priced.prepMinutes,
-        coldChain: false,
+        coldChain: priced.coldChain,
+        maxDeliveryMins: priced.maxDeliveryMins,
         placedAt: new Date(),
         orderItems: {
           create: priced.items.map((it, i) => ({

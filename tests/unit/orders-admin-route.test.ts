@@ -24,6 +24,7 @@ vi.mock('../../services/orders', () => ({
 }));
 
 import { GET } from '../../app/api/admin/orders/route';
+import { GET as getOne } from '../../app/api/admin/orders/[id]/route';
 import { POST } from '../../app/api/admin/orders/[id]/transition/route';
 
 const ADMIN = { id: 'actor', userType: 'admin', status: 'active', branchId: null };
@@ -50,6 +51,11 @@ describe('/api/admin/orders', () => {
     requirePermission.mockResolvedValue({ id: 'actor', userType: 'branch_staff', status: 'active', branchId: 'mine' });
     await GET(new Request('http://localhost/api/admin/orders?branchId=theirs'), {});
     expect(listOrders).toHaveBeenCalledWith(expect.anything(), { status: undefined, branchId: 'mine' });
+  });
+
+  it('GET one rejects a malformed order id (400)', async () => {
+    const res = await getOne(new Request('http://localhost/x'), { params: Promise.resolve({ id: 'nope' }) });
+    expect(res.status).toBe(400);
   });
 
   it('POST transition checks orders:update and confirms', async () => {

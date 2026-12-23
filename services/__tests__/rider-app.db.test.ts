@@ -334,16 +334,18 @@ describe('proof of delivery', () => {
 });
 
 describe('failed delivery', () => {
-  it('stores the reason and takes the order off the job list', async () => {
-    const id = await outForDelivery(a);
-    expect((await call(postFail, a, id, { reason: '  ' })).status).toBe(400);
-    await ok(postFail, id, a, { reason: ' Customer unreachable ' });
+  it('stores the reason and keeps the order in the list without blocking the shift', async () => {
+    const r = await makeRider('F');
+    const id = await outForDelivery(r);
+    expect((await call(postFail, r, id, { reason: '  ' })).status).toBe(400);
+    await ok(postFail, id, r, { reason: ' Customer unreachable ' });
     const after = await order(id);
     expect(after.status).toBe('failed_delivery');
     expect(after.orderEvents.find((e) => e.toStatus === 'failed_delivery')?.note).toBe('Customer unreachable');
     expect(after.proofOfDelivery).toBeNull();
-    expect(await jobIds(a)).not.toContain(id);
-    expect((await call(getJob, a, id, undefined, 'GET')).body.job).toMatchObject({ status: 'failed_delivery', failReason: 'Customer unreachable' });
+    expect((await call(getJobs, r, '', undefined, 'GET')).body.jobs).toMatchObject([{ id, status: 'failed_delivery', failReason: 'Customer unreachable' }]);
+    expect((await call(getJob, r, id, undefined, 'GET')).body.job).toMatchObject({ status: 'failed_delivery', failReason: 'Customer unreachable' });
+    expect((await call(patchMe, r, '', { online: false }, 'PATCH')).status).toBe(200);
   });
 });
 

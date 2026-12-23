@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 type RiderCtx = {
   rider: RiderMe;
   online: boolean;
-  /** Accepted jobs, waiting for pickup or out for delivery. */
+  /** Accepted jobs: waiting for pickup, out for delivery, or failed and not yet reassigned. */
   active: RiderJob[];
   /** Jobs dispatch assigned that still need Accept / Decline. */
   offers: RiderJob[];
