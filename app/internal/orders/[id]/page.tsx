@@ -20,6 +20,7 @@ import { fmtDateTime, fmtTime, isToday, timeAgo } from '@/lib/logic';
 import { orderActions, type OrderActionKey } from '@/lib/orders/actions';
 import { runBoardAction } from '@/lib/orders/board';
 import { isDropped, PICK_LABEL, printModes, type PrintMode } from '@/lib/orders/picking';
+import { showRefundPanel } from '@/lib/orders/refunds';
 import { SETTING_DEFS } from '@/schema/settings';
 import { cn } from '@/lib/utils';
 import { ReasonDialog } from '@/app/internal/orders/_components/reason-dialog';
@@ -29,6 +30,7 @@ import {
 } from '@/app/internal/orders/[id]/_components/parts';
 import { PickingPanel } from '@/app/internal/orders/[id]/_components/picking-panel';
 import { PrintView } from '@/app/internal/orders/[id]/_components/print-view';
+import { RefundPanel } from '@/app/internal/orders/[id]/_components/refund-panel';
 import { RiderStrip } from '@/app/internal/orders/[id]/_components/rider';
 import { StageActions } from '@/app/internal/orders/[id]/_components/stage-actions';
 
@@ -219,6 +221,7 @@ export default function OrderDetailPage() {
 
         {/* Fulfillment panels (picking and weighing, refund, pickup hand-over) slot in here. */}
         {canEdit && o.status === 'confirmed' && <PickingPanel key={o.id} order={o} />}
+        {showRefundPanel(permissions, o) && <RefundPanel key={o.id} order={o} />}
 
         <div className="grid grid-cols-1 gap-5 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] items-start">
           {/* Items */}

@@ -38,6 +38,7 @@ vi.mock('next/link', () => ({ default: ({ children, href }: { children: React.Re
 vi.mock('@/app/internal/_components/dashboard-layout', () => ({ DashboardLayout: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock('@/components/rbac/identity', () => ({ useIdentity: () => ({ access: { permissions: state.permissions } }) }));
 vi.mock('@/hooks/use-pick-order', () => ({ usePickOrder: () => ({ mutate: vi.fn(), isPending: false }) }));
+vi.mock('@/hooks/use-refunds', () => ({ useRefunds: () => ({ data: [] }), useCreateRefund: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock('@/hooks/use-riders', () => ({ useRiders: () => ({ data: state.riders }) }));
 vi.mock('@/hooks/use-orders', () => ({
   useOrder: (...args: unknown[]) => {
@@ -249,6 +250,32 @@ describe('order detail page', () => {
     expect(render()).toContain('Order not found');
     state.query = { error: new ApiError(0, 'NETWORK') };
     expect(render()).toContain('Could not load this order');
+  });
+});
+
+describe('refund panel', () => {
+  const panel = 'aria-label="What to refund"';
+
+  it('is offered on a delivered or collected order to staff who may update orders', () => {
+    for (const status of ['delivered', 'collected'] as const) {
+      const html = show(order(status, { refundedCents: 1400 }));
+      expect(html).toContain(panel);
+      expect(html).toContain('₱14.00 of ₱514.00 refunded');
+    }
+  });
+
+  it('is hidden without orders:update', () => {
+    state.permissions = ['orders:read'];
+    const html = show(order('delivered'));
+    expect(html).toContain('ORD-TEST-1');
+    expect(html).not.toContain(panel);
+  });
+
+  it('is hidden while the order is still open, or cancelled without payment', () => {
+    for (const status of ['placed', 'confirmed', 'ready', 'out_for_delivery', 'failed_delivery', 'cancelled'] as const) {
+      expect(show(order(status)), status).not.toContain(panel);
+    }
+    expect(show(order('cancelled', { paymentStatus: 'paid' }))).toContain(panel);
   });
 });
 

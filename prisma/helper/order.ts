@@ -268,6 +268,16 @@ export async function restoreRemovedStockRow(tx: Prisma.TransactionClient, order
   for (const it of removed) await restoreLineStock(tx, it, `Removed from order ${order.number}`, userId);
 }
 
+/** Puts refunded lines back. The caller chooses them: delivered lines that no earlier refund restocked. */
+export async function restoreRefundedStockRow(
+  tx: Prisma.TransactionClient,
+  order: { number: string },
+  items: OrderRow['orderItems'],
+  userId: string,
+): Promise<void> {
+  for (const it of items) await restoreLineStock(tx, it, `Refund of order ${order.number}`, userId);
+}
+
 /** One audit_logs row under the Orders module (entity 'order'). Pass `db` to write it inside a transaction. */
 export async function writeOrderAudit(data: {
   userId: string;
