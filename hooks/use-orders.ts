@@ -70,11 +70,12 @@ export function useOrders(filter?: { status?: OrderStatus; branchId?: string }, 
 }
 
 /** One order's detail for staff. */
-export function useOrder(id: string) {
+export function useOrder(id: string, refetchInterval?: number) {
   return useQuery({
     queryKey: [...queryKeys.orders, id],
     queryFn: () => apiFetch<{ order: OrderRow }>(`/api/admin/orders/${id}`).then((r) => r.order),
     enabled: !!id,
+    refetchInterval,
   });
 }
 
