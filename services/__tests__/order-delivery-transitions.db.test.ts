@@ -8,7 +8,7 @@ import { prisma } from '../../lib/db';
 import type { SessionUser } from '../../lib/auth/session';
 import { HttpError } from '../../lib/http';
 import {
-  assignRider, cancelOrder, confirmOrder, getOrder, markCollected, markDelivered, markFailedDelivery,
+  assignRider, cancelOrder, confirmOrder, getOrder, collectAtCounter, markDelivered, markFailedDelivery,
   markOutForDelivery, markReady, placeOrder,
 } from '../orders';
 
@@ -61,6 +61,10 @@ async function stock(): Promise<number> {
   const sum = await prisma.inventoryBatch.aggregate({ where: { branchProductId: bpId }, _sum: { quantity: true } });
   return Number(sum._sum.quantity);
 }
+
+/** Hand-over with the order's own PIN, the only way to reach `collected`. */
+const collect = async (actor: SessionUser, id: string) =>
+  collectAtCounter(actor, id, { pin: (await prisma.order.findUniqueOrThrow({ where: { id }, select: { pickupPin: true } })).pickupPin! });
 
 async function status(p: Promise<unknown>): Promise<number> {
   const err = await p.then(() => null, (e: unknown) => e);
@@ -170,7 +174,7 @@ describe('delivery lifecycle', () => {
     const id = await place();
     expect(await status(markReady(staff, id))).toBe(400);
     expect(await status(markFailedDelivery(staff, id, 'No one home'))).toBe(400);
-    expect(await status(markCollected(staff, id))).toBe(400);
+    expect(await status(collect(staff, id))).toBe(400);
   });
 
   it('needs a rider before a delivery order goes out', async () => {
@@ -331,7 +335,7 @@ describe('failed delivery', () => {
 
 describe('pickup', () => {
   it('goes ready -> collected and stamps completedAt', async () => {
-    const collected = await markCollected(staff, await ready('pickup'));
+    const collected = await collect(staff, await ready('pickup'));
     expect(collected.status).toBe('collected');
     expect(collected.completedAt).not.toBeNull();
   });
@@ -344,7 +348,7 @@ describe('pickup', () => {
 
   it('keeps delivery orders from being marked collected', async () => {
     const id = await ready();
-    expect(await status(markCollected(staff, id))).toBe(400);
+    expect(await status(collect(staff, id))).toBe(400);
     expect((await getOrder(staff, id)).status).toBe('ready');
   });
 });

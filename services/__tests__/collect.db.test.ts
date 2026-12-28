@@ -20,6 +20,7 @@ import { prisma } from '../../lib/db';
 import type { SessionUser } from '../../lib/auth/session';
 import { HttpError } from '../../lib/http';
 import { pickOrderItems } from '../order-picking';
+import * as orders from '../orders';
 import { cancelOrder, collectAtCounter, createStaffOrder, markReady } from '../orders';
 
 const STAMP = Date.now().toString();
@@ -237,6 +238,10 @@ describe('collectAtCounter', () => {
     before = await snapshot(order.id);
     expect((await refused(collectAtCounter(admin, order.id, { pin }))).fields).toHaveProperty('status');
     expect(await snapshot(order.id)).toEqual(before);
+  });
+
+  it('is the only way the service completes a pickup', () => {
+    expect(orders).not.toHaveProperty('markCollected');
   });
 
   it('hides the order from another branch', async () => {

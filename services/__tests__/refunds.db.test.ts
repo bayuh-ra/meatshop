@@ -21,7 +21,7 @@ import type { SessionUser } from '../../lib/auth/session';
 import { HttpError } from '../../lib/http';
 import { pickOrderItems } from '../order-picking';
 import { createRefund, listOrderRefunds } from '../refunds';
-import { cancelOrder, createStaffOrder, markCollected, markReady } from '../orders';
+import { cancelOrder, collectAtCounter, createStaffOrder, markReady } from '../orders';
 
 const STAMP = Date.now().toString();
 const TAG = `ZZ refunds ${STAMP}`;
@@ -72,6 +72,10 @@ async function confirmedOrder() {
   const item = (i: number) => order.orderItems.find((it) => it.productId === productIds[i])!;
   return { order, pieces: item(0), single: item(1), weighed: item(2) };
 }
+
+/** Hand-over with the order's own PIN, the only way to reach `collected`. */
+const collect = async (actor: SessionUser, id: string) =>
+  collectAtCounter(actor, id, { pin: (await prisma.order.findUniqueOrThrow({ where: { id }, select: { pickupPin: true } })).pickupPin! });
 
 async function refused(p: Promise<unknown>): Promise<HttpError> {
   const err = await p.then(() => null, (e: unknown) => e);
@@ -170,7 +174,7 @@ async function collectedOrder(statuses: Pick3 = ['picked', 'picked', 'short']) {
   const ids = [made.pieces.id, made.single.id, made.weighed.id];
   await pickOrderItems(admin, made.order.id, { items: statuses.map((pickStatus, i) => ({ itemId: ids[i], pickStatus })) });
   await markReady(admin, made.order.id);
-  await markCollected(admin, made.order.id);
+  await collect(admin, made.order.id);
   return { ...made, id: made.order.id };
 }
 
@@ -198,7 +202,7 @@ describe('createRefund', () => {
     expect(refund).toMatchObject({ kind: 'partial', status: 'completed', amountCents: 20000, createdById: staffA.id });
     expect(await gained(before)).toEqual([2, 0, 0]);
     const o = await saved(id);
-    expect([o.refundedCents, o.totalCents, o.status, o.paymentStatus]).toEqual([20000, 45000, 'collected', 'unpaid']);
+    expect([o.refundedCents, o.totalCents, o.status, o.paymentStatus]).toEqual([20000, 45000, 'collected', 'paid']);
     expect(o.refunds).toHaveLength(1);
     expect(o.refunds[0].refundItems).toMatchObject([{ orderItemId: pieces.id, amountCents: 20000, restock: true, quantity: 2 }]);
     const events = o.orderEvents.filter((e) => e.type === 'refund');
@@ -325,7 +329,7 @@ describe('createRefund', () => {
 
     const unpicked = await confirmedOrder();
     await markReady(admin, unpicked.order.id);
-    await markCollected(admin, unpicked.order.id);
+    await collect(admin, unpicked.order.id);
     const held = await onHand();
     await createRefund(admin, unpicked.order.id, full(true));
     expect(await gained(held)).toEqual([0, 0, 0]);

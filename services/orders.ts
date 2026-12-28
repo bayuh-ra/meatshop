@@ -194,7 +194,8 @@ async function transition(actor: SessionUser, id: string, to: OrderStatus, reaso
     const row = await setOrderStatusRow(tx, { id, from: locked, to, userId: actor.id, reason });
     if (extra) await writeOrderAudit(audit(), tx);
     return row;
-  });
+    // Completion restocks and writes several rows, which can pass the 5 second default on the remote database.
+  }, { maxWait: 10_000, timeout: 30_000 });
   if (!extra) await writeOrderAudit(audit());
   return updated;
 }
@@ -218,19 +219,13 @@ export async function markOutForDelivery(actor: SessionUser, id: string, guard?:
   return order;
 }
 export const markReady = (actor: SessionUser, id: string) => transition(actor, id, 'ready');
-/** Staff hand-over goes through collectAtCounter, which adds the PIN check and the payment as `settle`. */
-export const markCollected = (actor: SessionUser, id: string, settle?: DispatchCheck) =>
-  transition(actor, id, 'collected', undefined, async (current, tx) => {
-    if (current.fulfillment !== 'pickup') throw invalid('status', 'Only pickup orders can be collected');
-    return settle?.(current, tx);
-  });
-
 /**
- * Hands a pickup order to the customer. The PIN must match the order's own; cash still owed (COD or pay at pickup)
+ * Hands a pickup order to the customer: the only way an order becomes `collected`. The PIN must match the order's own; cash still owed (COD or pay at pickup)
  * is taken at the counter. The payment, the move to `collected` and the audit row commit together or not at all.
  */
 export function collectAtCounter(actor: SessionUser, id: string, { pin }: CollectInput): Promise<OrderRow> {
-  return markCollected(actor, id, async (_, tx) => {
+  return transition(actor, id, 'collected', undefined, async (current, tx) => {
+    if (current.fulfillment !== 'pickup') throw invalid('status', 'Only pickup orders can be collected');
     const { pickupPin, paymentMethod, paymentStatus, amountDueCents } = await findCounterRow(tx, id);
     if (!pin || pin !== pickupPin) throw invalid('pin', "That PIN doesn't match this order");
     const takesCash =

@@ -20,7 +20,7 @@ import { prisma } from '../../lib/db';
 import type { SessionUser } from '../../lib/auth/session';
 import { HttpError } from '../../lib/http';
 import { pickOrderItems } from '../order-picking';
-import { cancelOrder, createStaffOrder, getMyOrder, markCollected, markDelivered, markReady } from '../orders';
+import { cancelOrder, collectAtCounter, createStaffOrder, getMyOrder, markDelivered, markReady } from '../orders';
 
 const STAMP = Date.now().toString();
 const TAG = `ZZ picking ${STAMP}`;
@@ -71,6 +71,10 @@ async function confirmedOrder() {
   const item = (i: number) => order.orderItems.find((it) => it.productId === productIds[i])!;
   return { order, pieces: item(0), single: item(1), weighed: item(2) };
 }
+
+/** Hand-over with the order's own PIN, the only way to reach `collected`. */
+const collect = async (actor: SessionUser, id: string) =>
+  collectAtCounter(actor, id, { pin: (await prisma.order.findUniqueOrThrow({ where: { id }, select: { pickupPin: true } })).pickupPin! });
 
 async function refused(p: Promise<unknown>): Promise<HttpError> {
   const err = await p.then(() => null, (e: unknown) => e);
@@ -284,9 +288,9 @@ describe('stock when a picked order ends', () => {
     const id = await pickedOrder('out_of_stock', 'short', 'removed');
     await markReady(admin, id);
     const before = await onHand();
-    const results = await Promise.allSettled([markCollected(admin, id), markCollected(staffA, id)]);
+    const results = await Promise.allSettled([collect(admin, id), collect(staffA, id)]);
     expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
-    await refused(markCollected(admin, id));
+    await refused(collect(admin, id));
     await refused(cancelOrder(admin, id));
     expect(await gained(before)).toEqual([0, 0, 500]);
   });

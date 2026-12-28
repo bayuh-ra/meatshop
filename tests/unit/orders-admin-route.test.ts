@@ -9,7 +9,6 @@ const markDelivered = vi.fn();
 const cancelOrder = vi.fn();
 const markReady = vi.fn();
 const markFailedDelivery = vi.fn();
-const markCollected = vi.fn();
 vi.mock('../../lib/rbac/can', () => ({ requirePermission: (...a: unknown[]) => requirePermission(...a) }));
 vi.mock('../../services/orders', () => ({
   listOrders: (...a: unknown[]) => listOrders(...a),
@@ -20,7 +19,6 @@ vi.mock('../../services/orders', () => ({
   cancelOrder: (...a: unknown[]) => cancelOrder(...a),
   markReady: (...a: unknown[]) => markReady(...a),
   markFailedDelivery: (...a: unknown[]) => markFailedDelivery(...a),
-  markCollected: (...a: unknown[]) => markCollected(...a),
 }));
 
 import { GET } from '../../app/api/admin/orders/route';
@@ -80,7 +78,7 @@ describe('/api/admin/orders', () => {
 
   it('POST transition cannot collect a pickup order: that needs the PIN route', async () => {
     expect((await transition(ID, { to: 'collected' })).status).toBe(400);
-    expect(markCollected).not.toHaveBeenCalled();
+    for (const move of [confirmOrder, markReady, markDelivered]) expect(move).not.toHaveBeenCalled();
   });
 
   it('POST transition rejects an unknown action (400) and calls no service', async () => {
