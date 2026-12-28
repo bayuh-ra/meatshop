@@ -313,7 +313,7 @@ export default function OrderDetailPage() {
                   {o.paymentMethod === 'cod' ? 'The rider collects ' : 'To collect: '}<b>{peso(o.amountDueCents)}</b>
                 </p>
               )}
-              {/* paymentStatus is not updated on delivery yet, so a finished order must not read as money still to collect. */}
+              {/* A delivered COD order is marked paid only when its cash is remitted, so it must not read as money still to collect. */}
               {owes && o.status === 'delivered' && o.paymentMethod === 'cod' && (
                 <p className="mt-4 rounded-xl bg-background border border-[#eadfd6] px-3.5 py-3 text-[13px] text-[#5b4f4b]">Cash collected by rider — awaiting remittance</p>
               )}

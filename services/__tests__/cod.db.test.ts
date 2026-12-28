@@ -192,6 +192,17 @@ describe('remittance', () => {
     expect(await prisma.auditLog.findFirst({ where: { entity: 'cod_remittance', entityId: id } })).toMatchObject({ userId: admin.id, branchId: branchA });
   });
 
+  it('marks the remitted orders paid and leaves a refunded one as it is', async () => {
+    const rider = await makeRider('M', branchA);
+    const one = await trip(rider);
+    const refunded = await trip(rider);
+    const later = await trip(rider);
+    await prisma.order.update({ where: { id: refunded }, data: { paymentStatus: 'partially_refunded' } });
+    await createCodRemittance(admin, { riderId: rider, orderIds: [one, refunded], amountCents: 58000 });
+    const paid = async (id: string) => (await prisma.order.findUniqueOrThrow({ where: { id }, select: { paymentStatus: true } })).paymentStatus;
+    expect([await paid(one), await paid(refunded), await paid(later)]).toEqual(['paid', 'partially_refunded', 'unpaid']);
+  });
+
   it('rejects a second remittance of a settled order and writes nothing', async () => {
     const rider = await makeRider('D', branchA);
     const one = await trip(rider);

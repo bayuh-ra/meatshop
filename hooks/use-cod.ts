@@ -33,6 +33,7 @@ export function useCreateCodRemittance() {
   return useMutation({
     mutationFn: (values: CodRemittanceInput) => apiFetch<{ id: string }>(URL, { method: 'POST', body: values }),
     // Also after an error: a conflict means the list on screen is stale.
-    onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.cod }),
+    // A remittance also marks its orders paid.
+    onSettled: () => Promise.all([queryKeys.cod, queryKeys.orders].map((queryKey) => qc.invalidateQueries({ queryKey }))),
   });
 }
