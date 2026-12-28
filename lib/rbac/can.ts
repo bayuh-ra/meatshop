@@ -28,6 +28,12 @@ export async function can(user: SessionUser, moduleKey: string, actionKey: strin
   return hasPermission(user, granted, moduleKey, actionKey);
 }
 
+/** Every permission key the user really holds. Same rules as can(); used to build the staff menu. */
+export async function permissionsOf(user: SessionUser): Promise<string[]> {
+  if (!user.roleId || !scopeMatches(user)) return [];
+  return [...(await loadGranted(user.roleId))];
+}
+
 // Shop admin APIs only: customers and LAP IT's platform account are refused before any permission check.
 export async function requirePermission(moduleKey: string, actionKey: string): Promise<SessionUser> {
   const user = await requireInternal();

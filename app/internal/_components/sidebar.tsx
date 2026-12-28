@@ -11,11 +11,12 @@ import {
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
 import { useStore } from '@/contexts/store';
-import { can } from '@/lib/logic';
+import { useIdentity } from '@/components/rbac/identity';
+import { canOpenStaffPage, type StaffAccess } from '@/lib/rbac/staff-nav';
 import { moduleForPath, moduleOn } from '@/lib/platform';
 
 interface NavItem {
-  label: string; href: string; icon: React.ReactNode; perm?: string; badge?: 'orders' | 'support'; newTab?: boolean;
+  label: string; href: string; icon: React.ReactNode; badge?: 'orders' | 'support'; newTab?: boolean;
   /** Other routes that keep this item highlighted (e.g. the Products page tabs). */
   also?: string[];
 }
@@ -24,55 +25,55 @@ interface NavModule { key: string; label: string; href?: string; icon?: React.Re
 const I = (C: React.ComponentType<{ className?: string; strokeWidth?: number }>) => <C className="w-5 h-5" strokeWidth={1.75} />;
 
 // Same grouped flat-list sidebar as the CRM (section headers inside one
-// continuous list), gated by the signed-in user's RBAC permissions.
+// continuous list). Who sees which link is decided in lib/rbac/staff-nav.ts.
 export const navModules: NavModule[] = [
   { key: 'dashboard', label: 'Dashboard', href: '/internal/dashboard', icon: I(LayoutDashboard) },
   {
     key: 'orders', label: 'Order Desk',
     items: [
-      { label: 'Orders', href: '/internal/orders', icon: I(ClipboardList), perm: 'orders.view', badge: 'orders' },
-      { label: 'New Walk-in / Phone', href: '/internal/orders/new', icon: I(PlusCircle), perm: 'orders.create' },
-      { label: 'End of Day', href: '/internal/orders/end-of-day', icon: I(CalendarCheck), perm: 'orders.view' },
+      { label: 'Orders', href: '/internal/orders', icon: I(ClipboardList), badge: 'orders' },
+      { label: 'New Walk-in / Phone', href: '/internal/orders/new', icon: I(PlusCircle) },
+      { label: 'End of Day', href: '/internal/orders/end-of-day', icon: I(CalendarCheck) },
     ],
   },
   {
     key: 'catalog', label: 'Catalog & Stock',
     items: [
-      { label: 'Products', href: '/internal/catalog/products', icon: I(Package), perm: 'catalog.view', also: ['/internal/catalog/categories', '/internal/catalog/cuts', '/internal/catalog/import'] },
-      { label: 'Price Lists', href: '/internal/catalog/pricing', icon: I(Tags), perm: 'pricing.view' },
-      { label: 'Inventory', href: '/internal/inventory', icon: I(Warehouse), perm: 'inventory.view' },
-      { label: 'Suppliers', href: '/internal/suppliers', icon: I(Factory), perm: 'inventory.view' },
-      { label: 'Purchasing', href: '/internal/purchasing', icon: I(Truck), perm: 'inventory.view' },
+      { label: 'Products', href: '/internal/catalog/products', icon: I(Package), also: ['/internal/catalog/categories', '/internal/catalog/cuts', '/internal/catalog/import'] },
+      { label: 'Price Lists', href: '/internal/catalog/pricing', icon: I(Tags) },
+      { label: 'Inventory', href: '/internal/inventory', icon: I(Warehouse) },
+      { label: 'Suppliers', href: '/internal/suppliers', icon: I(Factory) },
+      { label: 'Purchasing', href: '/internal/purchasing', icon: I(Truck) },
     ],
   },
   {
     key: 'delivery', label: 'Delivery',
     items: [
-      { label: 'Dispatch Map', href: '/internal/delivery/dispatch', icon: I(Navigation), perm: 'riders.view' },
-      { label: 'Riders', href: '/internal/delivery/riders', icon: I(Bike), perm: 'riders.view' },
-      { label: 'Delivery zones', href: '/internal/delivery/zones', icon: I(MapPinned), perm: 'settings.view' },
+      { label: 'Dispatch Map', href: '/internal/delivery/dispatch', icon: I(Navigation) },
+      { label: 'Riders', href: '/internal/delivery/riders', icon: I(Bike) },
+      { label: 'Delivery zones', href: '/internal/delivery/zones', icon: I(MapPinned) },
     ],
   },
   {
     key: 'customers', label: 'Customers',
     items: [
-      { label: 'Customers', href: '/internal/customers', icon: I(Users), perm: 'customers.view' },
-      { label: 'Promotions', href: '/internal/promotions', icon: I(TicketPercent), perm: 'promotions.view' },
-      { label: 'Support Inbox', href: '/internal/support', icon: I(MessagesSquare), perm: 'support.view', badge: 'support' },
+      { label: 'Customers', href: '/internal/customers', icon: I(Users) },
+      { label: 'Promotions', href: '/internal/promotions', icon: I(TicketPercent) },
+      { label: 'Support Inbox', href: '/internal/support', icon: I(MessagesSquare), badge: 'support' },
     ],
   },
   {
     key: 'reports', label: 'Reports',
-    items: [{ label: 'Reports', href: '/internal/reports', icon: I(BarChart3), perm: 'reports.view' }],
+    items: [{ label: 'Reports', href: '/internal/reports', icon: I(BarChart3) }],
   },
   {
     key: 'admin', label: 'Administration',
     items: [
-      { label: 'Cities & Branches', href: '/internal/admin/branches', icon: I(Building2), perm: 'settings.view' },
-      { label: 'Users & Roles', href: '/internal/admin/users', icon: I(ShieldCheck), perm: 'users.view', also: ['/internal/admin/roles', '/internal/admin/actions', '/internal/admin/permissions'] },
-      { label: 'Settings', href: '/internal/admin/settings', icon: I(Settings), perm: 'settings.view' },
-      { label: 'App Content', href: '/internal/admin/content', icon: I(ImageIcon), perm: 'promotions.view' },
-      { label: 'Audit Log', href: '/internal/admin/audit', icon: I(ScrollText), perm: 'settings.view' },
+      { label: 'Cities & Branches', href: '/internal/admin/branches', icon: I(Building2) },
+      { label: 'Users & Roles', href: '/internal/admin/users', icon: I(ShieldCheck), also: ['/internal/admin/roles', '/internal/admin/actions', '/internal/admin/permissions'] },
+      { label: 'Settings', href: '/internal/admin/settings', icon: I(Settings) },
+      { label: 'App Content', href: '/internal/admin/content', icon: I(ImageIcon) },
+      { label: 'Audit Log', href: '/internal/admin/audit', icon: I(ScrollText) },
     ],
   },
   {
@@ -84,6 +85,8 @@ export const navModules: NavModule[] = [
   },
 ];
 
+const NO_ACCESS: StaffAccess = { permissions: [], isAllBranches: false };
+
 const EXPANDED_WIDTH = 240;
 const COLLAPSED_WIDTH = 68;
 
@@ -91,13 +94,14 @@ const COLLAPSED_WIDTH = 68;
 function useNav() {
   const pathname = usePathname() ?? '';
   const s = useStore();
+  const access = useIdentity()?.access ?? NO_ACCESS;
 
   const pendingOrders = s.orders.filter((o) => o.branchId === s.session.branchId && o.status === 'awaiting_confirmation').length;
   const unreadSupport = s.conversations.reduce((n, c) => n + c.unreadStaff, 0);
   const badgeFor = (b?: NavItem['badge']) => (b === 'orders' ? pendingOrders : b === 'support' ? unreadSupport : 0);
 
   const visible = navModules
-    .map((m) => ({ ...m, items: m.items?.filter((i) => (!i.perm || can(s, i.perm)) && moduleOn(s, moduleForPath(i.href))) }))
+    .map((m) => ({ ...m, items: m.items?.filter((i) => canOpenStaffPage(i.href, access) && moduleOn(s, moduleForPath(i.href))) }))
     .filter((m) => !m.items || m.items.length > 0);
 
   const allHrefs = navModules.flatMap((m) => m.items?.map((i) => i.href) ?? []);
