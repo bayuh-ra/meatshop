@@ -20,7 +20,7 @@ import { prisma } from '../../lib/db';
 import type { SessionUser } from '../../lib/auth/session';
 import { HttpError } from '../../lib/http';
 import { pickOrderItems } from '../order-picking';
-import { createStaffOrder, markReady } from '../orders';
+import { cancelOrder, createStaffOrder, getMyOrder, markCollected, markDelivered, markReady } from '../orders';
 
 const STAMP = Date.now().toString();
 const TAG = `ZZ picking ${STAMP}`;
@@ -251,6 +251,58 @@ describe('pickOrderItems', () => {
     expect(saved.orderItems.every((i) => i.pickStatus === 'pending' && i.actualWeightG === null)).toBe(true);
     expect((await row(other.order.id)).orderItems.every((i) => i.pickStatus === 'pending')).toBe(true);
     expect(money(saved)).toEqual([45000, 0, 45000, 45000]);
+  });
+});
+
+/** Stock on hand of each of the three products: pieces, pieces, grams. */
+const onHand = () =>
+  Promise.all(branchProductIds.map(async (id) =>
+    Number((await prisma.inventoryBatch.aggregate({ where: { branchProductId: id }, _sum: { quantity: true } }))._sum.quantity)));
+const gained = async (before: number[]) => (await onHand()).map((now, i) => now - before[i]);
+
+// The 2-piece line, the 1-piece line and the 500 g pack, in that order.
+async function pickedOrder(...statuses: ('picked' | 'short' | 'out_of_stock' | 'removed')[]) {
+  const made = await confirmedOrder();
+  const ids = [made.pieces.id, made.single.id, made.weighed.id];
+  await pickOrderItems(admin, made.order.id, { items: statuses.map((pickStatus, i) => ({ itemId: ids[i], pickStatus })) });
+  return made.order.id;
+}
+
+// Delivery needs a rider and a zone to get here; only the status matters to the restock.
+const sendOut = (id: string) => prisma.order.update({ where: { id }, data: { fulfillment: 'delivery', status: 'out_for_delivery' } });
+
+describe('stock when a picked order ends', () => {
+  it('puts back only the removed line when delivered, not the picked or out-of-stock ones', async () => {
+    const id = await pickedOrder('removed', 'picked', 'out_of_stock');
+    await sendOut(id);
+    const before = await onHand();
+    await markDelivered(admin, id);
+    expect(await gained(before)).toEqual([2, 0, 0]);
+  });
+
+  it('puts the removed grams back when a pickup is collected, once even if pressed twice', async () => {
+    const id = await pickedOrder('out_of_stock', 'short', 'removed');
+    await markReady(admin, id);
+    const before = await onHand();
+    const results = await Promise.allSettled([markCollected(admin, id), markCollected(staffA, id)]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    await refused(markCollected(admin, id));
+    await refused(cancelOrder(admin, id));
+    expect(await gained(before)).toEqual([0, 0, 500]);
+  });
+
+  it('puts every line back when cancelled, dropped or not', async () => {
+    const id = await pickedOrder('removed', 'picked', 'out_of_stock');
+    const before = await onHand();
+    await cancelOrder(admin, id);
+    expect(await gained(before)).toEqual([2, 1, 500]);
+  });
+
+  it('tells the customer which lines were dropped', async () => {
+    const id = await pickedOrder('removed', 'picked', 'out_of_stock');
+    const { userId } = await prisma.customer.findUniqueOrThrow({ where: { id: customerId }, select: { userId: true } });
+    const view = await getMyOrder(session(userId, 'customer'), id);
+    expect(view.orderItems.map((i) => i.pickStatus)).toEqual(['removed', 'picked', 'out_of_stock']);
   });
 });
 

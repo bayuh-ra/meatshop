@@ -39,6 +39,7 @@ import {
   listCustomerOrderRows,
   listOrderRows,
   lockOrderStatus,
+  restoreRemovedStockRow,
   restoreStockRow,
   setOrderRiderRow,
   setOrderStatusRow,
@@ -170,6 +171,7 @@ async function transition(actor: SessionUser, id: string, to: OrderStatus, reaso
     from = locked;
     if (check) await check(await findDispatchRow(tx, id), tx);
     if (to === 'cancelled') await restoreStockRow(tx, order, actor.id);
+    if (to === 'delivered' || to === 'collected') await restoreRemovedStockRow(tx, order, actor.id);
     return setOrderStatusRow(tx, { id, from: locked, to, userId: actor.id, reason });
   });
   await writeOrderAudit({

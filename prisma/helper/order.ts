@@ -178,7 +178,7 @@ const customerOrderSelect = {
     orderBy: { id: 'asc' },
     select: {
       id: true, productName: true, quantity: true, soldByWeight: true, estWeightG: true, actualWeightG: true,
-      unitPriceCents: true, lineSubtotalCents: true, cutName: true, cutFeeCents: true, note: true,
+      unitPriceCents: true, lineSubtotalCents: true, cutName: true, cutFeeCents: true, note: true, pickStatus: true,
     },
   },
   // Status changes only: rider and edit events carry staff notes, and no note is read. The author only tells
@@ -244,15 +244,28 @@ export async function setOrderStatusRow(
   return tx.order.findUniqueOrThrow({ where: { id: args.id }, include: orderInclude });
 }
 
-/** Puts an order's stock back (refund_restock) when it is cancelled. Weighted lines use the grams stored on estWeightG. */
-export async function restoreStockRow(tx: Prisma.TransactionClient, order: OrderRow, userId: string): Promise<void> {
+/** Gives one line's placement decrement back (refund_restock). Weighted lines use the grams stored on estWeightG. */
+async function restoreLineStock(tx: Prisma.TransactionClient, it: OrderRow['orderItems'][number], reason: string, userId: string): Promise<void> {
+  const qty = it.soldByWeight ? (it.estWeightG ?? 0) : it.quantity;
+  if (qty <= 0) return;
+  const back = await topUpLatestBatch(tx, { branchProductId: it.branchProductId, quantity: qty, type: 'refund_restock', reason, userId });
+  if (back) return;
   const far = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-  for (const it of order.orderItems) {
-    const qty = it.soldByWeight ? (it.estWeightG ?? 0) : it.quantity;
-    if (qty <= 0) continue;
-    const back = await topUpLatestBatch(tx, { branchProductId: it.branchProductId, quantity: qty, type: 'refund_restock', reason: `Cancel order ${order.number}`, userId });
-    if (!back) await addStock(tx, { branchProductId: it.branchProductId, quantity: qty, expiryDate: far, type: 'refund_restock', reason: `Cancel order ${order.number}`, userId });
-  }
+  await addStock(tx, { branchProductId: it.branchProductId, quantity: qty, expiryDate: far, type: 'refund_restock', reason, userId });
+}
+
+/** Puts an order's stock back when it is cancelled: every line, whatever picking said, as before it was placed. */
+export async function restoreStockRow(tx: Prisma.TransactionClient, order: OrderRow, userId: string): Promise<void> {
+  for (const it of order.orderItems) await restoreLineStock(tx, it, `Cancel order ${order.number}`, userId);
+}
+
+/**
+ * Puts back the lines taken off the order, when it is delivered or collected: those goods stayed on the shelf.
+ * Out-of-stock lines stay taken (shrinkage). Both statuses are final, so this and a cancel never both run.
+ */
+export async function restoreRemovedStockRow(tx: Prisma.TransactionClient, order: OrderRow, userId: string): Promise<void> {
+  const removed = await tx.orderItem.findMany({ where: { orderId: order.id, pickStatus: 'removed' } });
+  for (const it of removed) await restoreLineStock(tx, it, `Removed from order ${order.number}`, userId);
 }
 
 /** One audit_logs row under the Orders module (entity 'order'). Pass `db` to write it inside a transaction. */

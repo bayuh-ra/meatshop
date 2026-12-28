@@ -1,6 +1,7 @@
 // Item-level picking of a confirmed order. The API gates with requirePermission('orders', 'update'); this service
 // checks the branch and the status, saves the line statuses and recomputes the order's money under its row lock.
-// It never moves stock or the order status: stock goes back on refund or cancel, and "Mark ready" is a transition.
+// It never moves stock or the order status, since a pick can still change: removed lines go back to stock when the
+// order is delivered or collected, every line when it is cancelled. "Mark ready" is a transition.
 import { prisma } from '../lib/db';
 import type { SessionUser } from '../lib/auth/session';
 import { canAccessBranch } from '../lib/rbac/branch';
@@ -41,6 +42,7 @@ export async function pickOrderItems(actor: SessionUser, orderId: string, input:
     const kept = [...byId.values()].filter((it) => !isDropped(it.pickStatus));
     const subtotalCents = kept.reduce((sum, it) => sum + it.lineSubtotalCents, 0);
     const cutFeesCents = kept.reduce((sum, it) => sum + it.cutFeeCents, 0);
+    // TODO(discounts): reprorate per-line OrderItemDiscount when a line is dropped; safe now only because v1 discounts are 0
     const totalCents = Math.max(0, subtotalCents + cutFeesCents + before.deliveryFeeCents - before.storeDiscountCents - before.specialDiscountCents);
     const amountDueCents = Math.max(0, totalCents - before.walletAppliedCents);
     await tx.order.update({ where: { id: orderId }, data: { subtotalCents, cutFeesCents, totalCents, amountDueCents } });

@@ -12,6 +12,7 @@ import { useCancelMyOrder, useMyOrder } from '@/hooks/use-orders';
 import { refusalMessage } from '@/lib/api-client';
 import { fmtDateTime, STATUS_LABEL } from '@/lib/logic';
 import { isOpenOrder } from '@/lib/orders/cancel-window';
+import { isDropped } from '@/lib/orders/picking';
 import { cn } from '@/lib/utils';
 import { CANCEL_REASONS, type CancelReason } from '@/schema/orders';
 import type { CustomerOrder } from '@/types/customer-order';
@@ -57,15 +58,20 @@ export function OrderView({ id, justPlaced }: { id: string; justPlaced: boolean 
       <section className={CARD} aria-labelledby="order-items">
         <h2 id="order-items" className="font-semibold text-brand-ink">Items</h2>
         <ul className="mt-2 divide-y divide-border">
-          {o.orderItems.map((i) => (
-            <li key={i.id} className="flex justify-between gap-3 py-2 text-sm">
-              <span className="min-w-0">
-                <span className="block text-brand-ink">{i.productName}</span>
-                <span className="block text-xs text-muted-foreground">{itemDetail(i)}{i.note && ` · “${i.note}”`}</span>
-              </span>
-              <span className="shrink-0 tabular-nums">{money(i.lineSubtotalCents + i.cutFeeCents)}</span>
-            </li>
-          ))}
+          {o.orderItems.map((i) => {
+            // Not charged, so it is crossed out and the list still adds up to the total.
+            const dropped = isDropped(i.pickStatus);
+            return (
+              <li key={i.id} className="flex justify-between gap-3 py-2 text-sm">
+                <span className="min-w-0">
+                  <span className={cn('block', dropped ? 'text-muted-foreground line-through' : 'text-brand-ink')}>{i.productName}</span>
+                  <span className="block text-xs text-muted-foreground">{itemDetail(i)}{i.note && ` · “${i.note}”`}</span>
+                  {dropped && <span className="block text-xs font-semibold text-primary">Unavailable</span>}
+                </span>
+                <span className={cn('shrink-0 tabular-nums', dropped && 'text-muted-foreground line-through')}>{money(i.lineSubtotalCents + i.cutFeeCents)}</span>
+              </li>
+            );
+          })}
         </ul>
         <Link href={`/my-orders/${o.id}/receipt`} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">View receipt</Link>
       </section>

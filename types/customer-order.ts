@@ -1,6 +1,6 @@
 // What a customer is sent about their own order. An allow-list: staff ids, staff notes and the rider's contact
 // details are never part of it. Dates are ISO strings, as they arrive over the API.
-import type { Fulfillment, OrderStatus, PaymentMethod, PaymentStatus } from '../prisma/generated/enums';
+import type { Fulfillment, OrderStatus, PaymentMethod, PaymentStatus, PickStatus } from '../prisma/generated/enums';
 
 export type CustomerOrderItem = {
   id: string;
@@ -14,6 +14,7 @@ export type CustomerOrderItem = {
   cutName: string | null;
   cutFeeCents: number;
   note: string | null;
+  pickStatus: PickStatus;
 };
 
 export type CustomerOrder = {

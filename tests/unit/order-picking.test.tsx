@@ -2,6 +2,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { OrderView } from '../../app/(browse)/my-orders/_components/order-view';
 import OrderDetailPage from '../../app/internal/orders/[id]/page';
 import { PrintView } from '../../app/internal/orders/[id]/_components/print-view';
 import { pickChanges, printModes } from '../../lib/orders/picking';
@@ -14,7 +15,10 @@ vi.mock('next/link', () => ({ default: ({ children, href }: { children: React.Re
 vi.mock('@/app/internal/_components/dashboard-layout', () => ({ DashboardLayout: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock('@/components/rbac/identity', () => ({ useIdentity: () => ({ access: { permissions: state.permissions } }) }));
 vi.mock('@/hooks/use-riders', () => ({ useRiders: () => ({ data: [] }) }));
-vi.mock('@/hooks/use-orders', () => ({ useOrder: () => ({ data: state.data }), useTransitionOrder: () => ({ mutate: vi.fn(), isPending: false }) }));
+vi.mock('@/hooks/use-orders', () => ({
+  useOrder: () => ({ data: state.data }), useTransitionOrder: () => ({ mutate: vi.fn(), isPending: false }),
+  useMyOrder: () => ({ data: state.data }), useCancelMyOrder: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock('@/hooks/use-pick-order', () => ({ usePickOrder: () => ({ mutate: vi.fn(), isPending: false }) }));
 
 const line = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -84,6 +88,21 @@ describe('what gets saved', () => {
 
   it('refuses a weight that is not above zero', () => {
     for (const kg of ['0', '-1', 'abc']) expect(pickChanges(items, { a: { kg } }).error).toContain('Enter the weight');
+  });
+});
+
+describe('the customer\'s order view', () => {
+  it('marks dropped lines unavailable so the list adds up to the total', () => {
+    const items = [line('A', { pickStatus: 'picked' }), line('B', { pickStatus: 'out_of_stock' }), line('C', { pickStatus: 'removed' })];
+    state.data = { ...order('ready', items), branch: { name: 'Digos', phone: '', address: null }, totalCents: 10000 };
+    const html = renderToStaticMarkup(createElement(OrderView, { id: 'o1', justPlaced: false }));
+    const row = (name: string) => [...html.matchAll(/<li[^>]*>.*?<\/li>/g)].map(([li]) => li).find((li) => li.includes(name))!;
+    for (const name of ['Product B', 'Product C']) {
+      expect(row(name)).toContain('Unavailable');
+      expect(row(name)).toContain('line-through');
+    }
+    expect(row('Product A')).not.toContain('Unavailable');
+    expect(row('Product A')).not.toContain('line-through');
   });
 });
 
