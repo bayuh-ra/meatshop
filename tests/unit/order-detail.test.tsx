@@ -264,6 +264,10 @@ describe('refund panel', () => {
     }
   });
 
+  it('offers no more cash than was due when the wallet paid part', () => {
+    expect(show(order('delivered', { amountDueCents: 41400 }))).toContain('₱0.00 of ₱414.00 refunded');
+  });
+
   it('is hidden without orders:update', () => {
     state.permissions = ['orders:read'];
     const html = show(order('delivered'));

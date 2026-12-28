@@ -59,7 +59,8 @@ export async function createRefund(actor: SessionUser, orderId: string, input: u
     if (!canRefundOrder(current)) throw invalid('status', 'Only a delivered or collected order, or a paid order that was cancelled, can be refunded');
     if (data.restock && !canRestockOrder(status)) throw invalid('restock', 'The stock of a cancelled order is already back. Turn restock off');
 
-    const left = current.totalCents - current.refundedCents;
+    // cap refunds at cash due (amountDue), not gross total — matters once wallet credit applies
+    const left = current.amountDueCents - current.refundedCents;
     if (left <= 0) throw invalid('amountCents', 'This order is already fully refunded');
     const amountCents = data.kind === 'full' ? left : data.amountCents!;
     if (data.kind === 'full' && data.amountCents !== undefined && data.amountCents !== left) {
@@ -119,7 +120,7 @@ export async function createRefund(actor: SessionUser, orderId: string, input: u
       },
       include: refundInclude,
     });
-    const refundedCents = Math.min(current.totalCents, current.refundedCents + amountCents);
+    const refundedCents = Math.min(current.amountDueCents, current.refundedCents + amountCents);
     await tx.order.update({ where: { id: orderId }, data: { refundedCents } });
     if (restocked.length > 0) await restoreRefundedStockRow(tx, current, restocked, actor.id);
 

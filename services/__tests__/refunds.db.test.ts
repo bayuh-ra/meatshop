@@ -281,7 +281,7 @@ describe('createRefund', () => {
 
   it('never goes past the order total, including the delivery fee', async () => {
     const { id, single } = await collectedOrder();
-    await prisma.order.update({ where: { id }, data: { deliveryFeeCents: 9000, totalCents: 54000 } });
+    await prisma.order.update({ where: { id }, data: { deliveryFeeCents: 9000, totalCents: 54000, amountDueCents: 54000 } });
     expect((await refused(createRefund(admin, id, amountOnly(54001)))).status).toBe(400);
     await createRefund(admin, id, amountOnly(50000));
     // Only ₱40 of the order is left, though the line itself cost ₱50.
@@ -293,6 +293,16 @@ describe('createRefund', () => {
     const o = await saved(id);
     expect(o.refundedCents).toBe(54000);
     expect(o.refunds.flatMap((r) => r.refundItems).reduce((s, i) => s + i.amountCents, 0)).toBeLessThanOrEqual(4000);
+  });
+
+  it('caps cash refunds at the cash due, not the gross total, when the wallet paid part', async () => {
+    const { id } = await collectedOrder();
+    await prisma.order.update({ where: { id }, data: { walletAppliedCents: 4000, amountDueCents: 41000 } });
+    expect((await refused(createRefund(admin, id, amountOnly(41001)))).status).toBe(400);
+    expect((await saved(id)).refunds).toHaveLength(0);
+    await createRefund(admin, id, amountOnly(1000));
+    expect((await createRefund(admin, id, full())).amountCents).toBe(40000);
+    expect((await saved(id)).refundedCents).toBe(41000);
   });
 
   it('never refunds or restocks a removed or out-of-stock line', async () => {

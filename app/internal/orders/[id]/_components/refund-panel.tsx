@@ -26,7 +26,8 @@ export function RefundPanel({ order }: { order: OrderRow }) {
   // The request waiting for a second press. Changing anything on the form disarms it.
   const [armed, setArmed] = useState('');
 
-  const left = Math.max(0, order.totalCents - order.refundedCents);
+  // Cash due, as the server caps it: wallet credit is not handed back in cash.
+  const left = Math.max(0, order.amountDueCents - order.refundedCents);
   const restockable = canRestockOrder(order.status) && mode !== 'amount';
   const draft = refundDraft({ ...form, mode, restock: restockable && form.restock, leftCents: left });
   const signature = 'request' in draft ? JSON.stringify(draft.request) : '';
@@ -61,7 +62,7 @@ export function RefundPanel({ order }: { order: OrderRow }) {
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-baseline gap-x-3 px-4 sm:px-6 py-4 border-b border-[#eadfd6]">
         <CardTitle>Refund</CardTitle>
-        <span className="text-sm text-gray-500">{peso(order.refundedCents)} of {peso(order.totalCents)} refunded</span>
+        <span className="text-sm text-gray-500">{peso(order.refundedCents)} of {peso(order.amountDueCents)} refunded</span>
       </div>
 
       {refunds.data && refunds.data.length > 0 && (
