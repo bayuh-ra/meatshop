@@ -121,6 +121,45 @@ describe("createInternalUser", () => {
   });
 });
 
+describe("adding a rider from the Users screen", () => {
+  const rider = { vehicle: "motorcycle" as const, plateNo: "ABC 1234", phone: "0917 123 4567" };
+  beforeEach(() => {
+    prisma.role.findUnique.mockResolvedValue({ id: ROLE, name: "Rider", scope: "own_branch", rolePermissions: [] });
+    prisma.branch.findUnique.mockResolvedValue({ id: A, type: "store" });
+  });
+
+  it("saves the vehicle details with the login", async () => {
+    await createInternalUser(admin, { ...base, rider });
+    expect(createUserWithPassword).toHaveBeenCalledWith(expect.objectContaining({ rider: { ...rider, navApp: null } }));
+  });
+  it("refuses a rider without vehicle details", async () => {
+    await expect(createInternalUser(admin, base)).rejects.toMatchObject({ status: 400, fields: { roleId: [expect.any(String)] } });
+    expect(createUserWithPassword).not.toHaveBeenCalled();
+  });
+  it("refuses a rider at a branch that is not a store", async () => {
+    prisma.branch.findUnique.mockResolvedValue({ id: A, type: "storage" });
+    await expect(createInternalUser(admin, { ...base, rider })).rejects.toMatchObject({ status: 400, fields: { branchId: [expect.any(String)] } });
+  });
+  it("ignores vehicle details for any other role", async () => {
+    prisma.role.findUnique.mockResolvedValue({ id: ROLE, name: "Order Desk", scope: "own_branch", rolePermissions: [] });
+    await createInternalUser(admin, { ...base, rider });
+    expect(createUserWithPassword.mock.calls[0][0].rider).toBeUndefined();
+  });
+  it("refuses changing an account without vehicle details to Rider", async () => {
+    prisma.user.findUnique.mockResolvedValue(target({ rider: null }));
+    await expect(updateInternalUser(admin, "t1", { roleId: ROLE })).rejects.toMatchObject({ status: 400, fields: { roleId: [expect.any(String)] } });
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
+  });
+  it("lets an account that has vehicle details become a Rider again", async () => {
+    prisma.user.findUnique.mockResolvedValue(target({ rider: { id: "rd1" } }));
+    await expect(updateInternalUser(admin, "t1", { roleId: ROLE })).resolves.toEqual({ id: "t1" });
+  });
+  it("schema needs a plate number, and stores it in capitals", () => {
+    expect(createInternalUserSchema.safeParse({ ...base, rider: { ...rider, plateNo: " " } }).success).toBe(false);
+    expect(createInternalUserSchema.parse({ ...base, rider: { ...rider, plateNo: "abc 1" } }).rider?.plateNo).toBe("ABC 1");
+  });
+});
+
 describe("updateInternalUser", () => {
   beforeEach(() => prisma.user.findUnique.mockResolvedValue(target()));
 

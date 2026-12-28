@@ -9,6 +9,7 @@ import { distanceKm, getSetting, riderPosition } from '@/lib/logic';
 // Only 'own' riders are used in Phase 1; the other keys exist because the data type still allows them.
 export const RIDER_TYPE_LABEL: Record<Rider['type'], string> = { own: 'Own rider', freelance: 'Rider', courier: 'Rider' };
 export const VEHICLE_LABEL: Record<Rider['vehicle'], string> = { bicycle: 'Bicycle', motorcycle: 'Motorcycle', car: 'Car', van: 'Van' };
+export const VEHICLE_OPTIONS = Object.entries(VEHICLE_LABEL).map(([value, label]) => ({ value, label }));
 export const RIDER_STATUS_CLASS: Record<Rider['status'], string> = {
   online: 'bg-green-100 text-green-800',
   offline: 'bg-gray-100 text-gray-600',

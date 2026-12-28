@@ -30,7 +30,7 @@ export function findRoleForUpdate(id: string) {
 
 /** Scope and grants of a role about to be assigned to a user. */
 export function findRoleForAssign(id: string) {
-  return prisma.role.findUnique({ where: { id }, select: { id: true, scope: true, rolePermissions: { select: { permissionId: true } } } });
+  return prisma.role.findUnique({ where: { id }, select: { id: true, name: true, scope: true, rolePermissions: { select: { permissionId: true } } } });
 }
 
 export function findRoleForDelete(id: string) {
