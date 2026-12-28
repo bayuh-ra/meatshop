@@ -106,6 +106,8 @@ afterAll(async () => {
   await prisma.branch.deleteMany({ where: { id: branch } });
   await prisma.address.deleteMany({ where: { OR: [{ id: { in: branchAddressIds } }, { customerId: { in: customerIds } }] } });
   await prisma.customer.deleteMany({ where: { id: { in: customerIds } } });
+  // Placing an order notifies the customer.
+  await prisma.notification.deleteMany({ where: { userId: { in: users } } });
   await prisma.user.deleteMany({ where: { id: { in: users } } });
   await prisma.$disconnect();
 });

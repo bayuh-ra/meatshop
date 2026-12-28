@@ -41,11 +41,14 @@ beforeAll(async () => {
 
   const order = await placeOrder(customer, { idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'pickup', paymentMethod: 'pay_at_pickup', slot: 'Today 2:00-3:00 PM', lines: [{ productId, qty: 1 }] });
   orderId = order.id;
+  // Placing sends its own email; this suite counts only the ones it sends itself.
+  await prisma.emailLog.deleteMany({ where: { orderId } });
 });
 
 afterAll(async () => {
   // An undefined id would drop its filter and empty the whole table.
   if (!branchId || !bpId || !productId || !catId || !orderId) return;
+  await prisma.notification.deleteMany({ where: { orderId } });
   await prisma.emailLog.deleteMany({ where: { orderId } });
   await prisma.auditLog.deleteMany({ where: { entity: 'order', entityId: orderId } });
   await prisma.inventoryMovement.deleteMany({ where: { branchProductId: bpId } });

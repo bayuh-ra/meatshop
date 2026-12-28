@@ -11,7 +11,7 @@ export default defineConfig({
     include: ['tests/db/**/*.test.ts', 'services/__tests__/**/*.db.test.ts'],
     setupFiles: ['tests/db/setup.ts'],
     fileParallelism: false,
-    testTimeout: 30_000,
+    testTimeout: 60_000, // each order step also writes its notifications over the remote database
     hookTimeout: 30_000,
   },
 });

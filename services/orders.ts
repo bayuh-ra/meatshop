@@ -26,7 +26,7 @@ import { canAccessBranch } from '../lib/rbac/branch';
 import { staffOrderSchema } from '../schema/staff-order';
 import type { CollectInput } from '../schema/collect';
 import { HttpError } from '../lib/http';
-import { dispatchOrderNotification } from '../lib/notifications/dispatch';
+import { dispatchOrderNotification, type OrderNotifyEvent } from '../lib/notifications/dispatch';
 import {
   assertOwnKey,
   branchHasPin,
@@ -104,7 +104,11 @@ export async function placeOrder(customer: SessionUser, input: unknown): Promise
   await assertCanDeliver(order, priced);
   await assertWithinShopLimits(prisma, order, priced);
   const slot = await resolveSlot(prisma, order.branchId, order.slotStart, new Date());
-  return createOrderRow(order, priced, { customerId, userId: customer.id }, { channel: 'online', status: 'placed', slot });
+  // A save that raced past the lookup above gets the first order back, and must not announce it again.
+  let replayed = false;
+  const placed = await createOrderRow(order, priced, { customerId, userId: customer.id }, { channel: 'online', status: 'placed', slot }, () => { replayed = true; });
+  if (!replayed) await dispatchOrderNotification(placed, 'placed');
+  return placed;
 }
 
 /**
@@ -133,7 +137,9 @@ export async function createStaffOrder(actor: SessionUser, input: unknown): Prom
   const priced = await priceOrder(prisma, order);
   await assertCanDeliver(order, priced);
   const slot = await resolveSlot(prisma, order.branchId, order.slotStart, new Date());
-  const created = await createOrderRow(order, priced, { customerId, userId: actor.id }, { channel, status: 'confirmed', slot });
+  let replayed = false;
+  const created = await createOrderRow(order, priced, { customerId, userId: actor.id }, { channel, status: 'confirmed', slot }, () => { replayed = true; });
+  if (replayed) return created;
   await writeOrderAudit({
     userId: actor.id,
     action: 'create',
@@ -164,7 +170,8 @@ function riderProblem(rider: { status: RiderStatus; user: { status: UserStatus; 
   return null;
 }
 
-async function transition(actor: SessionUser, id: string, to: OrderStatus, reason?: string, check?: DispatchCheck): Promise<OrderRow> {
+/** The customer is told of every move made here, once it has committed; a refused move throws before that. */
+async function transition(actor: SessionUser, id: string, to: Exclude<OrderNotifyEvent, 'placed'>, reason?: string, check?: DispatchCheck): Promise<OrderRow> {
   const order = await findOrderById(id);
   // Another branch's order looks the same as a missing one.
   if (!order || !canAccessBranch(actor, order.branchId)) throw notFound('Order');
@@ -197,16 +204,13 @@ async function transition(actor: SessionUser, id: string, to: OrderStatus, reaso
     // Completion restocks and writes several rows, which can pass the 5 second default on the remote database.
   }, { maxWait: 10_000, timeout: 30_000 });
   if (!extra) await writeOrderAudit(audit());
+  await dispatchOrderNotification(updated, to);
   return updated;
 }
 
-export async function confirmOrder(actor: SessionUser, id: string): Promise<OrderRow> {
-  const order = await transition(actor, id, 'confirmed');
-  await dispatchOrderNotification(order, 'confirmed');
-  return order;
-}
-export async function markOutForDelivery(actor: SessionUser, id: string, guard?: DispatchCheck): Promise<OrderRow> {
-  const order = await transition(actor, id, 'out_for_delivery', undefined, async (current, tx) => {
+export const confirmOrder = (actor: SessionUser, id: string) => transition(actor, id, 'confirmed');
+export function markOutForDelivery(actor: SessionUser, id: string, guard?: DispatchCheck): Promise<OrderRow> {
+  return transition(actor, id, 'out_for_delivery', undefined, async (current, tx) => {
     await guard?.(current, tx);
     const { fulfillment, rider, branchId } = current;
     if (fulfillment !== 'delivery') throw invalid('status', 'Pickup orders do not go out for delivery');
@@ -215,8 +219,6 @@ export async function markOutForDelivery(actor: SessionUser, id: string, guard?:
     const problem = riderProblem(rider, branchId);
     if (problem) throw invalid('riderId', `${problem}. Assign another rider`);
   });
-  await dispatchOrderNotification(order, 'out_for_delivery');
-  return order;
 }
 export const markReady = (actor: SessionUser, id: string) => transition(actor, id, 'ready');
 /**
@@ -393,5 +395,6 @@ export async function cancelOwnOrder(customer: SessionUser, id: string, reason?:
     oldValues: { status: from },
     newValues: { status: 'cancelled' },
   });
+  await dispatchOrderNotification(order, 'cancelled');
   return getMyOrder(customer, id);
 }

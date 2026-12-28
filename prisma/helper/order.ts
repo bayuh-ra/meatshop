@@ -53,6 +53,8 @@ export async function createOrderRow(
   priced: PricedOrder,
   actor: { customerId: string; userId: string },
   start: NewOrderStart = { channel: 'online', status: 'placed' },
+  /** Told when the key already had an order, so nothing new was made. */
+  onReplay?: () => void,
 ): Promise<OrderRow> {
   const { slot } = start;
   return prisma.$transaction(async (tx) => {
@@ -63,6 +65,7 @@ export async function createOrderRow(
     const existing = await tx.order.findUnique({ where: { idempotencyKey: input.idempotencyKey }, include: orderInclude });
     if (existing) {
       assertOwnKey(existing, actor.customerId);
+      onReplay?.();
       return existing;
     }
 
