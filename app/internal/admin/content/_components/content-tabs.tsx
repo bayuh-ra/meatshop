@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Palette, Wrench, Bell, Moon, Save, Smartphone } from 'lucide-react';
+import { Bell, Moon, Save, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { Panel, inputClass } from '@/components/common';
 import { Button } from '@/components/ui/button';
@@ -27,94 +27,13 @@ export function ContentTabs({ banners, pages, branches, canEdit }: { banners: Ba
         <TabsList className="max-w-full overflow-x-auto overflow-y-hidden justify-start">
           <TabsTrigger value="home">Home screen</TabsTrigger>
           <TabsTrigger value="pages">Static pages</TabsTrigger>
-          <TabsTrigger value="brand">Brand &amp; app status</TabsTrigger>
           <TabsTrigger value="notif">Notification templates</TabsTrigger>
         </TabsList>
         <TabsContent value="home"><BannersManager banners={banners} branches={branches} canEdit={canEdit} /></TabsContent>
         <TabsContent value="pages"><PagesManager pages={pages} canEdit={canEdit} /></TabsContent>
-        <TabsContent value="brand"><BrandTab editable={canEdit} /></TabsContent>
         <TabsContent value="notif"><NotifTab editable={canEdit} /></TabsContent>
       </Tabs>
     </>
-  );
-}
-
-// ---------------------------------------------------------------- Brand (demo — real brand lives in Theme settings)
-
-function BrandTab({ editable }: { editable: boolean }) {
-  const [brand, setBrand] = useState({ name: 'Jovanne’s Meat Shop', color: '#e10600', logo: '🥩', tagline: 'Fresh meat, cut your way, delivered cold' });
-  const [maintenance, setMaintenance] = useState(false);
-  const [maintMsg, setMaintMsg] = useState('We are upgrading our systems. Back by 6:00 AM.');
-  const [forced, setForced] = useState(false);
-  const [minVersion, setMinVersion] = useState('2.4.0');
-  const audit = (action: string, detail: string, oldValue?: string, newValue?: string) =>
-    mutate((d) => addAudit(d, { module: 'Settings', action, detail, oldValue, newValue }));
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><Palette className="w-4 h-4 text-primary" strokeWidth={1.75} />Brand settings</h2>}>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="App name"><input className={inputClass} disabled={!editable} value={brand.name} onChange={(e) => setBrand({ ...brand, name: e.target.value })} /></Field>
-          <Field label="Logo (emoji / upload)"><input className={inputClass} disabled={!editable} value={brand.logo} onChange={(e) => setBrand({ ...brand, logo: e.target.value })} /></Field>
-          <Field label="Primary colour">
-            <div className="flex items-center gap-2">
-              <input type="color" disabled={!editable} value={brand.color} onChange={(e) => setBrand({ ...brand, color: e.target.value })} className="h-9 w-12 rounded border border-gray-300" />
-              <input className={cn(inputClass, 'flex-1 font-mono')} disabled={!editable} value={brand.color} onChange={(e) => setBrand({ ...brand, color: e.target.value })} />
-            </div>
-          </Field>
-          <Field label="Tagline"><input className={inputClass} disabled={!editable} value={brand.tagline} onChange={(e) => setBrand({ ...brand, tagline: e.target.value })} /></Field>
-        </div>
-        <div className="mt-4 grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
-          <div>
-            <p className="text-xs text-gray-500 mb-1.5">Splash screen</p>
-            <div className="rounded-2xl h-48 flex flex-col items-center justify-center text-white" style={{ background: brand.color }}>
-              <span className="text-5xl">{brand.logo}</span>
-              <p className="font-bold text-lg mt-2">{brand.name}</p>
-              <p className="text-[11px] opacity-80">{brand.tagline}</p>
-            </div>
-          </div>
-          <div>
-            <p className="text-xs text-gray-500 mb-1.5">App header &amp; button</p>
-            <div className="rounded-2xl h-48 border border-gray-200 overflow-hidden flex flex-col">
-              <div className="px-3 py-3 text-white text-sm font-semibold flex items-center gap-2" style={{ background: brand.color }}><span>{brand.logo}</span>{brand.name}</div>
-              <div className="flex-1 p-3 flex flex-col justify-end">
-                <button className="h-9 rounded-lg text-white text-sm font-medium" style={{ background: brand.color }}>Checkout</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        {editable && <Button className="mt-4" onClick={() => { audit('Brand settings', `Brand updated: ${brand.name} · ${brand.color}`); toast.success('Brand published', { description: 'Apps pick it up on next launch — no app release needed.' }); }}><Save className="w-4 h-4" strokeWidth={1.75} />Publish brand</Button>}
-      </Panel>
-
-      <Panel title={<h2 className="text-base font-semibold text-gray-900 flex items-center gap-2"><Wrench className="w-4 h-4 text-primary" strokeWidth={1.75} />App status</h2>}>
-        <div className="space-y-5">
-          <div className="flex items-start gap-3">
-            <Toggle checked={maintenance} disabled={!editable} onChange={(v) => { setMaintenance(v); audit('Maintenance mode', `Maintenance mode ${v ? 'ON' : 'OFF'}`, v ? 'off' : 'on', v ? 'on' : 'off'); toast[v ? 'warning' : 'success'](v ? 'Maintenance mode is ON' : 'Maintenance mode is OFF', { description: v ? 'Customers see the maintenance screen.' : 'Apps are open again.' }); }} label="Maintenance mode" />
-            <div className="flex-1">
-              <p className="font-medium text-sm text-gray-900">Maintenance mode</p>
-              <p className="text-xs text-gray-500">Customer App shows a maintenance screen; ordering is blocked.</p>
-              <input className={cn(inputClass, 'w-full mt-2')} disabled={!editable} value={maintMsg} onChange={(e) => setMaintMsg(e.target.value)} />
-            </div>
-          </div>
-          <div className="flex items-start gap-3">
-            <Toggle checked={forced} disabled={!editable} onChange={(v) => { setForced(v); audit('Forced update', `Forced update ${v ? `ON (min v${minVersion})` : 'OFF'}`, v ? 'off' : 'on', v ? 'on' : 'off'); toast.success(v ? `Users below v${minVersion} must update` : 'Forced update off'); }} label="Forced update" />
-            <div className="flex-1">
-              <p className="font-medium text-sm text-gray-900">Forced update</p>
-              <p className="text-xs text-gray-500">Users on an older app version must update before continuing.</p>
-              <div className="flex items-center gap-2 mt-2"><span className="text-xs text-gray-500">Minimum version</span><input className={cn(inputClass, 'w-28 font-mono')} disabled={!editable} value={minVersion} onChange={(e) => setMinVersion(e.target.value)} /></div>
-            </div>
-          </div>
-          {(maintenance || forced) && (
-            <div className="rounded-2xl border border-gray-200 p-6 text-center bg-gray-50">
-              <span className="text-4xl">{maintenance ? '🛠️' : '⬆️'}</span>
-              <p className="font-semibold mt-2 text-gray-900">{maintenance ? 'We’ll be right back' : 'Update required'}</p>
-              <p className="text-xs text-gray-500 mt-1">{maintenance ? maintMsg : `Please update ${brand.name} to v${minVersion} or later to keep ordering.`}</p>
-              <p className="text-[10px] text-gray-400 mt-3">Preview of the customer screen</p>
-            </div>
-          )}
-        </div>
-      </Panel>
-    </div>
   );
 }
 
