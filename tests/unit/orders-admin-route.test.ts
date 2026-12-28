@@ -71,13 +71,16 @@ describe('/api/admin/orders', () => {
     expect(confirmOrder).not.toHaveBeenCalled();
   });
 
-  it('POST transition maps ready, failed (with reason) and collected', async () => {
+  it('POST transition maps ready and failed (with reason)', async () => {
     expect((await transition(ID, { to: 'ready' })).status).toBe(200);
     expect(markReady).toHaveBeenCalledWith(ADMIN, ID);
     expect((await transition(ID, { to: 'failed', reason: 'No one home' })).status).toBe(200);
     expect(markFailedDelivery).toHaveBeenCalledWith(ADMIN, ID, 'No one home');
-    expect((await transition(ID, { to: 'collected' })).status).toBe(200);
-    expect(markCollected).toHaveBeenCalledWith(ADMIN, ID);
+  });
+
+  it('POST transition cannot collect a pickup order: that needs the PIN route', async () => {
+    expect((await transition(ID, { to: 'collected' })).status).toBe(400);
+    expect(markCollected).not.toHaveBeenCalled();
   });
 
   it('POST transition rejects an unknown action (400) and calls no service', async () => {

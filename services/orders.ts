@@ -24,12 +24,14 @@ import { canTransition } from '../lib/orders/transitions';
 import { can } from '../lib/rbac/can';
 import { canAccessBranch } from '../lib/rbac/branch';
 import { staffOrderSchema } from '../schema/staff-order';
+import type { CollectInput } from '../schema/collect';
 import { HttpError } from '../lib/http';
 import { dispatchOrderNotification } from '../lib/notifications/dispatch';
 import {
   assertOwnKey,
   branchHasPin,
   createOrderRow,
+  findCounterRow,
   findCustomerOrderRow,
   findDispatchRow,
   findOrderById,
@@ -41,6 +43,7 @@ import {
   lockOrderStatus,
   restoreRemovedStockRow,
   restoreStockRow,
+  setOrderPaidRow,
   setOrderRiderRow,
   setOrderStatusRow,
   writeOrderAudit,
@@ -144,8 +147,14 @@ export async function createStaffOrder(actor: SessionUser, input: unknown): Prom
   return created;
 }
 
+/** Extra values for the status audit row. A check that returns them has that row written inside the transaction. */
+type AuditExtra = { note: string; oldValues: Prisma.InputJsonObject; newValues: Prisma.InputJsonObject };
+
 /** Runs under the order's row lock, before the status is written; throwing rolls the change back. */
-type DispatchCheck = (order: Awaited<ReturnType<typeof findDispatchRow>>, tx: Prisma.TransactionClient) => void | Promise<void>;
+type DispatchCheck = (
+  order: Awaited<ReturnType<typeof findDispatchRow>>,
+  tx: Prisma.TransactionClient,
+) => void | AuditExtra | Promise<void | AuditExtra>;
 
 /** Why this rider cannot deliver for the branch, or null when they can. */
 function riderProblem(rider: { status: RiderStatus; user: { status: UserStatus; branchId: string | null } }, branchId: string): string | null {
@@ -162,6 +171,16 @@ async function transition(actor: SessionUser, id: string, to: OrderStatus, reaso
   // Fast pre-check for a friendly error; the authoritative guard is inside the transaction below.
   if (!canTransition(order.status, to)) throw invalid('status', `Cannot move a ${order.status} order to ${to}`);
   let from: OrderStatus = order.status;
+  let extra: AuditExtra | undefined;
+  const audit = () => ({
+    userId: actor.id,
+    action: `status_${to}`,
+    entityId: id,
+    branchId: order.branchId,
+    detail: `Order ${order.number}: ${from} -> ${to}${extra ? `, ${extra.note}` : ''}`,
+    oldValues: { status: from, ...(extra ? extra.oldValues : {}) },
+    newValues: { status: to, ...(extra ? extra.newValues : {}) },
+  });
   const updated = await prisma.$transaction(async (tx) => {
     // Lock the row and re-check against its live status so two concurrent transitions can't both
     // pass a stale read (which would e.g. restore stock twice on a double cancel).
@@ -169,20 +188,14 @@ async function transition(actor: SessionUser, id: string, to: OrderStatus, reaso
     if (!locked) throw notFound('Order');
     if (!canTransition(locked, to)) throw invalid('status', `Cannot move a ${locked} order to ${to}`);
     from = locked;
-    if (check) await check(await findDispatchRow(tx, id), tx);
+    if (check) extra = (await check(await findDispatchRow(tx, id), tx)) || undefined;
     if (to === 'cancelled') await restoreStockRow(tx, order, actor.id);
     if (to === 'delivered' || to === 'collected') await restoreRemovedStockRow(tx, order, actor.id);
-    return setOrderStatusRow(tx, { id, from: locked, to, userId: actor.id, reason });
+    const row = await setOrderStatusRow(tx, { id, from: locked, to, userId: actor.id, reason });
+    if (extra) await writeOrderAudit(audit(), tx);
+    return row;
   });
-  await writeOrderAudit({
-    userId: actor.id,
-    action: `status_${to}`,
-    entityId: id,
-    branchId: order.branchId,
-    detail: `Order ${order.number}: ${from} -> ${to}`,
-    oldValues: { status: from },
-    newValues: { status: to },
-  });
+  if (!extra) await writeOrderAudit(audit());
   return updated;
 }
 
@@ -205,10 +218,32 @@ export async function markOutForDelivery(actor: SessionUser, id: string, guard?:
   return order;
 }
 export const markReady = (actor: SessionUser, id: string) => transition(actor, id, 'ready');
-export const markCollected = (actor: SessionUser, id: string) =>
-  transition(actor, id, 'collected', undefined, ({ fulfillment }) => {
-    if (fulfillment !== 'pickup') throw invalid('status', 'Only pickup orders can be collected');
+/** Staff hand-over goes through collectAtCounter, which adds the PIN check and the payment as `settle`. */
+export const markCollected = (actor: SessionUser, id: string, settle?: DispatchCheck) =>
+  transition(actor, id, 'collected', undefined, async (current, tx) => {
+    if (current.fulfillment !== 'pickup') throw invalid('status', 'Only pickup orders can be collected');
+    return settle?.(current, tx);
   });
+
+/**
+ * Hands a pickup order to the customer. The PIN must match the order's own; cash still owed (COD or pay at pickup)
+ * is taken at the counter. The payment, the move to `collected` and the audit row commit together or not at all.
+ */
+export function collectAtCounter(actor: SessionUser, id: string, { pin }: CollectInput): Promise<OrderRow> {
+  return markCollected(actor, id, async (_, tx) => {
+    const { pickupPin, paymentMethod, paymentStatus, amountDueCents } = await findCounterRow(tx, id);
+    if (!pin || pin !== pickupPin) throw invalid('pin', "That PIN doesn't match this order");
+    const takesCash =
+      (paymentMethod === 'cod' || paymentMethod === 'pay_at_pickup') &&
+      (paymentStatus === 'unpaid' || paymentStatus === 'partially_paid');
+    if (takesCash) await setOrderPaidRow(tx, id);
+    return {
+      note: 'PIN verified at the counter',
+      oldValues: { paymentStatus },
+      newValues: { paymentStatus: takesCash ? 'paid' : paymentStatus, collectedCents: takesCash ? amountDueCents : 0 },
+    };
+  });
+}
 /** The reason is kept on the status event. Stock stays out so the order can be re-dispatched. */
 export async function markFailedDelivery(actor: SessionUser, id: string, reason: string, guard?: DispatchCheck): Promise<OrderRow> {
   const note = reason.trim();

@@ -123,6 +123,7 @@ export default function OrdersPage() {
       transition: (order, to) => move(order, to),
       openAssign: (order) => setAssignFor(order.id),
       openReason: (order, to) => setReasonFor({ order, to }),
+      openCollect: (order) => router.push(`/internal/orders/${order.id}`),
     });
 
   // ---------- List view filtering ----------

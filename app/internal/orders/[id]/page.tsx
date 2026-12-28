@@ -19,6 +19,7 @@ import { ApiError, refusalMessage } from '@/lib/api-client';
 import { fmtDateTime, fmtTime, isToday, timeAgo } from '@/lib/logic';
 import { orderActions, type OrderActionKey } from '@/lib/orders/actions';
 import { runBoardAction } from '@/lib/orders/board';
+import { showCollectPanel } from '@/lib/orders/collect';
 import { isDropped, PICK_LABEL, printModes, type PrintMode } from '@/lib/orders/picking';
 import { showRefundPanel } from '@/lib/orders/refunds';
 import { SETTING_DEFS } from '@/schema/settings';
@@ -28,6 +29,7 @@ import {
   Banner, BannerActions, BannerLayout, Card, CardTitle, DarkChip, ICON, LightButton, OSWALD, PAY_LINE, PAY_SHORT, PAY_STATE, PayRow,
   STATUS_LABEL, STATUS_PILL, Tag, Timeline, clock, initials, orderTimeline,
 } from '@/app/internal/orders/[id]/_components/parts';
+import { CollectPanel } from '@/app/internal/orders/[id]/_components/collect-panel';
 import { PickingPanel } from '@/app/internal/orders/[id]/_components/picking-panel';
 import { PrintView } from '@/app/internal/orders/[id]/_components/print-view';
 import { RefundPanel } from '@/app/internal/orders/[id]/_components/refund-panel';
@@ -119,7 +121,8 @@ export default function OrderDetailPage() {
   const needsBag = canEdit && o.status === 'confirmed' && o.coldChain;
   // Cancelling sits in the header, except on a new order where it is the "Reject" next to "Confirm".
   const headerActions = actions.filter((a) => a.key === 'cancel' && !placed);
-  const bannerActions = actions.filter((a) => !headerActions.includes(a));
+  // A pickup is handed over in the PIN panel below, not with a button.
+  const bannerActions = actions.filter((a) => !headerActions.includes(a) && a.key !== 'collected');
 
   const move = (to: OrderTransition, reason?: string) => {
     transition.mutate(
@@ -138,6 +141,7 @@ export default function OrderDetailPage() {
       transition: (_, to) => move(to),
       openAssign: () => setAssigning(true),
       openReason: (_, to) => setReasonFor(to),
+      openCollect: () => {},
     });
   const buttons = (list: typeof actions) =>
     list.length > 0 && <StageActions actions={list} placed={placed} blocked={needsBag && !bagOk} pending={transition.isPending} onAct={act} />;
@@ -221,6 +225,7 @@ export default function OrderDetailPage() {
 
         {/* Fulfillment panels (picking and weighing, refund, pickup hand-over) slot in here. */}
         {canEdit && o.status === 'confirmed' && <PickingPanel key={o.id} order={o} />}
+        {showCollectPanel(permissions, o) && <CollectPanel key={o.id} order={o} />}
         {showRefundPanel(permissions, o) && <RefundPanel key={o.id} order={o} />}
 
         <div className="grid grid-cols-1 gap-5 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] items-start">
@@ -308,7 +313,7 @@ export default function OrderDetailPage() {
                   {o.paymentMethod === 'cod' ? 'The rider collects ' : 'To collect: '}<b>{peso(o.amountDueCents)}</b>
                 </p>
               )}
-              {/* paymentStatus is not updated on hand-over yet, so a finished order must not read as money still to collect. */}
+              {/* paymentStatus is not updated on delivery yet, so a finished order must not read as money still to collect. */}
               {owes && o.status === 'delivered' && o.paymentMethod === 'cod' && (
                 <p className="mt-4 rounded-xl bg-background border border-[#eadfd6] px-3.5 py-3 text-[13px] text-[#5b4f4b]">Cash collected by rider — awaiting remittance</p>
               )}

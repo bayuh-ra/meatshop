@@ -212,6 +212,18 @@ export function findDispatchRow(tx: Prisma.TransactionClient, id: string) {
   });
 }
 
+/** What the counter hand-over checks and settles. Read after lockOrderStatus so it cannot change underneath. */
+export function findCounterRow(tx: Prisma.TransactionClient, id: string) {
+  return tx.order.findUniqueOrThrow({
+    where: { id },
+    select: { pickupPin: true, paymentMethod: true, paymentStatus: true, amountDueCents: true },
+  });
+}
+
+export async function setOrderPaidRow(tx: Prisma.TransactionClient, id: string): Promise<void> {
+  await tx.order.update({ where: { id }, data: { paymentStatus: 'paid' } });
+}
+
 export function findRiderLabel(id: string) {
   return prisma.rider.findUnique({ where: { id }, select: { plateNo: true, status: true, user: { select: { name: true, status: true, branchId: true } } } });
 }

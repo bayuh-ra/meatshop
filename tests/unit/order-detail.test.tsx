@@ -39,6 +39,7 @@ vi.mock('@/app/internal/_components/dashboard-layout', () => ({ DashboardLayout:
 vi.mock('@/components/rbac/identity', () => ({ useIdentity: () => ({ access: { permissions: state.permissions } }) }));
 vi.mock('@/hooks/use-pick-order', () => ({ usePickOrder: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock('@/hooks/use-refunds', () => ({ useRefunds: () => ({ data: [] }), useCreateRefund: () => ({ mutate: vi.fn(), isPending: false }) }));
+vi.mock('@/hooks/use-collect-order', () => ({ useCollectOrder: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock('@/hooks/use-riders', () => ({ useRiders: () => ({ data: state.riders }) }));
 vi.mock('@/hooks/use-orders', () => ({
   useOrder: (...args: unknown[]) => {
@@ -145,13 +146,37 @@ describe('order detail page', () => {
     ['ready', { riderId: 'r1' }, ['out_for_delivery', 'cancel']],
     ['out_for_delivery', { riderId: 'r1' }, ['delivered', 'failed', 'cancel']],
     ['failed_delivery', { riderId: 'r1' }, ['assign', 'out_for_delivery', 'cancel']],
-    ['ready', { fulfillment: 'pickup' }, ['collected', 'cancel']],
+    ['ready', { fulfillment: 'pickup' }, ['cancel']],
     ['delivered', {}, []],
     ['collected', { fulfillment: 'pickup' }, []],
     ['cancelled', {}, []],
   ] as [OrderStatus, Record<string, unknown>, string[]][])('offers %s %o the right moves', (status, extra, expected) => {
     show(order(status, extra));
     expect(keys().sort()).toEqual([...expected].sort());
+  });
+
+  it('hands a ready pickup order over with a PIN, saying what cash to take', () => {
+    const html = show(order('ready', { fulfillment: 'pickup', paymentMethod: 'pay_at_pickup' }));
+    expect(html).toContain('Pickup PIN');
+    expect(html).toContain('Take <b>₱514.00</b> in cash');
+    // The counter has to hear the PIN from the customer.
+    expect(html).not.toContain('482913');
+  });
+
+  it('asks for no cash at hand-over of an order already paid', () => {
+    const html = show(order('ready', { fulfillment: 'pickup', paymentStatus: 'paid' }));
+    expect(html).toContain('Pickup PIN');
+    expect(html).not.toContain('in cash');
+  });
+
+  it.each([
+    ['ready', {}, ['orders:read', 'orders:update']],
+    ['confirmed', { fulfillment: 'pickup' }, ['orders:read', 'orders:update']],
+    ['collected', { fulfillment: 'pickup' }, ['orders:read', 'orders:update']],
+    ['ready', { fulfillment: 'pickup' }, ['orders:read']],
+  ] as [OrderStatus, Record<string, unknown>, string[]][])('shows no PIN entry on a %s order %o for %o', (status, extra, permissions) => {
+    state.permissions = permissions;
+    expect(show(order(status, extra))).not.toContain('Pickup PIN');
   });
 
   it('offers another rider when the assigned one can no longer deliver', () => {
@@ -189,7 +214,6 @@ describe('order detail page', () => {
     ['placed', {}, 'confirm'],
     ['confirmed', {}, 'ready'],
     ['out_for_delivery', { riderId: 'r1' }, 'delivered'],
-    ['ready', { fulfillment: 'pickup' }, 'collected'],
     ['ready', { riderId: 'r1' }, 'out_for_delivery'],
   ] as [OrderStatus, Record<string, unknown>, string][])('pressing a button on a %s order %o sends %s', (status, extra, to) => {
     show(order(status, extra));

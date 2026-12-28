@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   permissions: ['orders:read', 'orders:update'] as string[],
   cards: [] as { number: string; keys: string[]; onAct: (key: string) => void }[],
   transition: vi.fn(),
+  push: vi.fn(),
   useOrders: vi.fn(),
   assignDialog: null as null | { order: { id: string } },
   reasonDialog: null as null | { to: string; number: string; onSubmit: (reason: string) => void },
@@ -41,7 +42,7 @@ vi.mock('@/app/internal/orders/_components/reason-dialog', () => ({
   ReasonDialog: (p: { to: string; number: string; onSubmit: (reason: string) => void }) => { state.reasonDialog = p; return null; },
 }));
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/internal/orders' }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: state.push }), usePathname: () => '/internal/orders' }));
 vi.mock('next/link', () => ({ default: ({ children, href }: { children: React.ReactNode; href: string }) => createElement('a', { href }, children) }));
 vi.mock('next/image', () => ({ default: () => null }));
 vi.mock('@/app/internal/_components/dashboard-layout', () => ({ DashboardLayout: ({ children }: { children: React.ReactNode }) => children }));
@@ -106,6 +107,7 @@ beforeEach(() => {
   state.keep = false;
   state.slots = [];
   state.transition.mockReset();
+  state.push.mockReset();
   state.useOrders.mockReset();
 });
 
@@ -132,9 +134,17 @@ describe('boardColumns', () => {
 });
 
 describe('runBoardAction', () => {
-  const handlers = () => ({ transition: vi.fn(), openAssign: vi.fn(), openReason: vi.fn() });
+  const handlers = () => ({ transition: vi.fn(), openAssign: vi.fn(), openReason: vi.fn(), openCollect: vi.fn() });
 
-  it.each(['confirm', 'ready', 'out_for_delivery', 'delivered', 'collected'] as const)('sends %s to the transition', (key) => {
+  it('opens the order for its PIN instead of collecting from the board', () => {
+    const h = handlers();
+    const o = order('A', 'ready', { fulfillment: 'pickup' });
+    runBoardAction(o, 'collected', h);
+    expect(h.openCollect).toHaveBeenCalledWith(o);
+    expect(h.transition).not.toHaveBeenCalled();
+  });
+
+  it.each(['confirm', 'ready', 'out_for_delivery', 'delivered'] as const)('sends %s to the transition', (key) => {
     const h = handlers();
     const o = order('A', 'placed');
     runBoardAction(o, key, h);
@@ -178,12 +188,18 @@ describe('order board page', () => {
     ['PLACED', 'confirm'],
     ['CONFIRMED', 'ready'],
     ['OUT', 'delivered'],
-    ['PICKUP', 'collected'],
     ['FAILED', 'out_for_delivery'],
   ])('pressing the button on %s calls the transition mutation with %s', (number, to) => {
     render();
     card(number).onAct(to);
     expect(state.transition).toHaveBeenCalledWith({ id: `id-${number}`, to, reason: undefined }, expect.anything());
+  });
+
+  it('goes to the order page to verify the PIN of a pickup order', () => {
+    render();
+    card('PICKUP').onAct('collected');
+    expect(state.push).toHaveBeenCalledWith('/internal/orders/id-PICKUP');
+    expect(state.transition).not.toHaveBeenCalled();
   });
 
   it('opens the rider picker for the order whose assign button was pressed', () => {

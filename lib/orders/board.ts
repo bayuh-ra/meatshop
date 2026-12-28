@@ -39,13 +39,18 @@ export function boardColumns<T extends BoardRow>(orders: T[], now: Date) {
   });
 }
 
-/** Assigning needs a rider and failing or cancelling needs a reason; every other button moves the order at once. */
+/**
+ * Assigning needs a rider, failing or cancelling a reason and collecting the customer's PIN; every other button
+ * moves the order at once.
+ */
 export function runBoardAction<T>(order: T, key: OrderActionKey, handlers: {
-  transition: (order: T, to: Exclude<OrderActionKey, 'assign'>) => void;
+  transition: (order: T, to: Exclude<OrderActionKey, 'assign' | 'collected'>) => void;
   openAssign: (order: T) => void;
   openReason: (order: T, to: 'failed' | 'cancel') => void;
+  openCollect: (order: T) => void;
 }): void {
   if (key === 'assign') handlers.openAssign(order);
+  else if (key === 'collected') handlers.openCollect(order);
   else if (key === 'failed' || key === 'cancel') handlers.openReason(order, key);
   else handlers.transition(order, key);
 }
