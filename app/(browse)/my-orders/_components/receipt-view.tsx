@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useMyOrder } from '@/hooks/use-orders';
+import { isDropped } from '@/lib/orders/picking';
 import { cn } from '@/lib/utils';
 import { CARD, itemDetail, LoadError, Loading, money, OrderStatusBadge, paymentText, placedText } from './order-parts';
 
@@ -33,15 +34,20 @@ export function ReceiptView({ id }: { id: string }) {
           <Line label="Status"><OrderStatusBadge order={o} /></Line>
         </dl>
         <ul className="my-3 space-y-2 border-y border-dashed border-border py-3 text-sm">
-          {o.orderItems.map((i) => (
-            <li key={i.id}>
-              <div className="flex justify-between gap-3">
-                <span className="min-w-0">{i.productName}</span>
-                <span className="shrink-0 tabular-nums">{money(i.lineSubtotalCents)}</span>
-              </div>
-              <p className="text-xs text-muted-foreground">{itemDetail(i)}</p>
-            </li>
-          ))}
+          {o.orderItems.map((i) => {
+            // Not charged, so it is crossed out and the list still adds up to the total.
+            const dropped = isDropped(i.pickStatus);
+            return (
+              <li key={i.id}>
+                <div className="flex justify-between gap-3">
+                  <span className={cn('min-w-0', dropped && 'text-muted-foreground line-through')}>{i.productName}</span>
+                  <span className={cn('shrink-0 tabular-nums', dropped && 'text-muted-foreground line-through')}>{money(i.lineSubtotalCents)}</span>
+                </div>
+                <p className="text-xs text-muted-foreground">{itemDetail(i)}</p>
+                {dropped && <p className="text-xs font-semibold text-primary">Unavailable</p>}
+              </li>
+            );
+          })}
         </ul>
         <dl className="space-y-1 text-sm">
           <Line label="Subtotal">{money(o.subtotalCents)}</Line>

@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OrderView } from '../../app/(browse)/my-orders/_components/order-view';
+import { ReceiptView } from '../../app/(browse)/my-orders/_components/receipt-view';
 import OrderDetailPage from '../../app/internal/orders/[id]/page';
 import { PrintView } from '../../app/internal/orders/[id]/_components/print-view';
 import { pickChanges, printModes } from '../../lib/orders/picking';
@@ -91,11 +92,14 @@ describe('what gets saved', () => {
   });
 });
 
-describe('the customer\'s order view', () => {
+describe.each([
+  ['order view', (id: string) => createElement(OrderView, { id, justPlaced: false })],
+  ['receipt', (id: string) => createElement(ReceiptView, { id })],
+])('the customer\'s %s', (_name, view) => {
   it('marks dropped lines unavailable so the list adds up to the total', () => {
     const items = [line('A', { pickStatus: 'picked' }), line('B', { pickStatus: 'out_of_stock' }), line('C', { pickStatus: 'removed' })];
     state.data = { ...order('ready', items), branch: { name: 'Digos', phone: '', address: null }, totalCents: 10000 };
-    const html = renderToStaticMarkup(createElement(OrderView, { id: 'o1', justPlaced: false }));
+    const html = renderToStaticMarkup(view('o1'));
     const row = (name: string) => [...html.matchAll(/<li[^>]*>.*?<\/li>/g)].map(([li]) => li).find((li) => li.includes(name))!;
     for (const name of ['Product B', 'Product C']) {
       expect(row(name)).toContain('Unavailable');
