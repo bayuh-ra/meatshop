@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { emailSchema, passwordSchema, usernameSchema } from "./auth";
+import { riderDetailsSchema } from "./rider-details";
 
 export const nameSchema = z.string().trim().min(1, "Required").max(100);
 
@@ -15,6 +16,8 @@ export const createInternalUserSchema = z
     userType: internalUserTypeSchema,
     roleId: z.string().uuid("Choose a role"),
     branchId: z.string().uuid("Choose a branch").optional(),
+    // Needed only for the Rider role; the service checks that.
+    rider: riderDetailsSchema.optional(),
   })
   .refine((v) => v.userType !== "branch_staff" || !!v.branchId, {
     message: "A branch is required for branch staff",

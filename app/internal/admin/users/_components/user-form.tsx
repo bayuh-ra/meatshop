@@ -6,6 +6,8 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { createInternalUserSchema, updateInternalUserSchema } from '@/schema/access';
+import { VEHICLE_OPTIONS } from '@/components/delivery/helpers';
+import { RIDER_ROLE } from '@/constants/routes';
 import { FormError, FormField, PasswordField, SubmitButton, inputCls } from '@/components/forms/fields';
 import { USERNAME_HINT, USERNAME_TAKEN, useUsernameTaken } from '@/components/auth/username-field';
 
@@ -57,6 +59,8 @@ function CreateForm({ roles, branches, branchLocked, onDone }: Omit<Props, 'user
   });
   const userType = useWatch({ control, name: 'userType' });
   const roleScope = userType === 'admin' ? 'all_branches' : 'own_branch';
+  const roleId = useWatch({ control, name: 'roleId' });
+  const isRider = userType === 'branch_staff' && roles.find((r) => r.id === roleId)?.name === RIDER_ROLE;
   const taken = useUsernameTaken(useWatch({ control, name: 'username' }));
 
   const onSubmit = async (values: CreateValues) => {
@@ -106,6 +110,22 @@ function CreateForm({ roles, branches, branchLocked, onDone }: Omit<Props, 'user
             {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </FormField>
+      )}
+      {/* shouldUnregister drops these again when another role is picked. */}
+      {isRider && (
+        <>
+          <FormField label="Vehicle" error={errors.rider?.vehicle?.message}>
+            <select {...register('rider.vehicle', { shouldUnregister: true })} defaultValue="motorcycle" className={inputCls}>
+              {VEHICLE_OPTIONS.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}
+            </select>
+          </FormField>
+          <FormField label="Plate no." error={errors.rider?.plateNo?.message}>
+            <input {...register('rider.plateNo', { shouldUnregister: true })} autoComplete="off" className={inputCls} />
+          </FormField>
+          <FormField label="Phone (optional)" error={errors.rider?.phone?.message}>
+            <input {...register('rider.phone', { shouldUnregister: true })} type="tel" autoComplete="off" className={inputCls} />
+          </FormField>
+        </>
       )}
       <FormError message={formError} />
       <SubmitButton pending={isSubmitting}>Add user</SubmitButton>

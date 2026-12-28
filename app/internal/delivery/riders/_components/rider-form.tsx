@@ -8,7 +8,7 @@ import type { z } from 'zod';
 import { riderSchema } from '@/schema/rider';
 import type { RiderBranch, RiderRow } from '@/types/rider';
 import { useCreateRider, useUpdateRider } from '@/hooks/use-riders';
-import { VEHICLE_LABEL } from '@/components/delivery/helpers';
+import { VEHICLE_OPTIONS } from '@/components/delivery/helpers';
 import { FormDialog } from '@/components/forms/form-dialog';
 import { InputField } from '@/components/forms/input-field';
 import { SelectField } from '@/components/forms/select-field';
@@ -21,8 +21,6 @@ type EditValues = z.input<typeof vehicleDetailsSchema>;
 
 const CREATE_FIELDS = ['branchId', 'name', 'username', 'email', 'password', 'vehicle', 'plateNo', 'phone'] as const;
 const EDIT_FIELDS = ['vehicle', 'plateNo', 'phone'] as const;
-
-const VEHICLE_OPTIONS = Object.entries(VEHICLE_LABEL).map(([value, label]) => ({ value, label }));
 
 export type RiderFormProps = {
   isOpen: boolean;

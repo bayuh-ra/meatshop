@@ -1,5 +1,6 @@
 import { auth } from "../../lib/auth/auth";
 import { VERIFIED_CALLBACK } from "../../constants/auth";
+import { RIDER_ROLE } from "../../constants/routes";
 import type { RoleScope, UserStatus, UserType } from "../../prisma/generated/enums";
 import type { CreateInternalUserInput, UpdateInternalUserInput } from "../../schema/access";
 import { createUserWithPassword } from "../../lib/auth/create-user";
@@ -26,8 +27,8 @@ function actorRank(actor: SessionUser): number {
 const forbidden = (message = "Not allowed") => new HttpError(403, "FORBIDDEN", message);
 const invalid = (field: string, message: string) => new HttpError(400, "VALIDATION", message, { [field]: [message] });
 
-// Checks the role exists, is not wider than the actor's own, fits the target user type and grants nothing the actor lacks.
-async function assertAssignableRole(actor: SessionUser, roleId: string, userType: UserType): Promise<void> {
+// Returns the role. Checks it exists, is not wider than the actor's own, fits the target user type and grants nothing the actor lacks.
+async function assertAssignableRole(actor: SessionUser, roleId: string, userType: UserType) {
   const role = await findRoleForAssign(roleId);
   if (!role) throw invalid("roleId", "Role not found");
   if (SCOPE_RANK[role.scope] > actorRank(actor)) throw forbidden("You cannot assign a role wider than your own");
@@ -37,11 +38,13 @@ async function assertAssignableRole(actor: SessionUser, roleId: string, userType
   if (held !== "all" && role.rolePermissions.some((rp) => !held.has(rp.permissionId))) {
     throw forbidden("You cannot assign a role with permissions you do not hold yourself");
   }
+  return role;
 }
 
-async function assertBranchExists(branchId: string): Promise<void> {
+async function assertBranchExists(branchId: string) {
   const branch = await findBranchById(branchId);
   if (!branch) throw invalid("branchId", "Branch not found");
+  return branch;
 }
 
 export async function listInternalUsers(actor: SessionUser) {
@@ -66,8 +69,13 @@ export async function createInternalUser(actor: SessionUser, input: CreateIntern
     if (input.userType !== "branch_staff") throw forbidden("You can only add staff to your own branch");
     if (!actor.branchId || branchId !== actor.branchId) throw forbidden("You can only add staff to your own branch");
   }
-  await assertAssignableRole(actor, input.roleId, input.userType);
-  if (branchId) await assertBranchExists(branchId);
+  const role = await assertAssignableRole(actor, input.roleId, input.userType);
+  const branch = branchId ? await assertBranchExists(branchId) : null;
+
+  // Without a riders row the account can log in but the rider app refuses it.
+  const isRider = role.name === RIDER_ROLE;
+  if (isRider && !input.rider) throw invalid("roleId", "A rider needs a vehicle and plate number");
+  if (isRider && branch?.type !== "store") throw invalid("branchId", "Riders can only be added to a store branch");
 
   const { userId } = await createUserWithPassword({
     email: input.email,
@@ -78,6 +86,7 @@ export async function createInternalUser(actor: SessionUser, input: CreateIntern
     roleId: input.roleId,
     branchId,
     createdById: actor.id,
+    rider: isRider && input.rider ? { ...input.rider, phone: input.rider.phone ?? null, navApp: null } : undefined,
   });
 
   // The invite is the verification email (see lib/auth/verification-email.ts). It never
@@ -126,7 +135,8 @@ async function applyUpdate(actor: SessionUser, id: string, input: UpdateInternal
   if ("name" in input && input.name !== undefined) data.name = input.name;
 
   if ("roleId" in input && input.roleId !== undefined) {
-    await assertAssignableRole(actor, input.roleId, target.userType);
+    const role = await assertAssignableRole(actor, input.roleId, target.userType);
+    if (role.name === RIDER_ROLE && !target.rider) throw invalid("roleId", "This account has no vehicle details. Add the rider as a new user.");
     data.roleId = input.roleId;
   }
 

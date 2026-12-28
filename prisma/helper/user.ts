@@ -29,7 +29,7 @@ export function findInternalUsers(types: UserType[], branchFilter: Prisma.UserWh
 export function findUserForUpdate(id: string) {
   return prisma.user.findUnique({
     where: { id },
-    select: { id: true, userType: true, status: true, suspendedByPlatform: true, roleId: true, branchId: true, role: { select: { scope: true } } },
+    select: { id: true, userType: true, status: true, suspendedByPlatform: true, roleId: true, branchId: true, role: { select: { scope: true } }, rider: { select: { id: true } } },
   });
 }
 
@@ -53,7 +53,7 @@ export function updateUserIfUnchanged(
 }
 
 export function findBranchById(id: string) {
-  return prisma.branch.findUnique({ where: { id }, select: { id: true } });
+  return prisma.branch.findUnique({ where: { id }, select: { id: true, type: true } });
 }
 
 /** Branches for the user form; branch staff see only their own. */
