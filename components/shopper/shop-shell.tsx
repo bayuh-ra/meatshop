@@ -9,17 +9,21 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Check, ChevronDown, CircleUser, House, Info, LayoutGrid, MapPin, ReceiptText, Search, ShoppingCart, Store, TriangleAlert, Truck, User } from 'lucide-react';
 import type { AppNotification, Branch, Fulfillment } from '@/types';
-import { mutate, useStore } from '@/contexts/store';
-import { distanceKm, findZone, getSetting, nearestBranch, OPEN_STATUSES, pesoShort } from '@/lib/logic';
+import { useStore } from '@/contexts/store';
+import { distanceKm, findZone, getSetting, nearestBranch, OPEN_STATUSES, peso } from '@/lib/logic';
 import { cn } from '@/lib/utils';
 import { authClient } from '@/lib/auth-client';
 import { BrandIcon, BrandLogo } from '@/components/brand';
 import {
-  Container, GUEST_ADDRESS, ShopContext, cartEstimate, orderedTopCategories, routeHref, type Route, type ShopCtx, type ToastAction,
+  Container, GUEST_ADDRESS, ShopContext, orderedTopCategories, routeHref, type Route, type ShopCtx, type ToastAction,
 } from '@/components/shopper/shared';
 import { LocationSheet } from '@/components/shopper/location-sheet';
 import { ShopNotReady } from '@/components/shopper/shop-not-ready';
 import { useMyAccount } from '@/hooks/use-my-account';
+import { useCartSummary } from '@/hooks/use-cart';
+import { clearCart } from '@/contexts/cart';
+import { useQueryClient } from '@tanstack/react-query';
+import { clearAttempt, tabStorage } from '@/lib/checkout';
 import { shopperFromAccount } from './account-helpers';
 import { AccountMenu } from './account-menu';
 import { NotificationBell } from './notification-bell';
@@ -67,18 +71,20 @@ const NO_BRANCH: Branch = {
   services: { delivery: false, pickup: false, walkIn: false, phone: false, picker: false }, pickupInstructions: '',
 };
 
-export function ShopShell({ children, open = true }: { children: React.ReactNode; open?: boolean }) {
+/** `branchId` is the real branch being shopped ('' when the shop has none); it prices the cart button. */
+export function ShopShell({ children, branchId = '' }: { children: React.ReactNode; branchId?: string }) {
   const pathname = usePathname() ?? '/';
   const isAuthPage = AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   // "Not open yet" when the database has no branch offered for online shopping (decided by the server layout).
-  if (!open && !isAuthPage) return <ShopNotReady />;
-  return <ShopShellContent>{children}</ShopShellContent>;
+  if (!branchId && !isAuthPage) return <ShopNotReady />;
+  return <ShopShellContent branchId={branchId}>{children}</ShopShellContent>;
 }
 
 
-function ShopShellContent({ children }: { children: React.ReactNode }) {
+function ShopShellContent({ children, branchId }: { children: React.ReactNode; branchId: string }) {
   const s = useStore();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const pathname = usePathname() ?? '/';
   // Logged in = a real customer session, with the account loaded from the database.
   const { data: authSession, isPending, isRefetching } = authClient.useSession();
@@ -140,13 +146,18 @@ function ShopShellContent({ children }: { children: React.ReactNode }) {
   useEffect(() => { signingOut.current = false; }, [pathname]);
   const signOut = () => {
     signingOut.current = true;
-    void authClient.signOut().then(() => router.refresh());
-    mutate((d) => { d.cart = []; });
+    void authClient.signOut().then(() => {
+      // Nothing of this customer's stays for the next person on a shared device.
+      queryClient.clear();
+      clearAttempt(tabStorage);
+      router.refresh();
+    });
+    clearCart();
     router.replace('/');
     flash('You are signed out', 'info');
   };
 
-  // ---- notifications for the signed-in customer (banner) ----
+  // ---- notifications for the logged-in customer (banner) ----
   const seen = useRef<{ owner: string; ids: Set<string> } | null>(null);
   const [push, setPush] = useState<AppNotification | null>(null);
   const mine = shopper ? s.notifications.filter((n) => n.audience === 'shopper' && n.targetId === shopper.id) : [];
@@ -183,7 +194,8 @@ function ShopShellContent({ children }: { children: React.ReactNode }) {
   };
 
   const hideTabs = NO_TABS.test(pathname);
-  const cartCount = s.cart.length;
+  const { count: cartCount, totalCents } = useCartSummary(branchId);
+  const cartTotal = totalCents === undefined ? '' : peso(totalCents / 100);
   const activeOrders = shopper ? s.orders.filter((o) => o.customerId === shopper.id && OPEN_STATUSES.includes(o.status)).length : 0;
 
   return (
@@ -198,7 +210,7 @@ function ShopShellContent({ children }: { children: React.ReactNode }) {
         )}
       >
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-white focus:px-3 focus:py-2 focus:rounded-lg">Skip to content</a>
-        <SiteHeader ctx={ctx} pathname={pathname} cartCount={cartCount} />
+        <SiteHeader ctx={ctx} pathname={pathname} cartCount={cartCount} cartTotal={cartTotal} />
         <main id="main" className="flex-1 flex flex-col">{children}</main>
         <SiteFooter ctx={ctx} />
 
@@ -273,13 +285,11 @@ function ShopShellContent({ children }: { children: React.ReactNode }) {
 /** Header, footer and home page use a wider column than the inner pages (matches the website mockup). */
 const WIDE = 'max-w-[1280px]';
 
-function SiteHeader({ ctx, pathname, cartCount }: { ctx: ShopCtx; pathname: string; cartCount: number }) {
+function SiteHeader({ ctx, pathname, cartCount, cartTotal }: { ctx: ShopCtx; pathname: string; cartCount: number; cartTotal: string }) {
   const { s, shopper, branch } = ctx;
   const cats = orderedTopCategories(s);
   const city = s.cities.find((c) => c.id === branch.cityId)?.name ?? 'Digos City';
   const cartLabel = `Cart, ${cartCount} item${cartCount === 1 ? '' : 's'}`;
-  // Signed-in customers see the estimated cart subtotal on the cart button; guests see "Cart".
-  const cartTotal = shopper && cartCount > 0 ? pesoShort(cartEstimate(s, branch.id)) : '';
   // "Categories" is the overview page, "All products" the full listing; each category tab links to its own page.
   const navItems = [
     { name: 'Categories', href: '/category' },
@@ -342,7 +352,7 @@ function SiteHeader({ ctx, pathname, cartCount }: { ctx: ShopCtx; pathname: stri
               </div>
             )}
             {cartTotal ? (
-              <Link href="/cart" className="relative shrink-0 h-11 px-4 rounded-lg bg-[#d6202a] hover:bg-primary flex items-center gap-2 font-semibold text-sm transition" aria-label={`${cartLabel}, about ${cartTotal}`}>
+              <Link href="/cart" className="relative shrink-0 h-11 px-4 rounded-lg bg-[#d6202a] hover:bg-primary flex items-center gap-2 font-semibold text-sm transition" aria-label={`${cartLabel}, ${cartTotal}`}>
                 <ShoppingCart className="w-5 h-5" /> {cartTotal}
                 <span className="absolute -top-2 -right-2 min-w-5 h-5 px-1 rounded-full bg-[#d6202a] border-2 border-white text-white text-[10px] font-bold flex items-center justify-center">{cartCount > 99 ? '99+' : cartCount}</span>
               </Link>
@@ -461,7 +471,7 @@ function SiteFooter({ ctx }: { ctx: ShopCtx }) {
       <div className="border-t border-white/10">
         <Container className={cn(WIDE, 'py-4 text-xs text-white/55 flex flex-col sm:flex-row justify-between gap-1')}>
           <span>© {new Date().getFullYear()} Jovanne’s Meat Shop · Digos City · <Link href="/credits" className="underline hover:text-white">Photo credits</Link></span>
-          <span>We accept GCash, Maya, Visa, Mastercard and cash on delivery</span>
+          <span>Cash on delivery or pay at pickup</span>
         </Container>
       </div>
     </footer>

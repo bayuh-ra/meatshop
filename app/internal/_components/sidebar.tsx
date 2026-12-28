@@ -12,6 +12,7 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTri
 import { Badge } from '@/components/ui/badge';
 import { useStore } from '@/contexts/store';
 import { useIdentity } from '@/components/rbac/identity';
+import { useOrders } from '@/hooks/use-orders';
 import { canOpenStaffPage, type StaffAccess } from '@/lib/rbac/staff-nav';
 import { moduleForPath, moduleOn } from '@/lib/platform';
 
@@ -96,7 +97,8 @@ function useNav() {
   const s = useStore();
   const access = useIdentity()?.access ?? NO_ACCESS;
 
-  const pendingOrders = s.orders.filter((o) => o.branchId === s.session.branchId && o.status === 'awaiting_confirmation').length;
+  // Real orders waiting to be confirmed. Branch staff are only sent their own branch's.
+  const pendingOrders = useOrders({ status: 'placed' }, undefined, 30_000, access.permissions.includes('orders:read')).data?.length ?? 0;
   const unreadSupport = s.conversations.reduce((n, c) => n + c.unreadStaff, 0);
   const badgeFor = (b?: NavItem['badge']) => (b === 'orders' ? pendingOrders : b === 'support' ? unreadSupport : 0);
 

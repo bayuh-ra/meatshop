@@ -75,6 +75,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // An undefined id would drop its filter and empty the whole table.
+  if (!branchId || !pFlat || !pWeighed || !cutId || !catId) return;
   await prisma.deliveryZone.deleteMany({ where: { branchId } });
   await prisma.branchProduct.deleteMany({ where: { productId: { in: [pFlat, pWeighed] } } });
   await prisma.productCategory.deleteMany({ where: { productId: { in: [pFlat, pWeighed] } } });

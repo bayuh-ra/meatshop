@@ -24,7 +24,7 @@ export function orderActions({ status, fulfillment, riderId, riderBlocked = fals
   if (delivery && (status === 'ready' || status === 'failed_delivery')) {
     out.push({ key: 'out_for_delivery', label: 'Out for delivery', disabled: !riderId || riderBlocked });
   }
-  if (!delivery && status === 'ready') out.push({ key: 'collected', label: 'Mark collected' });
+  if (!delivery && status === 'ready') out.push({ key: 'collected', label: 'Verify PIN' });
   if (status === 'out_for_delivery') out.push({ key: 'delivered', label: 'Mark delivered' }, { key: 'failed', label: 'Mark failed' });
   if (canTransition(status, 'cancelled')) out.push({ key: 'cancel', label: 'Cancel', danger: true });
   return out;

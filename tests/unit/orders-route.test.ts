@@ -4,11 +4,13 @@ import { HttpError } from '../../lib/http';
 const requireCustomer = vi.fn();
 const placeOrder = vi.fn();
 const listMyOrders = vi.fn();
+const getMyOrder = vi.fn();
 vi.mock('../../lib/auth/session', () => ({ requireCustomer: () => requireCustomer() }));
 vi.mock('../../lib/db', () => ({ prisma: {} }));
 vi.mock('../../services/orders', () => ({
   placeOrder: (a: unknown, b: unknown) => placeOrder(a, b),
   listMyOrders: (a: unknown) => listMyOrders(a),
+  getMyOrder: (a: unknown, b: unknown) => getMyOrder(a, b),
 }));
 
 import { GET, POST } from '../../app/api/orders/route';
@@ -32,13 +34,16 @@ describe('/api/orders', () => {
     requireCustomer.mockResolvedValue(ACTOR);
     placeOrder.mockResolvedValue({ id: 'o1', status: 'placed' });
     listMyOrders.mockResolvedValue([]);
+    getMyOrder.mockResolvedValue({ id: 'o1', number: 'ORD-1' });
   });
 
   it('places an order for the logged-in customer', async () => {
     const res = await post(body);
     expect(res.status).toBe(201);
     expect(placeOrder).toHaveBeenCalledWith(ACTOR, body);
-    expect(await res.json()).toEqual({ order: { id: 'o1', status: 'placed' } });
+    // The stored row is not sent back: the customer view of it is.
+    expect(getMyOrder).toHaveBeenCalledWith(ACTOR, 'o1');
+    expect(await res.json()).toEqual({ order: { id: 'o1', number: 'ORD-1' } });
   });
 
   it.each([

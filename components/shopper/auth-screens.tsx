@@ -1,7 +1,7 @@
 'use client';
 
 // Customer website login / sign-up: real username + password via Better Auth (LoginForm / SignUpForm).
-// Google sign-in is DISABLED behind googleSignInEnabled (code kept). The Complete Profile step below is still the demo localStorage flow.
+// Google login is DISABLED behind googleSignInEnabled (code kept). The Complete Profile step below is still the demo localStorage flow.
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -76,7 +76,7 @@ function OrDivider() {
   return <div className="flex items-center gap-3 text-xs text-gray-500 my-5"><span className="flex-1 h-px bg-gray-200" /> or <span className="flex-1 h-px bg-gray-200" /></div>;
 }
 
-/** Google sign-in (demo chooser). Existing complete accounts log in; new or unfinished ones go to Complete Profile. */
+/** Google login (demo chooser). Existing complete accounts log in; new or unfinished ones go to Complete Profile. */
 function useGoogleLogin(next: string) {
   const { s, replace } = useShop();
   const [open, setOpen] = useState(false);
@@ -180,12 +180,12 @@ function GoogleChooser({ s, error, onPick, onClose }: { s: AppState; error: stri
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-label="Sign in with Google">
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-label="Log in with Google">
       <div className="absolute inset-0 bg-black/45 fm-fade" onClick={onClose} />
       <div className="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden fm-pop">
         <div className="px-5 pt-5 pb-3 text-center border-b border-gray-100">
           <button onClick={onClose} className="absolute right-2 top-2 w-11 h-11 rounded-full hover:bg-gray-100 flex items-center justify-center" aria-label="Close"><X className="w-5 h-5" /></button>
-          <p className="text-lg"><GoogleG /> <span className="text-sm font-medium text-gray-700">Sign in with Google</span></p>
+          <p className="text-lg"><GoogleG /> <span className="text-sm font-medium text-gray-700">Log in with Google</span></p>
           <p className="text-base font-semibold mt-1">Choose an account</p>
           <p className="text-xs text-gray-600">to continue to Jovanne’s Meat Shop</p>
         </div>
@@ -207,7 +207,7 @@ function GoogleChooser({ s, error, onPick, onClose }: { s: AppState; error: stri
             <button type="submit" className="h-11 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold">Next</button>
           </div>
           {error && <p className="text-xs text-primary-hover mt-2" role="alert">{error}</p>}
-          <p className="text-[11px] text-gray-500 mt-2">Demo: no real Google sign-in happens.</p>
+          <p className="text-[11px] text-gray-500 mt-2">Demo: no real Google login happens.</p>
         </form>
       </div>
     </div>

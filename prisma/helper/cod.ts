@@ -51,7 +51,7 @@ export async function findRidersModuleId(): Promise<string | null> {
   return (await prisma.module.findUnique({ where: { key: 'riders' }, select: { id: true } }))?.id ?? null;
 }
 
-/** Writes the remittance, marks its orders settled and audits it, inside the caller's transaction. */
+/** Writes the remittance, marks its orders settled and paid and audits it, inside the caller's transaction. */
 export async function insertRemittance(
   tx: Prisma.TransactionClient,
   data: Prisma.CodRemittanceUncheckedCreateInput,
@@ -62,6 +62,8 @@ export async function insertRemittance(
   const { count } = await tx.order.updateMany({ where: { id: { in: orderIds }, codRemittanceId: null }, data: { codRemittanceId: id } });
   // Rolls the remittance back: its amount must never cover an order it did not settle.
   if (count !== orderIds.length) throw new HttpError(409, 'CONFLICT', 'Some of these orders are already remitted. Reload and try again.');
+  // The store now has the cash. A status that says more than "not paid" (refunded, say) is left alone.
+  await tx.order.updateMany({ where: { id: { in: orderIds }, paymentStatus: { in: ['unpaid', 'partially_paid'] } }, data: { paymentStatus: 'paid' } });
   await tx.auditLog.create({
     data: {
       userId: data.receivedById, branchId: data.branchId, moduleId: audit.moduleId, action: 'create', entity: 'cod_remittance',

@@ -31,6 +31,8 @@ export async function branchRefusal(db: Db, branchId: string, fulfillment: Place
 async function assertBranchTakes(db: Db, { branchId, fulfillment, paymentMethod }: PlaceOrderInput): Promise<void> {
   const refusal = await branchRefusal(db, branchId, fulfillment);
   if (refusal) throw invalid(...refusal);
+  // The counter takes a pickup's money as pay at pickup, so COD would get round that switch.
+  if (fulfillment === 'pickup' && paymentMethod === 'cod') throw invalid('paymentMethod', 'Cash on delivery is for delivery orders only');
   if (!(await effectiveSetting(db, `pay_${paymentMethod}`, branchId))) throw invalid('paymentMethod', 'This payment method is not available');
 }
 

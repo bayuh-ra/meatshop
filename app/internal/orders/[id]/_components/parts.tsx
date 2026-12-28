@@ -1,10 +1,12 @@
 'use client';
 
 // Presentational building blocks for the staff Order details page (app/orders/[id]/page.tsx).
-// No store access here: the page passes data and callbacks in.
+// No data fetching here: the page passes data and callbacks in.
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Check, Lock } from 'lucide-react';
-import type { OrderStatus, PaymentMethod, PaymentStatus } from '@/types';
+import type { OrderStatus, PaymentMethod, PaymentStatus } from '@/prisma/generated/enums';
+import type { OrderRow } from '@/prisma/helper/order';
+import { fmtDateTime, fmtTime, isToday } from '@/lib/logic';
 import { cn } from '@/lib/utils';
 
 export const ICON = { strokeWidth: 1.75 };
@@ -26,20 +28,25 @@ export function clock(totalSec: number) {
 
 /** Sentence-case payment method names for pills and chips. */
 export const PAY_SHORT: Record<PaymentMethod, string> = {
-  gcash: 'GCash', maya: 'Maya', card: 'Card', cod: 'Cash on delivery', pay_at_pickup: 'Pay at pickup', cash: 'Cash',
+  gcash: 'GCash', maya: 'Maya', card: 'Card', wallet: 'Wallet', cod: 'Cash on delivery', pay_at_pickup: 'Pay at pickup',
 };
 /** Longer method line for the Payment card. */
 export const PAY_LINE: Record<PaymentMethod, string> = {
-  gcash: 'GCash (online)', maya: 'Maya (online)', card: 'Credit/debit card (online)',
-  cod: 'Cash on delivery — rider collects', pay_at_pickup: 'Pay at pickup — cash, GCash or card', cash: 'Cash at the counter',
+  gcash: 'GCash (online)', maya: 'Maya (online)', card: 'Credit/debit card (online)', wallet: 'Wallet',
+  cod: 'Cash on delivery — rider collects', pay_at_pickup: 'Pay at pickup — cash, GCash or card',
 };
 export const PAY_STATE: Record<PaymentStatus, { label: string; cls: string }> = {
-  pending: { label: 'Pending', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  unpaid: { label: 'Unpaid', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  partially_paid: { label: 'Part paid', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
   paid: { label: 'Paid', cls: 'bg-green-50 text-green-800 border-green-200' },
   failed: { label: 'Failed', cls: 'bg-red-50 text-red-700 border-red-200' },
-  expired: { label: 'Expired', cls: 'bg-gray-100 text-gray-600 border-gray-200' },
   refunded: { label: 'Refunded', cls: 'bg-gray-100 text-gray-600 border-gray-200' },
   partially_refunded: { label: 'Partly refunded', cls: 'bg-gray-100 text-gray-700 border-gray-200' },
+};
+
+export const STATUS_LABEL: Record<OrderStatus, string> = {
+  placed: 'Placed', awaiting_confirmation: 'Awaiting confirmation', confirmed: 'Confirmed', preparing: 'Preparing', ready: 'Ready',
+  out_for_delivery: 'Out for delivery', delivered: 'Delivered', collected: 'Collected', failed_delivery: 'Delivery failed', cancelled: 'Cancelled',
 };
 
 /** Header status pill: tinted background + coloured dot. */
@@ -48,7 +55,6 @@ export const STATUS_PILL: Record<OrderStatus, { cls: string; dot: string }> = {
   awaiting_confirmation: { cls: 'bg-red-50 text-primary', dot: 'bg-[#d6202a]' },
   confirmed: { cls: 'bg-red-50 text-[#a3121a]', dot: 'bg-primary' },
   preparing: { cls: 'bg-purple-50 text-purple-800', dot: 'bg-purple-500' },
-  awaiting_shopper: { cls: 'bg-amber-50 text-amber-800', dot: 'bg-amber-500' },
   ready: { cls: 'bg-teal-50 text-teal-800', dot: 'bg-teal-500' },
   out_for_delivery: { cls: 'bg-indigo-50 text-indigo-800', dot: 'bg-indigo-500' },
   delivered: { cls: 'bg-green-50 text-green-800', dot: 'bg-green-600' },
@@ -240,6 +246,49 @@ export function Timeline({ rows }: { rows: TimelineRow[] }) {
       })}
     </ol>
   );
+}
+
+const PLACED_TITLE: Record<OrderRow['channel'], string> = { online: 'Placed in the app', walk_in: 'Placed at the counter', phone: 'Placed by phone' };
+/** Where each status sits in the flow below. */
+const STAGE: Partial<Record<OrderStatus, number>> = { placed: 0, confirmed: 1, ready: 2, out_for_delivery: 3, failed_delivery: 3 };
+
+/** What has happened (the order's events, oldest first), then for an open order where it stands and what comes next. */
+export function orderTimeline(order: OrderRow): TimelineRow[] {
+  const pickup = order.fulfillment === 'pickup';
+  const terminal = order.status === 'delivered' || order.status === 'collected' || order.status === 'cancelled';
+  // The dates are typed Date on the server row but arrive as ISO strings.
+  const when = (at: Date | string) => {
+    const iso = new Date(at).toISOString();
+    return isToday(iso) ? fmtTime(iso) : fmtDateTime(iso);
+  };
+  const rows: TimelineRow[] = order.orderEvents.map((e, i) => {
+    const status = e.type === 'status_change' ? e.toStatus : null;
+    const title = !status ? e.note ?? 'Order updated'
+      : status === 'placed' ? PLACED_TITLE[order.channel]
+      // Orders taken by staff start out confirmed.
+      : status === 'confirmed' && i === 0 ? `${PLACED_TITLE[order.channel]} · confirmed`
+      : status === 'ready' ? (pickup ? 'Ready for pickup' : 'Ready for dispatch')
+      : STATUS_LABEL[status];
+    return {
+      key: e.id,
+      title,
+      sub: status ? e.note ?? undefined : undefined,
+      time: when(e.createdAt),
+      kind: status === 'cancelled' || status === 'failed_delivery' ? 'alert' : status === 'delivered' || status === 'collected' ? 'end' : 'done',
+    };
+  });
+  if (terminal) return rows;
+
+  const now: Partial<Record<OrderStatus, string>> = {
+    placed: 'Waiting for confirmation', confirmed: 'Preparing', out_for_delivery: 'On the way to the customer', failed_delivery: 'Choose the next step',
+    ready: pickup ? 'Waiting for the customer' : order.riderId ? 'Waiting for the rider to pick up' : 'Waiting for a rider',
+  };
+  rows.push({ key: 'now', kind: 'now', title: now[order.status] ?? STATUS_LABEL[order.status], time: 'Now' });
+  const flow = pickup
+    ? ['Placed', 'Confirmed', 'Ready for pickup', 'Collected']
+    : ['Placed', 'Confirmed', 'Packed & ready', 'Out for delivery', 'Delivered'];
+  for (const title of flow.slice((STAGE[order.status] ?? 0) + 1)) rows.push({ key: `next-${title}`, kind: 'next', title });
+  return rows;
 }
 
 // ---------------- Picking progress ----------------

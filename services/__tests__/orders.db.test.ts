@@ -7,8 +7,12 @@ vi.mock('../../lib/email/send', () => ({ sendEmail: vi.fn().mockResolvedValue(un
 import { prisma } from '../../lib/db';
 import type { SessionUser } from '../../lib/auth/session';
 import { HttpError } from '../../lib/http';
+import { buildOrderInput, checkoutProblems } from '../../lib/checkout';
+import { listSlots } from '../../lib/orders/slots';
 import { quoteSchema } from '../../schema/quote';
-import { cancelOrder, createStaffOrder, placeOrder } from '../orders';
+import { createAddress } from '../addresses';
+import { getCheckoutOptions } from '../checkout';
+import { cancelOrder, cancelOwnOrder, confirmOrder, createStaffOrder, getMyOrder, listMyOrders, markReady, placeOrder } from '../orders';
 import { quoteOrder } from '../quote';
 
 const STAMP = Date.now().toString();
@@ -35,9 +39,10 @@ type Line = { productId: string; qty: number; weightKg?: number; cutId?: string 
 const input = (lines: Line[], over: Record<string, unknown> = {}) => ({
   idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'pickup', paymentMethod: 'pay_at_pickup', slot: 'ASAP', lines, ...over,
 });
-const delivery = { fulfillment: 'delivery', paymentMethod: 'cod' };
+// `addressId` is Ana's saved address, made in beforeAll.
+const delivery = { fulfillment: 'delivery', paymentMethod: 'cod', addressId: '' };
 
-const setSetting = async (key: string, value: number | boolean) => {
+const setSetting = async (key: string, value: number | boolean | string) => {
   await prisma.setting.deleteMany({ where: { branchId, key } });
   await prisma.setting.create({ data: { key, branchId, value } });
 };
@@ -84,6 +89,8 @@ beforeAll(async () => {
   staff = session(admin.id, 'super_admin');
   ana = await makeCustomer('ana');
   ben = await makeCustomer('ben');
+  const barangay = await prisma.psgcBarangay.findFirstOrThrow({ where: { city: { name: { contains: 'Digos' } } }, select: { code: true } });
+  delivery.addressId = (await createAddress(ana.user, { label: 'Home', barangayCode: barangay.code, postalCode: '8002', streetAddress: `${TAG} Rizal Ave`, landmark: undefined, pin: { lat: 6.75, lng: 125.35 } })).id;
   branchId = (await prisma.branch.create({ data: { code: `${CODE}B`, name: `${TAG} branch`, phone: '09170000000', status: 'active', deliveryEnabled: true, pickupEnabled: true }, select: { id: true } })).id;
   const cat = (suffix: string, isActive: boolean) =>
     prisma.category.create({ data: { name: `${TAG} ${suffix}`, slug: `zz-or-${suffix}-${STAMP}`, sortOrder: 9000, color: '#e10600', isActive }, select: { id: true } });
@@ -124,6 +131,8 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  // An undefined id would drop its filter and empty the whole table.
+  if (!branchId) return prisma.$disconnect();
   const orderIds = (await prisma.order.findMany({ where: { branchId }, select: { id: true } })).map((o) => o.id);
   const productIds = Object.values(ids);
   await prisma.notification.deleteMany({ where: { orderId: { in: orderIds } } });
@@ -133,6 +142,7 @@ afterAll(async () => {
   await prisma.orderItem.deleteMany({ where: { orderId: { in: orderIds } } });
   await prisma.orderEvent.deleteMany({ where: { orderId: { in: orderIds } } });
   await prisma.order.deleteMany({ where: { id: { in: orderIds } } });
+  await prisma.rider.deleteMany({ where: { userId: { in: userIds } } });
   await prisma.inventoryBatch.deleteMany({ where: { branchProduct: { branchId } } });
   await prisma.branchProduct.deleteMany({ where: { branchId } });
   await prisma.productCategory.deleteMany({ where: { productId: { in: productIds } } });
@@ -143,6 +153,7 @@ afterAll(async () => {
   await prisma.deliveryZone.deleteMany({ where: { branchId } });
   await prisma.setting.deleteMany({ where: { branchId } });
   await prisma.branch.deleteMany({ where: { id: branchId } });
+  await prisma.address.deleteMany({ where: { customer: { userId: { in: userIds } } } });
   await prisma.customer.deleteMany({ where: { userId: { in: userIds } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   await prisma.$disconnect();
@@ -223,6 +234,14 @@ describe('placeOrder refuses', () => {
     expect(err.message).toContain('400.00');
   });
 
+  // Pay at pickup is how a pickup is paid: COD here would get round the shop turning it off.
+  it('cash on delivery on a pickup order, for a customer and for staff', async () => {
+    await setSetting('pay_pay_at_pickup', false);
+    const body = input([{ productId: ids.piece, qty: 1 }], { paymentMethod: 'cod' });
+    await leavesNothing(() => placeOrder(ana.user, body), 'paymentMethod');
+    await leavesNothing(() => createStaffOrder(staff, { ...body, customerId: ana.customerId, channel: 'walk_in' }), 'paymentMethod');
+  });
+
   it('more items than the limit', async () => {
     await setSetting('maxItems', 3);
     await leavesNothing(() => placeOrder(ana.user, input([{ productId: ids.piece, qty: 2 }, { productId: ids.meat, qty: 2, weightKg: 0.5 }])), 'lines');
@@ -263,6 +282,62 @@ describe('a repeated idempotency key', () => {
   });
 });
 
+describe('customer checkout', () => {
+  it('needs a saved address for delivery', async () => {
+    const orders = await orderCount();
+    const body = input([{ productId: ids.piece, qty: 1 }], { ...delivery, addressId: undefined, deliveryAddress: { line: 'Purok 1', lat: 6.75, lng: 125.35 } });
+    await refused(placeOrder(ana.user, body), 'addressId');
+    expect(await orderCount()).toBe(orders);
+  });
+
+  it.each([
+    ['cash on delivery is off', () => setSetting('pay_cod', false), ['pickup']],
+    ['pay at pickup is off', () => setSetting('pay_pay_at_pickup', false), ['delivery']],
+    ['delivery is paused', () => setSetting('deliveryPaused', true), ['pickup']],
+    ['the branch has no pickup', () => prisma.branch.update({ where: { id: branchId }, data: { pickupEnabled: false } }), ['delivery']],
+  ] as const)('offers only what the server would take when %s', async (_case, close, left) => {
+    await close();
+    expect((await getCheckoutOptions(branchId)).choices.map((c) => c.fulfillment)).toEqual(left);
+  });
+
+  it('sends the limits the quote does not check', async () => {
+    await setSetting('codLimit', 1234.5);
+    await setSetting('maxItems', 7);
+    expect(await getCheckoutOptions(branchId)).toMatchObject({ branch: { id: branchId, name: `${TAG} branch` }, codLimitCents: 123450, maxItems: 7 });
+  });
+
+  /** What the checkout page does: options, quote, slots, then the input it builds from them. */
+  async function checkout(fulfillment: 'delivery' | 'pickup', type: 'asap' | 'scheduled') {
+    const lines = [{ productId: ids.meat, qty: 2, weightKg: 0.5, cutId: meatCutId }];
+    const options = await getCheckoutOptions(branchId);
+    const choice = options.choices.find((c) => c.fulfillment === fulfillment)!;
+    const addressId = fulfillment === 'delivery' ? delivery.addressId : undefined;
+    const quote = await quoteOrder(null, quoteSchema.parse({ branchId, fulfillment, lines, deliveryAddress: addressId ? { lat: 6.75, lng: 125.35 } : null }));
+    const slots = await listSlots(branchId, fulfillment, new Date());
+    const slot = slots.find((s) => s.type === type)!;
+    expect(checkoutProblems({ choice, itemCount: 2, maxItems: options.maxItems, codLimitCents: options.codLimitCents, addressId, quote, slots, slot, acceptedTerms: true })).toEqual([]);
+    const body = { ...buildOrderInput({ branchId, choice, slot, addressId, riderNote: 'Ring twice', lines }), idempotencyKey: crypto.randomUUID() };
+    return { quote, slot, order: await placeOrder(ana.user, body) };
+  }
+
+  it('places a delivery order with the saved address, at the quoted total', async () => {
+    const { quote, order } = await checkout('delivery', 'asap');
+    expect(order).toMatchObject({ status: 'placed', paymentMethod: 'cod', totalCents: quote.totalCents, deliveryFeeCents: 9000, slot: 'ASAP' });
+    expect(order.deliveryAddress).toMatchObject({ streetAddress: `${TAG} Rizal Ave`, landmark: 'Ring twice', lat: 6.75, lng: 125.35 });
+  });
+
+  it('places a pickup order for a scheduled time', async () => {
+    await prisma.branchHours.createMany({ data: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ branchId, weekday, openMinute: 0, closeMinute: 1440, isClosed: false })) });
+    try {
+      const { slot, order } = await checkout('pickup', 'scheduled');
+      expect(order).toMatchObject({ paymentMethod: 'pay_at_pickup', slot: slot.label, deliveryAddress: null });
+      expect(order.slotStart?.toISOString()).toBe(slot.slotStart);
+    } finally {
+      await prisma.branchHours.deleteMany({ where: { branchId } });
+    }
+  });
+});
+
 describe('createStaffOrder', () => {
   const staffInput = (lines: Line[], over: Record<string, unknown> = {}) => input(lines, { customerId: ana.customerId, channel: 'phone', ...over });
 
@@ -278,5 +353,97 @@ describe('createStaffOrder', () => {
     await refused(createStaffOrder(staff, staffInput([{ productId: ids.inactive, qty: 1 }])), 'product');
     await setSetting('maxItems', 1);
     await refused(createStaffOrder(staff, staffInput([{ productId: ids.piece, qty: 2 }])), 'lines');
+  });
+});
+
+describe('what a customer is sent about an order', () => {
+  it('has the PIN, cancel reason, timeline and rider first name, and nothing about staff', async () => {
+    const riderUser = await prisma.user.create({ data: { email: `zz-or-${STAMP}-rider@test.local`, name: 'Rico Ridersurname', emailVerified: true, userType: 'branch_staff', status: 'active', branchId }, select: { id: true } });
+    userIds.push(riderUser.id);
+    const rider = await prisma.rider.create({ data: { userId: riderUser.id, vehicle: 'motorcycle', plateNo: 'ZZPLATE1', phone: '09998887777', status: 'online' }, select: { id: true } });
+    const placed = await placeOrder(ana.user, input([{ productId: ids.piece, qty: 1 }], delivery));
+    await confirmOrder(staff, placed.id);
+    await prisma.order.update({ where: { id: placed.id }, data: { riderId: rider.id } });
+    await prisma.orderEvent.create({ data: { orderId: placed.id, type: 'rider', userId: staff.id, note: 'Rider assigned: Rico Ridersurname (ZZPLATE1)' } });
+
+    const sent = async () => JSON.parse(JSON.stringify(await getMyOrder(ana.user, placed.id)));
+    const view = await sent();
+    for (const key of ['riderId', 'rider', 'codRemittanceId', 'idempotencyKey', 'customerId']) expect(view).not.toHaveProperty(key);
+    expect(view.orderEvents.map((e: object) => Object.keys(e).sort())).toEqual([['createdAt', 'toStatus'], ['createdAt', 'toStatus']]);
+    expect(view.orderEvents.map((e: { toStatus: string }) => e.toStatus)).toEqual(['placed', 'confirmed']);
+    expect(view).toMatchObject({ number: placed.number, pickupPin: placed.pickupPin, cancelReason: null, riderFirstName: 'Rico', canCancel: true });
+    expect(view.deliveryAddress).toEqual({ label: 'Home', line: expect.stringContaining(`${TAG} Rizal Ave`), landmark: null });
+    for (const secret of ['Ridersurname', 'ZZPLATE1', '09998887777', staff.id]) expect(JSON.stringify(view)).not.toContain(secret);
+
+    const listed = (await listMyOrders(ana.user)).find((o) => o.id === placed.id);
+    expect(JSON.parse(JSON.stringify(listed))).toEqual(view);
+
+    await cancelOrder(staff, placed.id, 'Out of stock');
+    expect(await sent()).toMatchObject({ status: 'cancelled', cancelReason: 'Cancelled by the store', riderFirstName: null, canCancel: false });
+  });
+
+  // What staff type when cancelling is for staff. Who cancelled is read from the event, not from the words.
+  it('shows the customer their own cancel reason, and never what staff typed', async () => {
+    const place = () => placeOrder(ana.user, input([{ productId: ids.piece, qty: 1 }]));
+    const [own, byStaff, silent] = [await place(), await place(), await place()];
+    await cancelOwnOrder(ana.user, own.id, 'Changed my mind');
+    await cancelOrder(staff, byStaff.id, 'Cancelled by customer: rude on the phone, do not serve');
+    await cancelOrder(staff, silent.id);
+
+    const listed = await listMyOrders(ana.user);
+    for (const [order, reason] of [[own, 'Cancelled by customer: Changed my mind'], [byStaff, 'Cancelled by the store'], [silent, 'Cancelled by the store']] as const) {
+      expect((await getMyOrder(ana.user, order.id)).cancelReason).toBe(reason);
+      expect(listed.find((o) => o.id === order.id)?.cancelReason).toBe(reason);
+    }
+    expect(JSON.stringify(listed)).not.toContain('rude on the phone');
+  });
+});
+
+describe('a customer cancelling their own order', () => {
+  const statusOf = async (id: string) => (await prisma.order.findUniqueOrThrow({ where: { id }, select: { status: true } })).status;
+  const place = () => placeOrder(ana.user, input([{ productId: ids.meat, qty: 2, weightKg: 0.5 }]));
+
+  async function refusedCancel(who: Who, id: string, status: number) {
+    const [grams, before] = [await meatGrams(), await statusOf(id)];
+    const err = await cancelOwnOrder(who.user, id).then(() => null, (e: unknown) => e);
+    expect(err).toBeInstanceOf(HttpError);
+    expect((err as HttpError).status).toBe(status);
+    expect(await statusOf(id)).toBe(before);
+    expect(await meatGrams()).toBe(grams);
+  }
+
+  it('is a 404 for another customer, or for an id that is no order', async () => {
+    const order = await place();
+    await refusedCancel(ben, order.id, 404);
+    for (const id of [crypto.randomUUID(), 'not-an-id']) {
+      await expect(cancelOwnOrder(ana.user, id)).rejects.toMatchObject({ status: 404 });
+      await expect(getMyOrder(ana.user, id)).rejects.toMatchObject({ status: 404 });
+    }
+  });
+
+  it('restocks once, records who and why, and cannot be repeated', async () => {
+    const before = await meatGrams();
+    const order = await place();
+    await confirmOrder(staff, order.id);
+    const results = await Promise.allSettled([cancelOwnOrder(ana.user, order.id, 'Changed my mind'), cancelOwnOrder(ana.user, order.id)]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(await statusOf(order.id)).toBe('cancelled');
+    expect(await meatGrams()).toBe(before);
+    await refusedCancel(ana, order.id, 400);
+    const audit = await prisma.auditLog.findMany({ where: { entity: 'order', entityId: order.id } });
+    expect(audit.filter((a) => a.action === 'status_cancelled').map((a) => a.userId)).toEqual([ana.user.id]);
+    expect((await getMyOrder(ana.user, order.id)).cancelReason).toMatch(/^Cancelled by customer/);
+  });
+
+  it('stops after the cancel window, which is Confirmed unless the shop says otherwise', async () => {
+    const order = await place();
+    await confirmOrder(staff, order.id);
+    await setSetting('cancelWindowStatus', 'Placed');
+    expect((await getMyOrder(ana.user, order.id)).canCancel).toBe(false);
+    await refusedCancel(ana, order.id, 400);
+    await prisma.setting.deleteMany({ where: { branchId, key: 'cancelWindowStatus' } });
+    await markReady(staff, order.id);
+    expect((await getMyOrder(ana.user, order.id)).canCancel).toBe(false);
+    await refusedCancel(ana, order.id, 400);
   });
 });

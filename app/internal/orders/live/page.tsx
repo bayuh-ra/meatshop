@@ -4,6 +4,7 @@
 // /internal/orders so the client demo stays intact. Lists real orders and offers the next
 // steps for each (lib/orders/actions.ts); access is enforced by requirePermission('orders', ...).
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
 import { EmptyState } from '@/components/common';
@@ -36,6 +37,7 @@ export default function LiveOrdersPage() {
   const { data: orders, isLoading, isError } = useOrders(undefined, undefined, 15_000);
   const { data: riders } = useRiders();
   const transition = useTransitionOrder();
+  const router = useRouter();
 
   const [assignFor, setAssignFor] = useState<string | null>(null);
   const [reasonFor, setReasonFor] = useState<{ order: OrderRow; to: 'failed' | 'cancel' } | null>(null);
@@ -57,6 +59,8 @@ export default function LiveOrdersPage() {
   const act = (o: OrderRow, key: OrderActionKey) => {
     if (key === 'assign') setAssignFor(o.id);
     else if (key === 'failed' || key === 'cancel') setReasonFor({ order: o, to: key });
+    // The order page asks for the customer's pickup PIN.
+    else if (key === 'collected') router.push(`/internal/orders/${o.id}`);
     else run(o, key);
   };
 

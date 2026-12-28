@@ -11,3 +11,5 @@ if (url.includes(PRODUCTION_ENDPOINT)) throw new Error('TEST_DATABASE_URL points
 
 process.env.DATABASE_URL = url;
 process.env.DIRECT_URL = url;
+// Never send real email from tests: without a key, messages are printed to the console.
+process.env.RESEND_API_KEY = '';

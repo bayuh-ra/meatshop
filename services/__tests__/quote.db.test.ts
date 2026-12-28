@@ -82,6 +82,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // An undefined id would drop its filter and empty the whole table.
+  if (!branchId || !cutId || !addressId) return prisma.$disconnect();
   await prisma.setting.deleteMany({ where: { branchId } });
   await prisma.inventoryBatch.deleteMany({ where: { branchProduct: { branchId } } });
   await prisma.branchProduct.deleteMany({ where: { branchId } });
@@ -119,12 +121,17 @@ describe('quoteOrder', () => {
     const q = await quote([{ productId: ids.piece, qty: 2, cutId }, { productId: ids.meat, qty: 1, weightKg: 0.5 }]);
     expect(q).toEqual({
       lines: [
-        { productId: ids.piece, available: true, unitCents: 10000, lineCents: 20000, estWeightG: null },
-        { productId: ids.meat, available: true, unitCents: 40000, lineCents: 20000, estWeightG: 500 },
+        expect.objectContaining({ productId: ids.piece, cutId, cutName: expect.any(String), name: expect.any(String), available: true, unitCents: 10000, lineCents: 20000, estWeightG: null }),
+        expect.objectContaining({ productId: ids.meat, weightKg: 0.5, name: expect.any(String), available: true, unitCents: 40000, lineCents: 20000, estWeightG: 500 }),
       ],
       subtotalCents: 40000, cutFeesCents: 3000, deliveryFeeCents: 9000, totalCents: 52000,
       deliverable: true, belowMinOrderCents: 0, minOrderCents: 25000,
     });
+  });
+
+  it('flags a pack weight that is no longer listed', async () => {
+    const q = await quote([{ productId: ids.meat, qty: 1, weightKg: 0.75 }]);
+    expect(q.lines[0]).toMatchObject({ available: false, reason: 'weight_unavailable' });
   });
 
   it.each(['inactive', 'hidden', 'free', 'off'] as const)('flags a %s product instead of throwing', async (name) => {

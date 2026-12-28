@@ -272,7 +272,7 @@ function CodDetail({ holder, canEdit, onDone }: { holder: Holder; canEdit: boole
           className="mt-3 w-full h-11 rounded-lg bg-[#d6202a] text-sm font-semibold text-white hover:bg-primary disabled:bg-[#efa4a8]">
           Confirm {chosen.length ? pesos(amountCents) : ''} received
         </button>
-        {!canEdit && <p className="mt-2 text-xs text-gray-500">You need the riders:update permission to record remittances.</p>}
+        {!canEdit && <p className="mt-2 text-xs text-gray-500">You need the cod:remit permission to record remittances.</p>}
       </form>
     </section>
   );

@@ -1,10 +1,14 @@
-// placeOrder refuses delivery orders the zones do not allow (Neon "test" branch).
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+// Delivery orders the zones do not allow are refused (Neon "test" branch). Run through staff orders, which
+// still take a typed address; a customer's own order goes to a saved address and hits the same check.
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../lib/email/send', () => ({ sendEmail: vi.fn().mockResolvedValue(undefined) }));
+
 import { prisma } from '../../lib/db';
 import { HttpError } from '../../lib/http';
 import type { SessionUser } from '../../lib/auth/session';
-import { placeOrder } from '../../services/orders';
-import type { PlaceOrderInput } from '../../schema/orders';
+import { createStaffOrder } from '../../services/orders';
+import type { StaffOrderInput } from '../../schema/staff-order';
 
 const STAMP = Date.now().toString();
 const TAG = `ZZ orders-guard ${STAMP}`;
@@ -18,16 +22,17 @@ let addressId: string;
 let catId: string;
 let productId: string;
 let branchProductIds: string[] = [];
-let customer: SessionUser;
+let customerId: string;
+let staff: SessionUser;
 const createdOrderIds: string[] = [];
 
-const place = (branchId: string, over: Partial<PlaceOrderInput> = {}): PlaceOrderInput => ({
-  idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'delivery', paymentMethod: 'cod',
+const place = (branchId: string, over: Partial<StaffOrderInput> = {}): StaffOrderInput => ({
+  customerId, channel: 'phone', idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'delivery', paymentMethod: 'cod',
   slot: 'Today 2:00-3:00 PM', lines: [{ productId, qty: 4 }], deliveryAddress: PIN, ...over,
 });
 
-async function refusal(input: PlaceOrderInput): Promise<HttpError> {
-  const err = await placeOrder(customer, input).then(
+async function refusal(input: StaffOrderInput): Promise<HttpError> {
+  const err = await createStaffOrder(staff, input).then(
     (o) => { createdOrderIds.push(o.id); return null; },
     (e: unknown) => e,
   );
@@ -36,15 +41,16 @@ async function refusal(input: PlaceOrderInput): Promise<HttpError> {
   return err as HttpError;
 }
 
-async function accept(input: PlaceOrderInput) {
-  const order = await placeOrder(customer, input);
+async function accept(input: StaffOrderInput) {
+  const order = await createStaffOrder(staff, input);
   createdOrderIds.push(order.id);
   return order;
 }
 
 beforeAll(async () => {
-  const cust = await prisma.customer.findFirstOrThrow({ select: { userId: true } });
-  customer = { id: cust.userId, email: '', userType: 'customer', status: 'active', roleId: null, branchId: null, roleScope: null };
+  customerId = (await prisma.customer.findFirstOrThrow({ where: { user: { status: 'active' } }, select: { id: true } })).id;
+  const admin = await prisma.user.findFirstOrThrow({ where: { userType: 'super_admin' }, select: { id: true } });
+  staff = { id: admin.id, email: '', userType: 'super_admin', status: 'active', roleId: null, branchId: null, roleScope: null };
 
   const barangay = await prisma.psgcBarangay.findFirstOrThrow({ select: { code: true, name: true, city: { select: { code: true, name: true, regionCode: true, region: { select: { name: true } } } } } });
   addressId = (await prisma.address.create({
@@ -87,7 +93,11 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // An undefined id would drop its filter and empty the whole table.
+  if (!pinned || !unpinned || !zoneless || !productId || !catId || !addressId) return;
   const branches = [pinned, unpinned, zoneless];
+  await prisma.notification.deleteMany({ where: { orderId: { in: createdOrderIds } } });
+  await prisma.emailLog.deleteMany({ where: { orderId: { in: createdOrderIds } } });
   await prisma.auditLog.deleteMany({ where: { entity: 'order', entityId: { in: createdOrderIds } } });
   await prisma.inventoryMovement.deleteMany({ where: { branchProductId: { in: branchProductIds } } });
   await prisma.orderItem.deleteMany({ where: { orderId: { in: createdOrderIds } } });

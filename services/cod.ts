@@ -75,7 +75,7 @@ export async function getCodOverview(actor: SessionUser): Promise<CodOverview> {
   };
 }
 
-/** Receives a rider's cash for the chosen orders and marks each of them settled exactly once. */
+/** Receives a rider's cash for the chosen orders and marks each of them settled and paid exactly once. */
 export async function createCodRemittance(actor: SessionUser, input: CodRemittanceInput): Promise<{ id: string }> {
   const { riderId, orderIds, amountCents, note } = codRemittanceSchema.parse(input);
   const rider = await ownBranchRider(actor, riderId);

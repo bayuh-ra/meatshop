@@ -8,9 +8,9 @@ import type { CodOrder, CodOverview, PayoutStatement } from '@/types/cod';
 
 const URL = '/api/admin/cod-remittances';
 
-/** Who is holding COD cash, and what was handed over today. */
-export function useCodOverview() {
-  return useQuery({ queryKey: [...queryKeys.cod, 'overview'], queryFn: () => apiFetch<CodOverview>(URL) });
+/** Who is holding COD cash, and what was handed over today. Pass false for staff who may not see cash figures. */
+export function useCodOverview(enabled = true) {
+  return useQuery({ queryKey: [...queryKeys.cod, 'overview'], queryFn: () => apiFetch<CodOverview>(URL), enabled });
 }
 
 /** One rider's unsettled COD orders. */
@@ -33,6 +33,7 @@ export function useCreateCodRemittance() {
   return useMutation({
     mutationFn: (values: CodRemittanceInput) => apiFetch<{ id: string }>(URL, { method: 'POST', body: values }),
     // Also after an error: a conflict means the list on screen is stale.
-    onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.cod }),
+    // A remittance also marks its orders paid.
+    onSettled: () => Promise.all([queryKeys.cod, queryKeys.orders].map((queryKey) => qc.invalidateQueries({ queryKey }))),
   });
 }

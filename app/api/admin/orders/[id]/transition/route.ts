@@ -2,7 +2,7 @@ import { requirePermission } from '../../../../../../lib/rbac/can';
 import { withApi } from '../../../../../../lib/http';
 import { idSchema } from '../../../../../../schema/access';
 import { orderTransitionSchema } from '../../../../../../schema/orders';
-import { cancelOrder, confirmOrder, markCollected, markDelivered, markFailedDelivery, markOutForDelivery, markReady } from '../../../../../../services/orders';
+import { cancelOrder, confirmOrder, markDelivered, markFailedDelivery, markOutForDelivery, markReady } from '../../../../../../services/orders';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -22,8 +22,6 @@ export const POST = withApi(async (req, { params }: Ctx) => {
       return Response.json({ order: await markDelivered(actor, id) });
     case 'failed':
       return Response.json({ order: await markFailedDelivery(actor, id, reason ?? '') });
-    case 'collected':
-      return Response.json({ order: await markCollected(actor, id) });
     case 'cancel':
       return Response.json({ order: await cancelOrder(actor, id, reason) });
   }

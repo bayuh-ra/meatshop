@@ -57,6 +57,7 @@ let catId: string;
 let productId: string;
 let bpId: string;
 let customer: SessionUser;
+let addressId: string;
 let staff: SessionUser;
 type TestRider = { id: string; user: SessionUser };
 let a: TestRider;
@@ -83,19 +84,21 @@ async function makeRider(suffix: string): Promise<TestRider> {
 }
 
 /** A ready delivery order offered to the rider. */
-async function offered(rider: TestRider): Promise<string> {
+async function offered(rider: TestRider, deliveryAddress: Record<string, string> = { line: 'Purok 3, Dawis, Digos City' }): Promise<string> {
   const order = await placeOrder(customer, {
     idempotencyKey: crypto.randomUUID(), branchId, fulfillment: 'delivery', paymentMethod: 'cod',
-    slot: 'Today 2:00-3:00 PM', deliveryAddress: { line: 'Purok 3, Dawis, Digos City' }, lines: [{ productId, qty: 2 }],
+    slot: 'Today 2:00-3:00 PM', addressId, lines: [{ productId, qty: 2 }],
   });
+  // The screens under test read whatever text the order holds, including older free-form addresses.
+  await prisma.order.update({ where: { id: order.id }, data: { deliveryAddress } });
   orderIds.push(order.id);
   await confirmOrder(staff, order.id);
   await markReady(staff, order.id);
   await assignRider(staff, order.id, rider.id);
   return order.id;
 }
-async function outForDelivery(rider: TestRider): Promise<string> {
-  const id = await offered(rider);
+async function outForDelivery(rider: TestRider, deliveryAddress?: Record<string, string>): Promise<string> {
+  const id = await offered(rider, deliveryAddress);
   await ok(postAccept, id, rider);
   await ok(postPickup, id, rider);
   return id;
@@ -123,12 +126,22 @@ const order = (id: string) => prisma.order.findUniqueOrThrow({ where: { id }, in
 const jobIds = async (as: TestRider) => (await call(getJobs, as, '', undefined, 'GET')).body.jobs.map((j: { id: string }) => j.id) as string[];
 
 beforeAll(async () => {
-  const cust = await prisma.customer.findFirstOrThrow({ select: { userId: true } });
+  const cust = await prisma.customer.findFirstOrThrow({ select: { id: true, userId: true } });
   customer = session(cust.userId, 'customer');
+  const { city, ...barangay } = await prisma.psgcBarangay.findFirstOrThrow({
+    select: { code: true, name: true, city: { select: { code: true, name: true, region: { select: { code: true, name: true } } } } },
+  });
+  addressId = (await prisma.address.create({
+    data: {
+      customerId: cust.id, regionCode: city.region.code, regionName: city.region.name, cityCode: city.code, cityName: city.name,
+      barangayCode: barangay.code, barangayName: barangay.name, postalCode: '8002', streetAddress: TAG, latitude: 6.75, longitude: 125.35, isDefault: false,
+    },
+    select: { id: true },
+  })).id;
   const admin = await prisma.user.findFirstOrThrow({ where: { userType: 'super_admin' }, select: { id: true } });
   staff = session(admin.id, 'admin');
 
-  const branch = await prisma.branch.create({ data: { code: `${CODE}B`, name: `${TAG} branch`, phone: '09170000000', status: 'active', deliveryEnabled: true, pickupEnabled: true, settings: { create: { key: 'minOrder', value: 0 } } }, select: { id: true } });
+  const branch = await prisma.branch.create({ data: { code: `${CODE}B`, name: `${TAG} branch`, phone: '09170000000', status: 'active', deliveryEnabled: true, pickupEnabled: true, settings: { create: [{ key: 'minOrder', value: 0 }, { key: 'slotCapacity', value: 0 }] } }, select: { id: true } });
   branchId = branch.id;
   const c = await prisma.category.create({ data: { name: `${TAG} cat`, slug: `zz-ra-${STAMP}`, sortOrder: 9000, color: '#e10600' }, select: { id: true } });
   catId = c.id;
@@ -157,6 +170,8 @@ beforeEach(() => {
 });
 
 afterAll(async () => {
+  // An undefined id would drop its filter and empty the whole table.
+  if (!branchId || !bpId || !productId || !catId) return prisma.$disconnect();
   await prisma.proofOfDelivery.deleteMany({ where: { orderId: { in: orderIds } } });
   await prisma.notification.deleteMany({ where: { orderId: { in: orderIds } } });
   await prisma.emailLog.deleteMany({ where: { orderId: { in: orderIds } } });
@@ -175,6 +190,7 @@ afterAll(async () => {
   await prisma.deliveryZone.deleteMany({ where: { branchId } });
   await prisma.setting.deleteMany({ where: { branchId: branchId } });
   await prisma.branch.deleteMany({ where: { id: branchId } });
+  if (addressId) await prisma.address.deleteMany({ where: { id: addressId } });
   await prisma.$disconnect();
 });
 
@@ -381,5 +397,16 @@ describe('earnings', () => {
     expect(earnings.codHeldCents).toBe(amountDueCents);
     expect(earnings.held.map((h: { id: string }) => h.id)).toEqual([id]);
     expect(earnings.remittedToday).toEqual([]);
+  });
+
+  it('names the barangay of a saved-address order, not its province, in the job list and in earnings', async () => {
+    const r = await makeRider('AREA');
+    const id = await outForDelivery(r, { line: 'Rizal Ave, Dawis, Digos City, Davao del Sur, 8002', barangayName: 'Dawis', provinceName: 'Davao del Sur' });
+    const { jobs } = (await call(getJobs, r, '', undefined, 'GET')).body;
+    expect(jobs).toMatchObject([{ id, barangayName: 'Dawis' }]);
+    const { amountDueCents } = await order(id);
+    await ok(postProof, id, r, proofForm({ method: 'photo', cashCollectedCents: String(amountDueCents) }, { photo: JPEG }));
+    const { earnings } = (await call(getEarnings, r, '', undefined, 'GET')).body;
+    expect(earnings.trips).toMatchObject([{ id, area: 'Dawis' }]);
   });
 });

@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowRight, Beef, Bell, BellRing, ChevronLeft, ChevronRight, Clock, Drumstick, Ham, Scale, RotateCcw, Search, ShieldCheck, ShoppingCart, Slice, Snowflake, Timer, TriangleAlert, X } from 'lucide-react';
+import { ArrowRight, Beef, Bell, BellRing, ChevronLeft, ChevronRight, Clock, Drumstick, Ham, Scale, Search, ShieldCheck, ShoppingCart, Slice, Snowflake, Timer, TriangleAlert, X } from 'lucide-react';
 import type { Order, Product } from '@/types';
 import { available, cutFeeText, distanceKm, getPriceInfo, lineTotal, peso, pesoShort, STATUS_LABEL } from '@/lib/logic';
 import { cn } from '@/lib/utils';
 import {
   Card, Container, MEAT_CAT_IDS, MobileActionBar, PrimaryButton, ProductGrid, ProductImage, ProductRow, ProductTile, ScreenHeader, SectionTitle, Stepper, StorageBadge,
   cartAdd, cartCutFee, cartUpdate, cutById, cutsFor, defaultKg, fmtKg, lineEst, lineKey, lineWeight, matchScore, meatMaxMins, minKg, orderedTopCategories, popularity, roundKg,
-  reorderToCart, useDocumentTitle, useShop, shopVisible, inShopCategory, categoryHidden,
+  useDocumentTitle, useShop, shopVisible, inShopCategory, categoryHidden,
 } from './shared';
 import { ProductImage as PhotoImg } from '@/components/product-image';
 import { useStockAlert } from './account-helpers';
@@ -198,25 +198,10 @@ export function HomeScreen() {
   );
 }
 
-/** Signed-in strip: latest order (up to 3 items) with Order history and one-tap Reorder. */
+/** Logged-in strip: latest order (up to 3 items) with Order history. */
 function WelcomeBack({ o, firstName }: { o: Order; firstName: string }) {
-  const { s, branch, flash, go } = useShop();
   const date = new Date(o.placedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  // Approximate reorder total at today's prices (items still sold and in stock).
-  const approx = o.items.reduce((n, i) => {
-    const p = s.products.find((x) => x.id === i.productId);
-    if (!p || p.status !== 'active' || available(s, p.id, branch.id) <= 0) return n;
-    const cut = i.cut && cutsFor(s, p).find((c) => c.id === i.cut!.id);
-    const amount = p.soldByWeight ? i.estWeightKg ?? (p.estWeightKg ?? 1) * i.qty : i.qty;
-    return n + lineEst(p, getPriceInfo(s, p.id, branch.id).price, amount, cut || undefined);
-  }, 0);
   const money = (n: number) => (Number.isInteger(n) ? pesoShort(n) : peso(n));
-  const reorder = () => {
-    const { added, flagged } = reorderToCart(o, branch.id);
-    if (!added.length) { flash('These items are not available right now', 'err'); return; }
-    flash(flagged.length ? `${added.length} added · ${flagged.length} not available` : `${added.length} item${added.length === 1 ? '' : 's'} added to cart`, flagged.length ? 'info' : 'ok');
-    go({ name: 'cart' });
-  };
   return (
     <section className="mt-4 md:mt-5 rounded-lg border border-[#eadfd6] bg-[#fffdfb] p-3 md:px-4 md:py-3 flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-5" aria-label="Your last order">
       <div className="shrink-0">
@@ -238,9 +223,6 @@ function WelcomeBack({ o, firstName }: { o: Order; firstName: string }) {
       </ul>
       <div className="shrink-0 flex flex-col-reverse sm:flex-row sm:items-center gap-2 sm:gap-4">
         <Link href="/my-orders" className="text-[13px] font-semibold text-primary hover:underline min-h-11 sm:min-h-0 inline-flex items-center justify-center">Order history</Link>
-        <button onClick={reorder} className="h-11 sm:h-10 px-4 rounded-lg bg-[#d6202a] hover:bg-primary text-white text-[13px] font-semibold flex items-center justify-center gap-1.5 w-full sm:w-auto whitespace-nowrap transition">
-          <RotateCcw className="w-4 h-4" aria-hidden /> Reorder{approx > 0 ? ` · approx. ${money(Math.round(approx))}` : ''}
-        </button>
       </div>
     </section>
   );

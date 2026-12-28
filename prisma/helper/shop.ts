@@ -40,6 +40,14 @@ export function findOfferedBranches() {
   });
 }
 
+/** The branch's name and address, for the pickup card at checkout. */
+export function findCheckoutBranch(id: string) {
+  return prisma.branch.findUnique({
+    where: { id },
+    select: { name: true, address: { select: { streetAddress: true, barangayName: true, cityName: true, provinceName: true, postalCode: true } } },
+  });
+}
+
 const CATEGORY = { id: true, slug: true, name: true, sortOrder: true, parentId: true } as const;
 
 export function findVisibleTopCategories() {

@@ -8,11 +8,21 @@ import { priceOrder } from '../lib/orders/pricing';
 import { effectiveSettingCents } from '../lib/settings/effective';
 import { findOnHand, findSellableProducts } from '../prisma/helper/quote';
 import type { QuoteInput } from '../schema/quote';
+import type { ShopUnit } from '../schema/shop';
 
-export type QuoteLineProblem = 'unavailable' | 'cut_unavailable' | 'out_of_stock' | 'insufficient_stock';
+export type QuoteLineProblem = 'unavailable' | 'cut_unavailable' | 'weight_unavailable' | 'out_of_stock' | 'insufficient_stock';
 
 export interface QuoteLine {
   productId: string;
+  /** The cart line's own weight and cut, so a screen can match the two. */
+  weightKg?: number;
+  cutId?: string;
+  /** What to show for the line; all left out when the product is no longer sold here. */
+  name?: string;
+  cutName?: string;
+  size?: string | null;
+  unit?: ShopUnit;
+  imageUrl?: string | null;
   available: boolean;
   reason?: QuoteLineProblem;
   /** Money and weight are 0 / null on a line that is not available. */
@@ -46,6 +56,8 @@ export async function quoteOrder(_customer: SessionUser | null, input: QuoteInpu
     const product = sellable.get(l.productId);
     if (!product) return 'unavailable';
     if (l.cutId && !product.productCutOptions.some((c) => c.cutOptionId === l.cutId)) return 'cut_unavailable';
+    // The same rule as placement: weighed goods come only in the listed weights.
+    if (product.soldByWeight && !product.weightChoicesG.some((g) => g / 1000 === l.weightKg)) return 'weight_unavailable';
     return undefined;
   });
 
@@ -67,11 +79,24 @@ export async function quoteOrder(_customer: SessionUser | null, input: QuoteInpu
 
   let next = 0;
   const quoted: QuoteLine[] = lines.map((l, i) => {
+    const product = sellable.get(l.productId);
+    const shown = {
+      productId: l.productId,
+      weightKg: l.weightKg,
+      cutId: l.cutId,
+      ...(product && {
+        name: product.name,
+        cutName: product.productCutOptions.find((c) => c.cutOptionId === l.cutId)?.cutOption.name,
+        size: product.size,
+        unit: product.unit,
+        imageUrl: product.productImages[0]?.url ?? null,
+      }),
+    };
     const reason = problems[i];
-    if (reason) return { productId: l.productId, available: false, reason, unitCents: 0, lineCents: 0, estWeightG: null };
+    if (reason) return { ...shown, available: false, reason, unitCents: 0, lineCents: 0, estWeightG: null };
     const item = priced.items[next++];
     return {
-      productId: l.productId,
+      ...shown,
       available: true,
       unitCents: item.unitPriceCents,
       lineCents: item.lineSubtotalCents,
