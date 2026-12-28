@@ -76,6 +76,7 @@ export default function OrdersPage() {
   const permissions = useIdentity()?.access?.permissions ?? [];
   const canRead = permissions.includes('orders:read');
   const canEdit = permissions.includes('orders:update');
+  const canSeeSales = permissions.includes('reports:read');
 
   // Refreshed so the board follows what customers, other staff and riders have done.
   const { data: orders, isError } = useOrders(undefined, undefined, REFRESH_MS, canRead);
@@ -175,10 +176,12 @@ export default function OrdersPage() {
           <p className="mt-2 text-sm text-gray-600">Confirm new orders within {TIMEOUT_MINS} minutes · {placedToday.length} orders today</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-3 h-11 px-4 rounded-xl bg-brand-ink text-white">
-            <span className="uppercase tracking-[0.15em] text-xs text-[#e0b38c]" style={display}>Sales today</span>
-            <span className="text-2xl font-bold text-primary tabular-nums" style={display}>₱{Math.round(salesToday / 100).toLocaleString('en-PH')}</span>
-          </div>
+          {canSeeSales && (
+            <div className="inline-flex items-center gap-3 h-11 px-4 rounded-xl bg-brand-ink text-white">
+              <span className="uppercase tracking-[0.15em] text-xs text-[#e0b38c]" style={display}>Sales today</span>
+              <span className="text-2xl font-bold text-primary tabular-nums" style={display}>₱{Math.round(salesToday / 100).toLocaleString('en-PH')}</span>
+            </div>
+          )}
           <div className="inline-flex rounded-xl bg-[#ece4dd] p-1">
             <button onClick={() => setView('board')} className={cn('h-9 px-4 rounded-lg text-sm inline-flex items-center gap-2', view === 'board' ? 'bg-white shadow-sm font-semibold text-[#1d1716]' : 'text-gray-600')}><Columns3 className="w-4 h-4" {...ICON} />Board</button>
             <button onClick={() => setView('list')} className={cn('h-9 px-4 rounded-lg text-sm inline-flex items-center gap-2', view === 'list' ? 'bg-white shadow-sm font-semibold text-[#1d1716]' : 'text-gray-600')}><List className="w-4 h-4" {...ICON} />List</button>

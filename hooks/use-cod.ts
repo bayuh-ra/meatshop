@@ -8,9 +8,9 @@ import type { CodOrder, CodOverview, PayoutStatement } from '@/types/cod';
 
 const URL = '/api/admin/cod-remittances';
 
-/** Who is holding COD cash, and what was handed over today. */
-export function useCodOverview() {
-  return useQuery({ queryKey: [...queryKeys.cod, 'overview'], queryFn: () => apiFetch<CodOverview>(URL) });
+/** Who is holding COD cash, and what was handed over today. Pass false for staff who may not see cash figures. */
+export function useCodOverview(enabled = true) {
+  return useQuery({ queryKey: [...queryKeys.cod, 'overview'], queryFn: () => apiFetch<CodOverview>(URL), enabled });
 }
 
 /** One rider's unsettled COD orders. */

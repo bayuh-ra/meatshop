@@ -24,13 +24,13 @@ const PER_KM = pesoShort(PAY_RULES.perKmCents / 100);
 const day = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...opts });
 const md = (d: string) => day(d, { month: 'short', day: 'numeric' });
 
-export function PayTab({ riders, onCod }: { riders: RiderRow[]; onCod: (riderId: string) => void }) {
+export function PayTab({ riders, canSeeCash, onCod }: { riders: RiderRow[]; canSeeCash: boolean; onCod: (riderId: string) => void }) {
   const [week, setWeek] = useState<PayoutWeek>('last');
   const [selId, setSelId] = useState<string | null>(null);
   const [showZero, setShowZero] = useState(false);
   const detailRef = useRef<HTMLDivElement>(null);
   const statement = usePayoutStatement(week);
-  const held = new Map((useCodOverview().data?.holders ?? []).map((h) => [h.riderId, h.heldCents]));
+  const held = new Map((useCodOverview(canSeeCash).data?.holders ?? []).map((h) => [h.riderId, h.heldCents]));
 
   if (!statement.data) {
     return <p className="py-10 text-center text-sm text-gray-500">{statement.isError ? errorMessage(statement.error) : 'Loading…'}</p>;

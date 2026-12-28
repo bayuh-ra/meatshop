@@ -31,7 +31,8 @@ const PLACE = {
 const VIEWER = `ZZ COD viewer ${STAMP}`; // riders:read
 const RIDER_ADMIN = `ZZ COD rider admin ${STAMP}`; // riders:read + riders:update, no cod:remit
 const REMITTER = `ZZ COD remitter ${STAMP}`; // riders:read + cod:remit
-const ROLES = [VIEWER, RIDER_ADMIN, REMITTER];
+const REPORTER = `ZZ COD reporter ${STAMP}`; // riders:read + reports:read
+const ROLES = [VIEWER, RIDER_ADMIN, REMITTER, REPORTER];
 let branchA: string;
 let branchB: string;
 let customerId: string;
@@ -40,6 +41,7 @@ let managerA: SessionUser;
 let staffB: SessionUser;
 let riderAdminA: SessionUser;
 let remitterA: SessionUser;
+let reporterA: SessionUser;
 const userIds: string[] = [];
 const orderIds: string[] = [];
 let seq = 0;
@@ -129,13 +131,15 @@ beforeAll(async () => {
   const riderPermission = async (action: string) =>
     (await prisma.permission.findFirstOrThrow({ where: { module: { key: 'riders' }, action: { key: action } }, select: { id: true } })).id;
   const [read, update] = [await riderPermission('read'), await riderPermission('update')];
-  for (const [name, ids] of [[VIEWER, [read]], [RIDER_ADMIN, [read, update]], [REMITTER, [read, remit.id]]] as const) {
+  const reports = (await prisma.permission.findFirstOrThrow({ where: { module: { key: 'reports' }, action: { key: 'read' } }, select: { id: true } })).id;
+  for (const [name, ids] of [[VIEWER, [read]], [RIDER_ADMIN, [read, update]], [REMITTER, [read, remit.id]], [REPORTER, [read, reports]]] as const) {
     await prisma.role.create({ data: { name, scope: 'own_branch', isSystem: false, rolePermissions: { create: ids.map((permissionId) => ({ permissionId })) } } });
   }
   managerA = await makeUser('mgr', 'branch_staff', VIEWER, branchA);
   staffB = await makeUser('stb', 'branch_staff', VIEWER, branchB);
   riderAdminA = await makeUser('rad', 'branch_staff', RIDER_ADMIN, branchA);
   remitterA = await makeUser('rem', 'branch_staff', REMITTER, branchA);
+  reporterA = await makeUser('rep', 'branch_staff', REPORTER, branchA);
 });
 
 afterAll(async () => {
@@ -306,21 +310,40 @@ describe('cod-remittances API', () => {
     expect(await remittancesOf(rider)).toEqual([]);
   });
 
-  it('lets riders:read look but only cod:remit record the cash', async () => {
+  it('hides the cash figures from riders:read alone', async () => {
+    const rider = await makeRider('HIDE', branchA);
+    await trip(rider);
+    for (const query of ['', `?riderId=${rider}`]) {
+      const res = await api(GET, managerA, query);
+      expect(res.status).toBe(403);
+      expect(res.body).not.toHaveProperty('holders');
+      expect(res.body).not.toHaveProperty('orders');
+    }
+  });
+
+  it.each([['reports:read', () => reporterA], ['cod:remit', () => remitterA]])('shows the cash figures to %s', async (_permission, actor) => {
+    const rider = await makeRider(`SEE${seq}`, branchA);
+    await trip(rider);
+    const overview = await api(GET, actor());
+    expect(overview.status).toBe(200);
+    expect(overview.body.holders.map((h: { riderId: string }) => h.riderId)).toContain(rider);
+    expect((await api(GET, actor(), `?riderId=${rider}`)).body.orders).toHaveLength(1);
+  });
+
+  it('lets only cod:remit record the cash', async () => {
     const rider = await makeRider('Q', branchA);
     const one = await trip(rider);
     const body = { riderId: rider, orderIds: [one], amountCents: 29000 };
     expect((await api(GET, null)).status).toBe(401);
-    const first = await api(GET, managerA);
+    const first = await api(GET, reporterA);
     expect(first).toMatchObject({ status: 200 });
     expect(first.body.holders.map((h: { riderId: string }) => h.riderId)).toContain(rider);
-    expect((await api(GET, managerA, `?riderId=${rider}`)).body.orders).toHaveLength(1);
     // Payout figures are for those who can manage riders; cod:remit alone does not open them.
     expect((await api(GET, managerA, '?week=this')).status).toBe(403);
     expect((await api(GET, remitterA, '?week=this')).status).toBe(403);
     expect((await api(GET, riderAdminA, '?week=this')).status).toBe(200);
     expect((await api(GET, admin, '?week=this')).body.statement.riders.map((r: { riderId: string }) => r.riderId)).toContain(rider);
-    expect((await api(POST, managerA, '', body)).status).toBe(403);
+    expect((await api(POST, reporterA, '', body)).status).toBe(403);
     expect((await api(POST, remitterA, '', { ...body, orderIds: [one, one] })).status).toBe(400);
     expect((await api(POST, remitterA, '', { ...body, amountCents: 290.5 })).status).toBe(400);
     const saved = await api(POST, remitterA, '', body);

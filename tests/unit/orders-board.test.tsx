@@ -174,6 +174,14 @@ describe('order board page', () => {
     for (const title of ['Awaiting confirmation', 'Preparing', 'Ready', 'Out for delivery', 'Completed today']) expect(html).toContain(title);
   });
 
+  it('shows the Sales today total only to reports:read', () => {
+    const without = render();
+    expect(without).not.toContain('Sales today');
+    expect(without).toContain('Ana PLACED');
+    state.permissions = ['orders:read', 'reports:read'];
+    expect(render()).toContain('Sales today');
+  });
+
   it('offers each status its next moves', () => {
     render();
     expect(card('PLACED').keys).toEqual(['confirm', 'cancel']);
