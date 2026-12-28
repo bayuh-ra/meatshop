@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { HttpError } from "@/lib/http";
 import { findIdentity } from "@/prisma/helper/user";
 import { requireInternal, type SessionUser } from "@/lib/auth/session";
+import { isAllBranches } from "@/lib/rbac/branch";
+import { permissionsOf } from "@/lib/rbac/can";
 import { HOME, homeFor, loginFor } from "@/constants/routes";
 import { IdentityProvider } from "./identity";
 
@@ -21,7 +23,7 @@ export async function StaffGuard({ children, allowRiders = false }: { children: 
     if (err.code === "PLATFORM_ACCOUNT") redirect(HOME.platform);
     redirect("/unauthorized");
   }
-  const identity = await findIdentity(user.id, user.email);
+  const [identity, permissions] = await Promise.all([findIdentity(user.id, user.email), permissionsOf(user)]);
   if (!allowRiders && homeFor(user.userType, identity.roleName) === HOME.rider) redirect(HOME.rider);
-  return <IdentityProvider value={identity}>{children}</IdentityProvider>;
+  return <IdentityProvider value={{ ...identity, access: { permissions, isAllBranches: isAllBranches(user) } }}>{children}</IdentityProvider>;
 }

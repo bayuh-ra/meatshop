@@ -52,7 +52,7 @@ Verification is `pnpm test`, `pnpm exec tsc --noEmit` (ignore errors under `.nex
 
 The repo started as a localStorage **prototype demo** and is being moved page by page to the real database.
 
-- **Prototype/legacy:** [contexts/store.tsx](contexts/store.tsx) (+ `lib/seed.ts`, `lib/logic.ts`, `lib/platform.ts`, `types/index.ts`) keeps a shared data set in `localStorage`. **Its demo records were removed (Dec 8)**: it now starts empty except the demo login, roles, settings and platform switches, so un-migrated screens show empty states (shop pages show "not open yet", delivery pages "No branch data yet" via `requiresBranch`). Never add fake records back — move the module to the database instead. Most of `app/(shop)`, `app/rider`, `components/shopper/*`, most `app/internal/*` pages, the sidebar's `perm` strings, and the Super Admin screens (`app/platform/*`) still read from it. `docs/PRESENTER_GUIDE.md` and `start-demo.bat` belong to the old demo and are out of date.
+- **Prototype/legacy:** [contexts/store.tsx](contexts/store.tsx) (+ `lib/seed.ts`, `lib/logic.ts`, `lib/platform.ts`, `types/index.ts`) keeps a shared data set in `localStorage`. **Its demo records were removed (Dec 8)**: it now starts empty except the demo login, roles, settings and platform switches, so un-migrated screens show empty states (shop pages show "not open yet", delivery pages "No branch data yet" via `requiresBranch`). Never add fake records back — move the module to the database instead. Most of `app/(shop)`, `app/rider`, `components/shopper/*`, most `app/internal/*` pages, and the Super Admin screens (`app/platform/*`) still read from it. `docs/PRESENTER_GUIDE.md` and `start-demo.bat` belong to the old demo and are out of date.
 - **Real (database-backed):** auth, the Admin access screens (`app/internal/admin/{users,roles,permissions,actions}`) and `app/internal/admin/branches`. Move a prototype page by following that pattern — never by extending the store.
 
 ### Request flow / auth
@@ -212,7 +212,7 @@ Mirror **Branches** end to end; touching fewer of these usually means something 
 7. **Hooks** — `hooks/use-<entities>.ts`: one `createCrudHooks` call + a key in `constants/query-keys.ts`.
 8. **UI** — `app/internal/<area>/<entities>/page.tsx` (server, authorizes) + `_components/{<entities>-manager,columns,<entity>-form}.tsx`, built from `PageHeader`, `useFormDialog`, `FormDialog` and the data table — see the helpers section; don't copy markup from another module.
 9. **Tests** — `tests/unit/<entities>.test.ts`: schema rules and service rules with Prisma mocked (see `tests/unit/branches.test.ts`).
-10. **Nav** — the sidebar item is in [app/internal/\_components/sidebar.tsx](app/internal/_components/sidebar.tsx). If the page sits under a prototype module switch (`MODULES[].paths` in `lib/platform.ts`), take its path out.
+10. **Nav** — the sidebar item is in [app/internal/\_components/sidebar.tsx](app/internal/_components/sidebar.tsx). Add the page's rule to [lib/rbac/staff-nav.ts](lib/rbac/staff-nav.ts) (the same check as its `page.tsx`), or the link stays hidden. If the page sits under a prototype module switch (`MODULES[].paths` in `lib/platform.ts`), take its path out.
 
 ## Gotchas
 
