@@ -260,7 +260,7 @@ export default function OrderDetailPage() {
                 <CardTitle>Payment</CardTitle>
                 <span className={cn('rounded-lg border px-2.5 py-1 text-xs font-semibold whitespace-nowrap', PAY_STATE[o.paymentStatus].cls)}>{PAY_STATE[o.paymentStatus].label}</span>
               </div>
-              <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><Wallet className="w-4 h-4 text-[#5b4f4b] shrink-0" {...ICON} />{PAY_LINE[o.paymentMethod]}</p>
+              <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><Wallet className="w-4 h-4 text-[#5b4f4b] shrink-0" {...ICON} />{done ? PAY_SHORT[o.paymentMethod] : PAY_LINE[o.paymentMethod]}</p>
               <dl className="mt-4 pt-4 border-t border-[#eadfd6] space-y-2 text-sm">
                 <PayRow k="Items" v={peso(o.subtotalCents)} />
                 {o.cutFeesCents > 0 && <PayRow k="Cut fees" v={peso(o.cutFeesCents)} />}
@@ -273,10 +273,14 @@ export default function OrderDetailPage() {
                 <span className="text-3xl sm:text-[34px] leading-none text-primary whitespace-nowrap" style={OSWALD}>{peso(o.totalCents)}</span>
               </div>
               {o.refundedCents > 0 && <dl className="mt-2 text-sm"><PayRow k="Refunded" v={`−${peso(o.refundedCents)}`} cls="text-orange-700" /></dl>}
-              {owes && o.status !== 'cancelled' && (
+              {owes && !done && o.status !== 'cancelled' && (
                 <p className="mt-4 rounded-xl bg-amber-50 border border-amber-100 px-3.5 py-3 text-[13px] text-amber-900">
                   {o.paymentMethod === 'cod' ? 'The rider collects ' : 'To collect: '}<b>{peso(o.amountDueCents)}</b>
                 </p>
+              )}
+              {/* paymentStatus is not updated on hand-over yet, so a finished order must not read as money still to collect. */}
+              {owes && o.status === 'delivered' && o.paymentMethod === 'cod' && (
+                <p className="mt-4 rounded-xl bg-background border border-[#eadfd6] px-3.5 py-3 text-[13px] text-[#5b4f4b]">Cash collected by rider — awaiting remittance</p>
               )}
             </Card>
           </div>

@@ -159,6 +159,23 @@ describe('order detail page', () => {
     expect(html).toContain('can no longer deliver');
   });
 
+  it('does not ask for money again on a delivered cash order', () => {
+    const html = show(order('delivered', { riderId: 'r1' }));
+    expect(html).not.toMatch(/collects|to collect/i);
+    expect(html).toContain('Cash collected by rider — awaiting remittance');
+  });
+
+  it('does not ask for money again on a collected pickup order', () => {
+    const html = show(order('collected', { fulfillment: 'pickup', paymentMethod: 'pay_at_pickup' }));
+    expect(html).not.toMatch(/collects|to collect/i);
+    expect(html).not.toContain('awaiting remittance');
+  });
+
+  it('says what is still to be collected while the order is open', () => {
+    expect(show(order('out_for_delivery', { riderId: 'r1' }))).toContain('The rider collects <b>₱514.00</b>');
+    expect(show(order('ready', { fulfillment: 'pickup', paymentMethod: 'pay_at_pickup' }))).toContain('To collect: <b>₱514.00</b>');
+  });
+
   it('shows the assigned rider with a way to call them', () => {
     const html = show(order('out_for_delivery', { riderId: 'r1' }));
     expect(html).toContain('Ben Rider');
