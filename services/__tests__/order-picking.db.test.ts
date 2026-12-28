@@ -214,6 +214,16 @@ describe('pickOrderItems', () => {
     expect(money(result)).toEqual([40000, 0, 49000, 45000]);
   });
 
+  it.each(['storeDiscountCents', 'specialDiscountCents'] as const)('throws rather than reprice an order with %s, saving nothing', async (field) => {
+    const { order, pieces } = await confirmedOrder();
+    await prisma.order.update({ where: { id: order.id }, data: { [field]: 1000, totalCents: 44000, amountDueCents: 44000 } });
+    await expect(pickOrderItems(admin, order.id, { items: [{ itemId: pieces.id, pickStatus: 'out_of_stock' }] }))
+      .rejects.toThrow('per-line discount proration not implemented');
+    const saved = await row(order.id);
+    expect(money(saved)).toEqual([45000, 0, 44000, 44000]);
+    expect(saved.orderItems.every((i) => i.pickStatus === 'pending')).toBe(true);
+  });
+
   it('adds up right when two pickers save different lines at once', async () => {
     const { order, pieces, single } = await confirmedOrder();
     await Promise.all([

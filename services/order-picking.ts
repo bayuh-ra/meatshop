@@ -43,6 +43,9 @@ export async function pickOrderItems(actor: SessionUser, orderId: string, input:
     const subtotalCents = kept.reduce((sum, it) => sum + it.lineSubtotalCents, 0);
     const cutFeesCents = kept.reduce((sum, it) => sum + it.cutFeeCents, 0);
     // TODO(discounts): reprorate per-line OrderItemDiscount when a line is dropped; safe now only because v1 discounts are 0
+    if (before.storeDiscountCents !== 0 || before.specialDiscountCents !== 0) {
+      throw new Error('order-picking: per-line discount proration not implemented; cannot reprice an order with store/special discounts');
+    }
     const totalCents = Math.max(0, subtotalCents + cutFeesCents + before.deliveryFeeCents - before.storeDiscountCents - before.specialDiscountCents);
     const amountDueCents = Math.max(0, totalCents - before.walletAppliedCents);
     await tx.order.update({ where: { id: orderId }, data: { subtotalCents, cutFeesCents, totalCents, amountDueCents } });
