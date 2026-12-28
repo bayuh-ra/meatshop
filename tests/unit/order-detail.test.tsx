@@ -37,6 +37,7 @@ vi.mock('next/navigation', () => ({ useParams: () => ({ id: 'o1' }) }));
 vi.mock('next/link', () => ({ default: ({ children, href }: { children: React.ReactNode; href: string }) => createElement('a', { href }, children) }));
 vi.mock('@/app/internal/_components/dashboard-layout', () => ({ DashboardLayout: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock('@/components/rbac/identity', () => ({ useIdentity: () => ({ access: { permissions: state.permissions } }) }));
+vi.mock('@/hooks/use-pick-order', () => ({ usePickOrder: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock('@/hooks/use-riders', () => ({ useRiders: () => ({ data: state.riders }) }));
 vi.mock('@/hooks/use-orders', () => ({
   useOrder: (...args: unknown[]) => {

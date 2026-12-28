@@ -15,7 +15,8 @@ import { HttpError } from '../../lib/http';
 import { countSlotOrders, lockSlot } from './opening-hours';
 
 const orderInclude = {
-  orderItems: true,
+  // By id (time ordered), so a line keeps its place after it is updated.
+  orderItems: { orderBy: { id: 'asc' } },
   orderEvents: { orderBy: { createdAt: 'asc' } },
   customer: { select: { firstName: true, lastName: true, mobile: true } },
   branch: { select: { name: true } },
@@ -254,7 +255,7 @@ export async function restoreStockRow(tx: Prisma.TransactionClient, order: Order
   }
 }
 
-/** One audit_logs row under the Orders module (entity 'order'). */
+/** One audit_logs row under the Orders module (entity 'order'). Pass `db` to write it inside a transaction. */
 export async function writeOrderAudit(data: {
   userId: string;
   action: string;
@@ -263,9 +264,9 @@ export async function writeOrderAudit(data: {
   detail: string;
   oldValues: Prisma.InputJsonValue | null;
   newValues: Prisma.InputJsonValue | null;
-}): Promise<void> {
-  const moduleId = (await prisma.module.findUnique({ where: { key: 'orders' }, select: { id: true } }))?.id ?? null;
-  await prisma.auditLog.create({
+}, db: Prisma.TransactionClient = prisma): Promise<void> {
+  const moduleId = (await db.module.findUnique({ where: { key: 'orders' }, select: { id: true } }))?.id ?? null;
+  await db.auditLog.create({
     data: {
       userId: data.userId,
       moduleId,

@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, MapPin, Phone, Scissors, Snowflake, StickyNote, Store, Truck, Wallet, XCircle,
+  AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, MapPin, Phone, Printer, Scissors, Snowflake, StickyNote, Store, Truck, Wallet, XCircle,
 } from 'lucide-react';
 import { DashboardLayout } from '@/app/internal/_components/dashboard-layout';
 import { AccessDenied, EmptyState, Panel } from '@/components/common';
@@ -19,13 +19,16 @@ import { ApiError, refusalMessage } from '@/lib/api-client';
 import { fmtDateTime, fmtTime, isToday, timeAgo } from '@/lib/logic';
 import { orderActions, type OrderActionKey } from '@/lib/orders/actions';
 import { runBoardAction } from '@/lib/orders/board';
+import { isDropped, PICK_LABEL, printModes, type PrintMode } from '@/lib/orders/picking';
 import { SETTING_DEFS } from '@/schema/settings';
 import { cn } from '@/lib/utils';
 import { ReasonDialog } from '@/app/internal/orders/_components/reason-dialog';
 import {
-  Banner, BannerActions, BannerLayout, Card, CardTitle, DarkChip, ICON, OSWALD, PAY_LINE, PAY_SHORT, PAY_STATE, PayRow,
+  Banner, BannerActions, BannerLayout, Card, CardTitle, DarkChip, ICON, LightButton, OSWALD, PAY_LINE, PAY_SHORT, PAY_STATE, PayRow,
   STATUS_LABEL, STATUS_PILL, Tag, Timeline, clock, initials, orderTimeline,
 } from '@/app/internal/orders/[id]/_components/parts';
+import { PickingPanel } from '@/app/internal/orders/[id]/_components/picking-panel';
+import { PrintView } from '@/app/internal/orders/[id]/_components/print-view';
 import { RiderStrip } from '@/app/internal/orders/[id]/_components/rider';
 import { StageActions } from '@/app/internal/orders/[id]/_components/stage-actions';
 
@@ -63,6 +66,19 @@ export default function OrderDetailPage() {
   const [assigning, setAssigning] = useState(false);
   const [reasonFor, setReasonFor] = useState<'failed' | 'cancel' | null>(null);
   const [bagOk, setBagOk] = useState(false);
+  const [printMode, setPrintMode] = useState<PrintMode | null>(null);
+
+  // Print once the slip is on the page, then take it off again.
+  useEffect(() => {
+    if (!printMode) return;
+    const done = () => setPrintMode(null);
+    window.addEventListener('afterprint', done, { once: true });
+    const t = setTimeout(() => window.print(), 150);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('afterprint', done);
+    };
+  }, [printMode]);
 
   if (!canRead) return <Shell title="Order"><AccessDenied permission="orders:read" /></Shell>;
   if (!o) {
@@ -163,7 +179,7 @@ export default function OrderDetailPage() {
 
   return (
     <Shell title={o.number}>
-      <div className="space-y-5 sm:space-y-6 text-[#1d1716]">
+      <div className="print:hidden space-y-5 sm:space-y-6 text-[#1d1716]">
         {/* Header */}
         <div>
           <Link href="/internal/orders" className="inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 text-sm font-medium text-[#5b4f4b] hover:text-primary"><ArrowLeft className="w-4 h-4" {...ICON} />Orders</Link>
@@ -185,7 +201,16 @@ export default function OrderDetailPage() {
                 Placed {placedText} ({timeAgo(placedAt)}) · Slot <b className="font-semibold text-[#1d1716]">{o.slot}</b> · {CHANNEL_TEXT[o.channel]} · {o.branch.name}
               </p>
             </div>
-            {headerActions.length > 0 && <div className="flex flex-wrap items-center gap-2">{buttons(headerActions)}</div>}
+            {(printModes(o.status).length > 0 || headerActions.length > 0) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {printModes(o.status).map((mode) => (
+                  <LightButton key={mode} className="sm:h-11 rounded-xl" onClick={() => setPrintMode(mode)}>
+                    <Printer className="w-4 h-4" {...ICON} />{mode === 'pick' ? 'Print pick list' : 'Print packing slip'}
+                  </LightButton>
+                ))}
+                {buttons(headerActions)}
+              </div>
+            )}
           </div>
         </div>
 
@@ -193,6 +218,7 @@ export default function OrderDetailPage() {
         {canEdit && banner && <Banner tone={o.status === 'out_for_delivery' ? 'blue' : done ? 'green' : 'dark'}>{banner}</Banner>}
 
         {/* Fulfillment panels (picking and weighing, refund, pickup hand-over) slot in here. */}
+        {canEdit && o.status === 'confirmed' && <PickingPanel key={o.id} order={o} />}
 
         <div className="grid grid-cols-1 gap-5 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] items-start">
           {/* Items */}
@@ -207,6 +233,7 @@ export default function OrderDetailPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <p className="font-semibold text-[15px] leading-snug break-words">{it.productName}</p>
+                      {it.pickStatus && it.pickStatus !== 'pending' && <Tag className={cn('px-2 py-0.5', isDropped(it.pickStatus) ? 'bg-red-50 text-primary' : 'bg-[#f3ece6] text-[#3d3230]')}>{PICK_LABEL[it.pickStatus]}</Tag>}
                       {it.cutName && <Tag className="px-2 py-0.5 bg-red-50 text-primary font-semibold whitespace-normal"><Scissors className="w-3.5 h-3.5" {...ICON} />{it.cutName}{it.cutFeeCents > 0 ? ` (+${peso(it.cutFeeCents)})` : ''}</Tag>}
                     </div>
                     <p className="mt-1 text-[13px] text-[#5b4f4b] flex flex-wrap gap-x-2.5 gap-y-0.5">
@@ -221,7 +248,7 @@ export default function OrderDetailPage() {
                     </p>
                     {it.note && <p className="text-xs mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-50 text-amber-800 px-2.5 py-1"><StickyNote className="w-3.5 h-3.5 shrink-0" {...ICON} />{it.note}</p>}
                   </div>
-                  <p className="font-bold text-[15px] shrink-0 tabular-nums">{peso(it.finalPriceCents)}</p>
+                  <p className={cn('font-bold text-[15px] shrink-0 tabular-nums', isDropped(it.pickStatus) && 'line-through text-gray-400')}>{peso(it.finalPriceCents)}</p>
                 </li>
               ))}
             </ul>
@@ -293,6 +320,7 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
+      {printMode && <PrintView order={o} mode={printMode} />}
       {assigning && <AssignRiderDialog order={o} onClose={() => setAssigning(false)} />}
       {reasonFor && (
         <ReasonDialog key={reasonFor} to={reasonFor} number={o.number} pending={transition.isPending}
