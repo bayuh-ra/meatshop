@@ -55,7 +55,7 @@ export type OrderTransition = OrderTransitionInput['to'];
 export type { OrderRow, OrderStatus };
 
 /** Staff order list, optionally filtered by status/branch. */
-export function useOrders(filter?: { status?: OrderStatus; branchId?: string }, initialData?: OrderRow[], refetchInterval?: number) {
+export function useOrders(filter?: { status?: OrderStatus; branchId?: string }, initialData?: OrderRow[], refetchInterval?: number, enabled = true) {
   const params = new URLSearchParams();
   if (filter?.status) params.set('status', filter.status);
   if (filter?.branchId) params.set('branchId', filter.branchId);
@@ -65,6 +65,7 @@ export function useOrders(filter?: { status?: OrderStatus; branchId?: string }, 
     queryFn: () => apiFetch<{ orders: OrderRow[] }>(`/api/admin/orders${qs ? `?${qs}` : ''}`).then((r) => r.orders),
     initialData,
     refetchInterval,
+    enabled,
   });
 }
 
