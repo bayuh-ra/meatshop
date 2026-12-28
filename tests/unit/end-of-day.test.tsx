@@ -29,7 +29,7 @@ vi.mock('@/hooks/use-day-summary', () => ({
 const html = () => renderToStaticMarkup(createElement(EndOfDayPage));
 
 beforeEach(() => {
-  state.permissions = ['orders:read', 'orders:update', 'riders:read'];
+  state.permissions = ['reports:read', 'orders:update', 'riders:read'];
   state.isAllBranches = false;
 });
 
@@ -41,10 +41,12 @@ describe('End of Day page', () => {
     }
   });
 
-  it('lets only riders:update record cash, and hides the panel without riders:read', () => {
-    state.permissions = ['orders:read', 'riders:read', 'riders:update'];
+  it('lets only cod:remit record cash, and hides the panel without riders:read', () => {
+    state.permissions = ['reports:read', 'riders:read', 'riders:update'];
+    expect(html()).toContain('COD panel: view only');
+    state.permissions = ['reports:read', 'riders:read', 'cod:remit'];
     expect(html()).toContain('COD panel: can record');
-    state.permissions = ['orders:read'];
+    state.permissions = ['reports:read'];
     expect(html()).not.toContain('COD panel');
   });
 
@@ -55,8 +57,8 @@ describe('End of Day page', () => {
     expect(page).not.toContain('Lock day');
   });
 
-  it('shows nothing without orders:read', () => {
-    state.permissions = [];
+  it('shows nothing with orders:read but no reports:read', () => {
+    state.permissions = ['orders:read', 'orders:update', 'riders:read'];
     expect(html()).not.toContain('₱1234.50');
   });
 });

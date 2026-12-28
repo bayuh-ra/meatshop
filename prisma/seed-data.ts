@@ -1,6 +1,6 @@
 // Reference data for the seed. Pure data and helpers only (no database access).
 
-export type ActionKey = "create" | "read" | "update" | "delete" | "approve";
+export type ActionKey = "create" | "read" | "update" | "delete" | "approve" | "remit";
 export type RoleScopeKey = "platform" | "all_branches" | "own_branch";
 export type Grants = "all" | "all_except_theme" | Record<string, ActionKey[]>;
 
@@ -27,6 +27,7 @@ export const MODULES: { key: string; name: string }[] = [
   { key: "support", name: "Support" },
   { key: "audit_logs", name: "Audit logs" },
   { key: "content", name: "App content" },
+  { key: "cod", name: "COD / Remittance" },
 ];
 
 export const ACTIONS: { key: ActionKey; name: string }[] = [
@@ -35,14 +36,19 @@ export const ACTIONS: { key: ActionKey; name: string }[] = [
   { key: "update", name: "Update" },
   { key: "delete", name: "Delete" },
   { key: "approve", name: "Approve" },
+  { key: "remit", name: "Remit" },
 ];
 
-/** Actions that only make sense for some modules. Every other action applies to every module. */
-export const ACTION_MODULES: Partial<Record<ActionKey, string[]>> = { approve: ["inventory"] };
+/** Actions that only make sense for some modules. Every other action applies to every module without its own list below. */
+export const ACTION_MODULES: Partial<Record<ActionKey, string[]>> = { approve: ["inventory"], remit: ["cod"] };
+
+/** Modules that have only these actions, so the permission grid gets no toggles that guard nothing. */
+export const MODULE_ACTIONS: Record<string, ActionKey[]> = { cod: ["remit"] };
 
 export function actionAppliesTo(actionKey: string, moduleKey: string): boolean {
-  const only = ACTION_MODULES[actionKey as ActionKey];
-  return !only || only.includes(moduleKey);
+  const modules = ACTION_MODULES[actionKey as ActionKey];
+  const actions = MODULE_ACTIONS[moduleKey];
+  return (!modules || modules.includes(moduleKey)) && (!actions || actions.includes(actionKey as ActionKey));
 }
 
 export const DEFAULT_ROLES: { name: string; scope: RoleScopeKey; grants: Grants }[] = [
@@ -63,6 +69,7 @@ export const DEFAULT_ROLES: { name: string; scope: RoleScopeKey; grants: Grants 
       wallet: ["read"],
       users: ["read"],
       reports: ["read"],
+      cod: ["remit"],
     },
   },
   {

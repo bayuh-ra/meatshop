@@ -52,7 +52,7 @@ function loadDay(key: string): DayState {
 export default function EndOfDayPage() {
   const identity = useIdentity();
   const permissions = identity?.access?.permissions ?? [];
-  const canRead = permissions.includes('orders:read');
+  const canRead = permissions.includes('reports:read');
   const allBranches = identity?.access?.isAllBranches ?? false;
   const [branchId, setBranchId] = useState('');
   const date = manilaToday();
@@ -60,7 +60,7 @@ export default function EndOfDayPage() {
   const [riderId, setRiderId] = useState<string | null>(null);
 
   if (!canRead) {
-    return <DashboardLayout title="End of Day" eyebrow="Order desk" hideBranch><AccessDenied permission="orders:read" /></DashboardLayout>;
+    return <DashboardLayout title="End of Day" eyebrow="Order desk" hideBranch><AccessDenied permission="reports:read" /></DashboardLayout>;
   }
 
   const data = summary.data;
@@ -89,7 +89,7 @@ export default function EndOfDayPage() {
           <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-gray-900">
             <Bike className="w-4 h-4 text-primary" {...ICON} />Rider cash (COD){allBranches && ' · all branches'}
           </h2>
-          <Remittance canEdit={permissions.includes('riders:update')} selectedId={riderId} onSelect={setRiderId} />
+          <Remittance canEdit={permissions.includes('cod:remit')} selectedId={riderId} onSelect={setRiderId} />
         </section>
       )}
     </DashboardLayout>

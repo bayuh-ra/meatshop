@@ -24,7 +24,7 @@ const urlParam = (name: string) => (typeof window === 'undefined' ? null : new U
 type Props = {
   riders: RiderRow[];
   branches: RiderBranch[];
-  perms: { create: boolean; update: boolean };
+  perms: { create: boolean; update: boolean; remit: boolean };
 };
 
 export function RidersManager({ riders: initial, branches, perms }: Props) {
@@ -109,7 +109,7 @@ export function RidersManager({ riders: initial, branches, perms }: Props) {
       </nav>
 
       {tab === 'riders' && <OwnRidersTab riders={riders} onOpen={setOpenId} />}
-      {tab === 'cod' && <CodTab riders={riders} canEdit={perms.update} selectedId={codSel} onSelect={(id) => setTab('cod', id)} />}
+      {tab === 'cod' && <CodTab riders={riders} canEdit={perms.remit} selectedId={codSel} onSelect={(id) => setTab('cod', id)} />}
       {tab === 'payouts' && <PayTab riders={riders} onCod={(id) => setTab('cod', id)} />}
 
       {openRider && <RiderDrawer key={openRider.id} rider={openRider} canEdit={perms.update} onEdit={() => { setOpenId(null); dialog.open(openRider); }} onClose={() => setOpenId(null)} />}

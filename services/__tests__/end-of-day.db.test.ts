@@ -26,7 +26,8 @@ const PLACE = {
   regionCode: `ER${STAMP}`, regionName: 'ZZ region', cityCode: `EC${STAMP}`, cityName: 'ZZ city',
   barangayCode: `EB${STAMP}`, barangayName: 'ZZ barangay', postalCode: '8002',
 };
-const VIEWER = `ZZ EOD viewer ${STAMP}`;
+const VIEWER = `ZZ EOD viewer ${STAMP}`; // orders:read only
+const REPORTER = `ZZ EOD reporter ${STAMP}`; // reports:read only
 const TODAY = manilaToday();
 const midnight = new Date(`${TODAY}T00:00:00+08:00`);
 const lastMinuteYesterday = new Date(midnight.getTime() - 60_000);
@@ -37,6 +38,7 @@ let customerId: string;
 let riderId: string;
 let admin: SessionUser;
 let staffA: SessionUser;
+let ordersOnlyA: SessionUser;
 const userIds: string[] = [];
 const orderIds: string[] = [];
 let held: string;
@@ -103,9 +105,13 @@ beforeAll(async () => {
   branchA = (await make('A')).id;
   branchB = (await make('B')).id;
   admin = await makeUser('adm', 'admin', 'Admin', null);
-  const read = await prisma.permission.findFirstOrThrow({ where: { module: { key: 'orders' }, action: { key: 'read' } }, select: { id: true } });
-  await prisma.role.create({ data: { name: VIEWER, scope: 'own_branch', isSystem: false, rolePermissions: { create: { permissionId: read.id } } } });
-  staffA = await makeUser('sta', 'branch_staff', VIEWER, branchA);
+  // Its own one-permission roles, so the test does not depend on what the test branch's seeded roles hold.
+  for (const [name, moduleKey] of [[VIEWER, 'orders'], [REPORTER, 'reports']]) {
+    const read = await prisma.permission.findFirstOrThrow({ where: { module: { key: moduleKey }, action: { key: 'read' } }, select: { id: true } });
+    await prisma.role.create({ data: { name, scope: 'own_branch', isSystem: false, rolePermissions: { create: { permissionId: read.id } } } });
+  }
+  staffA = await makeUser('sta', 'branch_staff', REPORTER, branchA);
+  ordersOnlyA = await makeUser('ord', 'branch_staff', VIEWER, branchA);
   const riderUser = await makeUser('rdr', 'branch_staff', null, branchA);
   riderId = (await prisma.rider.create({ data: { userId: riderUser.id, vehicle: 'motorcycle', plateNo: 'ZZ-EOD', status: 'online' }, select: { id: true } })).id;
 
@@ -130,8 +136,8 @@ afterAll(async () => {
   await prisma.codRemittance.deleteMany({ where: { branchId: { in: [branchA, branchB] } } });
   await prisma.rider.deleteMany({ where: { userId: { in: userIds } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
-  await prisma.rolePermission.deleteMany({ where: { role: { name: VIEWER } } });
-  await prisma.role.deleteMany({ where: { name: VIEWER } });
+  await prisma.rolePermission.deleteMany({ where: { role: { name: { in: [VIEWER, REPORTER] } } } });
+  await prisma.role.deleteMany({ where: { name: { in: [VIEWER, REPORTER] } } });
   await prisma.branch.deleteMany({ where: { id: { in: [branchA, branchB] } } });
   await prisma.address.deleteMany({ where: { id: { in: addresses.flatMap((a) => a.addressId ?? []) } } });
   await prisma.psgcBarangay.deleteMany({ where: { code: PLACE.barangayCode } });
@@ -178,6 +184,13 @@ describe('getDaySummary', () => {
 });
 
 describe('end-of-day API', () => {
+  it('shows the money totals to reports:read, not to orders:read', async () => {
+    const denied = await api(ordersOnlyA);
+    expect(denied.status).toBe(403);
+    expect(denied.body).not.toHaveProperty('salesToday');
+    expect((await api(staffA)).status).toBe(200);
+  });
+
   it('needs a login, defaults to today and refuses a bad date or branch', async () => {
     expect((await api(null)).status).toBe(401);
     expect(await api(staffA)).toMatchObject({ status: 200, body: { ordersToday: 5, salesToday: 112000 } });

@@ -1,5 +1,5 @@
-// COD remittance and payout statements, both under the riders module. Seeing who holds cash needs
-// riders:read; payout figures and receiving cash need riders:update (the permission that manages riders).
+// COD remittance and payout statements. Seeing who holds cash needs riders:read, payout figures need
+// riders:update (the permission that manages riders), and receiving cash needs cod:remit.
 import { idSchema } from '../../../../schema/access';
 import { codRemittanceSchema, payoutWeekSchema } from '../../../../schema/cod';
 import { createCodRemittance, getCodOverview, getPayoutStatement, listRiderCod, payoutWeek } from '../../../../services/cod';
@@ -21,7 +21,7 @@ export const GET = withApi(async (req) => {
 });
 
 export const POST = withApi(async (req) => {
-  const actor = await requirePermission('riders', 'update');
+  const actor = await requirePermission('cod', 'remit');
   const input = codRemittanceSchema.parse(await req.json().catch(() => ({})));
   return Response.json(await createCodRemittance(actor, input), { status: 201 });
 });

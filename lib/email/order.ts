@@ -22,7 +22,10 @@ const EMAILS: Record<OrderNotifyEvent, (fulfillment: OrderRow["fulfillment"]) =>
     preview: "has been received", heading: "Order placed", before: "we've received your order", after: "and will check it shortly.",
     note: "We'll let you know once it's confirmed.",
   }),
-  confirmed: () => ({ subject: "Your order is confirmed", Component: OrderConfirmed }),
+  confirmed: (fulfillment) => ({
+    subject: "Your order is confirmed",
+    Component: (props) => createElement(OrderConfirmed, { ...props, pickup: fulfillment === "pickup" }),
+  }),
   ready: (fulfillment) => fulfillment === "pickup"
     ? update("Your order is ready for pickup", {
         preview: "is ready for pickup", heading: "Ready for pickup", before: "your order", after: "is ready for you at the branch.",

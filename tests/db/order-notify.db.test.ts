@@ -206,6 +206,23 @@ describe('order notification dispatch', () => {
     expect(await emailsTried(id)).toBe(2);
   });
 
+  it('promises pickup, not delivery, in the confirmed email of a pickup order', async () => {
+    const confirmedText = async (fulfillment: 'delivery' | 'pickup') => {
+      const { id } = await place(fulfillment);
+      vi.mocked(sendEmail).mockClear();
+      await confirmOrder(staff, id);
+      const [{ react }] = vi.mocked(sendEmail).mock.calls[0];
+      // Plain text wraps long lines.
+      return (await render(react, { plainText: true })).replace(/\s+/g, ' ');
+    };
+    const pickup = await confirmedText('pickup');
+    expect(pickup).not.toMatch(/deliver/i);
+    expect(pickup).toContain('ready for pickup');
+    const delivery = await confirmedText('delivery');
+    expect(delivery).toContain('out for delivery');
+    expect(delivery).not.toMatch(/pickup/i);
+  });
+
   it('writes an email for each event that names the order and fits how it is fulfilled', async () => {
     const texts = async (fulfillment: 'delivery' | 'pickup') => {
       const { id, number } = await place(fulfillment);

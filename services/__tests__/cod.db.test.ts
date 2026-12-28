@@ -28,13 +28,18 @@ const PLACE = {
   regionCode: `ZR${STAMP}`, regionName: 'ZZ region', cityCode: `ZC${STAMP}`, cityName: 'ZZ city',
   barangayCode: `ZB${STAMP}`, barangayName: 'ZZ barangay', postalCode: '8002',
 };
-const VIEWER = `ZZ COD viewer ${STAMP}`;
+const VIEWER = `ZZ COD viewer ${STAMP}`; // riders:read
+const RIDER_ADMIN = `ZZ COD rider admin ${STAMP}`; // riders:read + riders:update, no cod:remit
+const REMITTER = `ZZ COD remitter ${STAMP}`; // riders:read + cod:remit
+const ROLES = [VIEWER, RIDER_ADMIN, REMITTER];
 let branchA: string;
 let branchB: string;
 let customerId: string;
 let admin: SessionUser;
 let managerA: SessionUser;
 let staffB: SessionUser;
+let riderAdminA: SessionUser;
+let remitterA: SessionUser;
 const userIds: string[] = [];
 const orderIds: string[] = [];
 let seq = 0;
@@ -112,11 +117,25 @@ beforeAll(async () => {
   branchA = (await make('A')).id;
   branchB = (await make('B')).id;
   admin = await makeUser('adm', 'admin', 'Admin', null);
-  // Its own read-only role, so the test does not depend on what the test branch's seeded roles hold.
-  const read = await prisma.permission.findFirstOrThrow({ where: { module: { key: 'riders' }, action: { key: 'read' } }, select: { id: true } });
-  await prisma.role.create({ data: { name: VIEWER, scope: 'own_branch', isSystem: false, rolePermissions: { create: { permissionId: read.id } } } });
+  // Its own roles, so the test does not depend on what the test branch's seeded roles hold. The cod:remit rows are
+  // upserted the way the seed writes them, so the test also runs on a branch that was not re-seeded.
+  const codModule = await prisma.module.upsert({ where: { key: 'cod' }, update: {}, create: { key: 'cod', name: 'COD / Remittance', sortOrder: 22 } });
+  const remitAction = await prisma.action.upsert({ where: { key: 'remit' }, update: {}, create: { key: 'remit', name: 'Remit', isSystem: true } });
+  const remit = await prisma.permission.upsert({
+    where: { moduleId_actionId: { moduleId: codModule.id, actionId: remitAction.id } },
+    update: {},
+    create: { moduleId: codModule.id, actionId: remitAction.id, description: 'cod: remit' },
+  });
+  const riderPermission = async (action: string) =>
+    (await prisma.permission.findFirstOrThrow({ where: { module: { key: 'riders' }, action: { key: action } }, select: { id: true } })).id;
+  const [read, update] = [await riderPermission('read'), await riderPermission('update')];
+  for (const [name, ids] of [[VIEWER, [read]], [RIDER_ADMIN, [read, update]], [REMITTER, [read, remit.id]]] as const) {
+    await prisma.role.create({ data: { name, scope: 'own_branch', isSystem: false, rolePermissions: { create: ids.map((permissionId) => ({ permissionId })) } } });
+  }
   managerA = await makeUser('mgr', 'branch_staff', VIEWER, branchA);
   staffB = await makeUser('stb', 'branch_staff', VIEWER, branchB);
+  riderAdminA = await makeUser('rad', 'branch_staff', RIDER_ADMIN, branchA);
+  remitterA = await makeUser('rem', 'branch_staff', REMITTER, branchA);
 });
 
 afterAll(async () => {
@@ -127,8 +146,8 @@ afterAll(async () => {
   await prisma.codRemittance.deleteMany({ where: { branchId: { in: [branchA, branchB] } } });
   await prisma.rider.deleteMany({ where: { userId: { in: userIds } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
-  await prisma.rolePermission.deleteMany({ where: { role: { name: VIEWER } } });
-  await prisma.role.deleteMany({ where: { name: VIEWER } });
+  await prisma.rolePermission.deleteMany({ where: { role: { name: { in: ROLES } } } });
+  await prisma.role.deleteMany({ where: { name: { in: ROLES } } });
   await prisma.branch.deleteMany({ where: { id: { in: [branchA, branchB] } } });
   await prisma.address.deleteMany({ where: { id: { in: addresses.flatMap((a) => a.addressId ?? []) } } });
   await prisma.psgcBarangay.deleteMany({ where: { code: PLACE.barangayCode } });
@@ -280,7 +299,14 @@ describe('payout statement', () => {
 });
 
 describe('cod-remittances API', () => {
-  it('lets riders:read look but only riders:update record the cash', async () => {
+  it('refuses remittance to riders:update without cod:remit', async () => {
+    const rider = await makeRider('NOREMIT', branchA);
+    const one = await trip(rider);
+    expect((await api(POST, riderAdminA, '', { riderId: rider, orderIds: [one], amountCents: 29000 })).status).toBe(403);
+    expect(await remittancesOf(rider)).toEqual([]);
+  });
+
+  it('lets riders:read look but only cod:remit record the cash', async () => {
     const rider = await makeRider('Q', branchA);
     const one = await trip(rider);
     const body = { riderId: rider, orderIds: [one], amountCents: 29000 };
@@ -289,13 +315,15 @@ describe('cod-remittances API', () => {
     expect(first).toMatchObject({ status: 200 });
     expect(first.body.holders.map((h: { riderId: string }) => h.riderId)).toContain(rider);
     expect((await api(GET, managerA, `?riderId=${rider}`)).body.orders).toHaveLength(1);
-    // Payout figures are for those who can manage riders.
+    // Payout figures are for those who can manage riders; cod:remit alone does not open them.
     expect((await api(GET, managerA, '?week=this')).status).toBe(403);
+    expect((await api(GET, remitterA, '?week=this')).status).toBe(403);
+    expect((await api(GET, riderAdminA, '?week=this')).status).toBe(200);
     expect((await api(GET, admin, '?week=this')).body.statement.riders.map((r: { riderId: string }) => r.riderId)).toContain(rider);
     expect((await api(POST, managerA, '', body)).status).toBe(403);
-    expect((await api(POST, admin, '', { ...body, orderIds: [one, one] })).status).toBe(400);
-    expect((await api(POST, admin, '', { ...body, amountCents: 290.5 })).status).toBe(400);
-    const saved = await api(POST, admin, '', body);
+    expect((await api(POST, remitterA, '', { ...body, orderIds: [one, one] })).status).toBe(400);
+    expect((await api(POST, remitterA, '', { ...body, amountCents: 290.5 })).status).toBe(400);
+    const saved = await api(POST, remitterA, '', body);
     expect(saved.status).toBe(201);
     expect(await settledBy([one])).toEqual([saved.body.id]);
   });
